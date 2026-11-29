@@ -32,7 +32,7 @@ export default function StoreNotificationsIndex({ team, store, notifications, un
                     <CardHeader><CardTitle>Activity</CardTitle></CardHeader>
                     <CardContent className="space-y-3">
                         {notifications.data.length === 0 ? (
-                            <div className="py-10 text-center"><Bell className="mx-auto mb-3 h-8 w-8 text-muted-foreground" /><p className="font-medium">You’re all caught up.</p><p className="mt-1 text-sm text-muted-foreground">New paid orders and low-stock alerts will appear here.</p></div>
+                            <div className="py-10 text-center"><Bell className="mx-auto mb-3 h-8 w-8 text-muted-foreground" /><p className="font-medium">You’re all caught up.</p><p className="mt-1 text-sm text-muted-foreground">Order activity, payment updates, refund requests, and low-stock alerts will appear here.</p></div>
                         ) : notifications.data.map((item) => (
                             <Link key={item.id} href={base + '/notifications/' + item.id + '/read'} className={'block rounded-lg border p-4 hover:bg-muted/50 ' + (item.read_at ? 'opacity-70' : 'border-primary/40 bg-muted/30')}>
                                 <div className="flex items-start justify-between gap-3">
