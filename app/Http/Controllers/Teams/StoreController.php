@@ -90,6 +90,8 @@ class StoreController extends Controller
         }
         $store->load(['domains' => fn ($query) => $query->orderByDesc('is_primary')->orderBy('domain')]);
         $platformDomain = $store->domains->firstWhere('type', 'subdomain');
+        $user = $request->user();
+        abort_unless($user instanceof \App\Models\User, 403);
 
         return Inertia::render('stores/show', [
             'team' => ['id' => $team->id, 'name' => $team->name, 'slug' => $team->slug, 'status' => $team->status],
@@ -115,7 +117,7 @@ class StoreController extends Controller
                 ]),
             ],
             'canManageStore' => Gate::allows('update', $store),
-            'canViewNotifications' => in_array($request->user()->teamRole($team), [TeamRole::Owner, TeamRole::Admin], true),
+            'canViewNotifications' => in_array($user->teamRole($team), [TeamRole::Owner, TeamRole::Admin], true),
         ]);
     }
 

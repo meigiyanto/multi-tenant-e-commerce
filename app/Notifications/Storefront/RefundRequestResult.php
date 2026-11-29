@@ -13,11 +13,13 @@ class RefundRequestResult extends Notification
 
     public function __construct(private readonly RefundRequest $refundRequest) {}
 
+    /** @return array<int, string> */
     public function via(object $notifiable): array
     {
         return ['mail'];
     }
 
+    /** @param \App\Models\Customer $notifiable */
     public function toMail(object $notifiable): MailMessage
     {
         $refunded = $this->refundRequest->status === 'refunded';

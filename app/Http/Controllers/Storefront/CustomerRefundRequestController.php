@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Storefront;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Services\Notifications\PlatformNotificationService;
+use App\Services\Notifications\StoreNotificationService;
 use App\Support\Stores\StoreContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -51,6 +52,7 @@ class CustomerRefundRequestController extends Controller
             'status' => 'requested',
         ]);
 
+        app(StoreNotificationService::class)->notifyRefundRequested($refundRequest);
         app(PlatformNotificationService::class)->notifyAdmins([
             'event' => 'refund_requested', 'title' => 'New refund request',
             'message' => 'Refund requested for order '.$order->order_number.'.',

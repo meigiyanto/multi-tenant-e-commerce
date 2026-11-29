@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\RefundRequest;
 use App\Notifications\Storefront\RefundRequestResult;
 use App\Services\Notifications\PlatformNotificationService;
+use App\Services\Notifications\StoreNotificationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -90,6 +91,9 @@ class RefundRequestController extends Controller
             'reviewed_at' => $refundRequest->reviewed_at ?? now(),
             'resolved_at' => in_array($validated['status'], ['refunded', 'rejected'], true) ? now() : null,
         ]);
+
+        $refundRequest->loadMissing('order.store.team');
+        app(StoreNotificationService::class)->notifyRefundStatusChanged($refundRequest, $refundRequest->status);
 
         if (in_array($refundRequest->status, ['refunded', 'rejected'], true)) {
             $refundRequest->load(['customer', 'order']);

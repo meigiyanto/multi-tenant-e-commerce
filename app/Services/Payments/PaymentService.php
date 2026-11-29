@@ -332,6 +332,7 @@ class PaymentService
         if ($notifiableRefundId !== null) {
             $refundRequest = RefundRequest::query()->with(['customer', 'order'])->findOrFail($notifiableRefundId);
             $refundRequest->customer->notify(new RefundRequestResult($refundRequest));
+            app(StoreNotificationService::class)->notifyRefundStatusChanged($refundRequest, 'refunded');
             app(PlatformNotificationService::class)->notifyAdmins([
                 'event' => 'refund_completed',
                 'title' => 'Refund completed',
@@ -416,9 +417,11 @@ class PaymentService
         bool $isNotification,
     ): void {
         $paidOrderId = null;
+        $failedOrderId = null;
+        $failedPaymentStatus = null;
         $notifyPlatformAdmins = false;
 
-        DB::transaction(function () use ($payload, $gateway, $gatewayName, $isNotification, &$paidOrderId, &$notifyPlatformAdmins): void {
+        DB::transaction(function () use ($payload, $gateway, $gatewayName, $isNotification, &$paidOrderId, &$failedOrderId, &$failedPaymentStatus, &$notifyPlatformAdmins): void {
             $transaction = PaymentTransaction::query()
                 ->where('gateway', $gatewayName)
                 ->where('gateway_order_id', $payload['order_id'] ?? '')
@@ -485,6 +488,9 @@ class PaymentService
             if ($status === 'paid') {
                 $paidOrderId = $order->id;
                 $notifyPlatformAdmins = true;
+            } elseif (in_array($status, ['failed', 'expired'], true)) {
+                $failedOrderId = $order->id;
+                $failedPaymentStatus = $status;
             }
 
             if ($status === 'paid' && $order->status === 'pending' && $inventoryError === null) {
@@ -515,6 +521,13 @@ class PaymentService
                 ]);
             }
         });
+
+        if ($failedOrderId !== null && $failedPaymentStatus !== null) {
+            $failedOrder = Order::query()->with('store.team')->find($failedOrderId);
+            if ($failedOrder !== null) {
+                app(StoreNotificationService::class)->notifyPaymentFailed($failedOrder, $failedPaymentStatus);
+            }
+        }
 
         if ($paidOrderId !== null) {
             app(OrderNotificationService::class)->queuePaymentConfirmed($paidOrderId);

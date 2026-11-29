@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Teams;
 use App\Enums\TeamRole;
 use App\Http\Controllers\Controller;
 use App\Models\Store;
+use App\Models\User;
 use App\Models\Team;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -64,6 +65,8 @@ class StoreNotificationController extends Controller
     {
         abort_unless((int) $store->team_id === (int) $team->id, 404);
         Gate::authorize('view', $store);
-        abort_unless(in_array(auth()->user()->teamRole($team), [TeamRole::Owner, TeamRole::Admin], true), 403);
+        $user = auth()->user();
+        abort_unless($user instanceof User, 403);
+        abort_unless(in_array($user->teamRole($team), [TeamRole::Owner, TeamRole::Admin], true), 403);
     }
 }

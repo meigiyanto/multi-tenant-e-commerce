@@ -181,6 +181,7 @@ class CheckoutService
             ]);
 
             $cart->update(['status' => 'converted', 'customer_id' => $customer->id]);
+            app(StoreNotificationService::class)->notifyOrderPlaced($order);
 
             return $order;
         });

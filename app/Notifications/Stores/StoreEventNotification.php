@@ -12,6 +12,7 @@ class StoreEventNotification extends Notification
     /** @param array<string, mixed> $data */
     public function __construct(private readonly array $data) {}
 
+    /** @return array<int, string> */
     public function via(object $notifiable): array
     {
         return ['database'];
