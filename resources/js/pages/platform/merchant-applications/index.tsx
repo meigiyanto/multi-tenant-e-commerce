@@ -8,11 +8,17 @@ type Paginated<T> = { data: T[]; links: { url: string | null; label: string; act
 export default function MerchantApplications({ applications }: { applications: Paginated<Application> }) {
     return <>
         <Head title="Merchant applications" />
-        <div className="space-y-6">
+        <div className="space-y-6 m-3">
             <Heading variant="small" title="Merchant applications" description="Review and approve users who want to create merchant workspaces." />
             <div className="space-y-4">
                 {applications.data.map((application) => <section key={application.id} className="space-y-3 rounded-lg border p-5">
-                    <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-semibold">{application.business_name}</h2><p className="text-sm text-muted-foreground">{application.user.name} · {application.user.email}</p></div><span className="rounded-full bg-muted px-3 py-1 text-xs font-medium capitalize">{application.status}</span></div>
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                            <h2 className="font-semibold">{application.business_name}</h2>
+                            <p className="text-sm text-muted-foreground">{application.user.name} · {application.user.email}</p>
+                        </div>
+                        <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium capitalize">{application.status}</span>
+                    </div>
                     <p className="whitespace-pre-wrap text-sm">{application.business_description || 'No business description provided.'}</p>
                     {application.status === 'pending' ? <div className="space-y-3">
                         <Form action={`/platform/admin/merchant-applications/${application.id}`} method="patch" className="space-y-2">
