@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { Bell, BookOpen, FolderGit2, LayoutGrid, ReceiptText, ShieldCheck } from 'lucide-react';
+import { Bell, BookOpen, Building2, FolderGit2, LayoutGrid, ReceiptText, ShieldCheck } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
@@ -24,6 +24,7 @@ export function AppSidebar() {
 
     const mainNavItems: NavItem[] = [
         ...(currentTeam ? [{ title: 'Dashboard', href: dashboardUrl, icon: LayoutGrid }] : []),
+        { title: 'Merchant application', href: '/merchant/application', icon: Building2 },
         ...(auth.isPlatformAdmin ? [{
             title: 'Platform Teams',
             href: '/platform/admin/teams',
