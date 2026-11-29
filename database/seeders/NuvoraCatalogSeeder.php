@@ -10,7 +10,6 @@ use App\Models\ProductVariant;
 use App\Models\Store;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 class NuvoraCatalogSeeder extends Seeder
 {
