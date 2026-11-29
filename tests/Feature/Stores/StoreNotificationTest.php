@@ -3,7 +3,10 @@
 namespace Tests\Feature\Stores;
 
 use App\Enums\TeamRole;
+use App\Models\Customer;
 use App\Models\Order;
+use App\Models\PaymentTransaction;
+use App\Models\RefundRequest;
 use App\Models\Store;
 use App\Models\Team;
 use App\Models\User;
@@ -135,6 +138,134 @@ class StoreNotificationTest extends TestCase
 
         $this->actingAs($admin)->get(route('teams.stores.notifications.index', [$team, $store]))->assertOk();
         $this->actingAs($member)->get(route('teams.stores.notifications.index', [$team, $store]))->assertForbidden();
+    }
+
+
+    public function test_order_placement_and_payment_failure_notify_only_store_managers_once(): void
+    {
+        [$owner, $team, $store] = $this->ownedStore();
+        $admin = User::factory()->create();
+        $member = User::factory()->create();
+        $team->members()->attach($admin, ['role' => TeamRole::Admin->value]);
+        $team->members()->attach($member, ['role' => TeamRole::Member->value]);
+        $order = Order::query()->create([
+            'store_id' => $store->id,
+            'order_number' => 'ORD-STORE-EVENTS-1',
+            'status' => 'pending',
+            'payment_status' => 'pending',
+            'customer_name' => 'Test Customer',
+            'customer_email' => 'customer@example.com',
+            'customer_phone' => '+628123456789',
+            'shipping_address' => 'Test Street',
+            'shipping_city' => 'Jakarta',
+            'shipping_province' => 'DKI Jakarta',
+            'shipping_postal_code' => '12345',
+            'currency' => 'IDR',
+            'subtotal' => 100000,
+            'shipping_amount' => 0,
+            'discount_amount' => 0,
+            'total' => 100000,
+            'placed_at' => now(),
+        ]);
+
+        $service = app(StoreNotificationService::class);
+        $service->notifyOrderPlaced($order);
+        $service->notifyOrderPlaced($order);
+        $service->notifyPaymentFailed($order, 'expired');
+        $service->notifyPaymentFailed($order, 'expired');
+        $service->notifyPaymentFailed($order, 'pending');
+
+        foreach ([$owner, $admin] as $recipient) {
+            foreach (['order_placed', 'payment_expired'] as $event) {
+                $this->assertSame(1, DatabaseNotification::query()
+                    ->where('notifiable_id', $recipient->id)
+                    ->where('type', StoreEventNotification::class)
+                    ->where('data->event', $event)
+                    ->where('data->order_id', $order->id)
+                    ->count());
+            }
+        }
+
+        $this->assertDatabaseMissing('notifications', [
+            'notifiable_id' => $member->id,
+            'type' => StoreEventNotification::class,
+        ]);
+    }
+
+    public function test_refund_request_and_status_notifications_are_sent_to_store_managers_once(): void
+    {
+        [$owner, $team, $store] = $this->ownedStore();
+        $admin = User::factory()->create();
+        $member = User::factory()->create();
+        $team->members()->attach($admin, ['role' => TeamRole::Admin->value]);
+        $team->members()->attach($member, ['role' => TeamRole::Member->value]);
+        $customer = Customer::query()->create([
+            'store_id' => $store->id,
+            'name' => 'Refund Customer',
+            'email' => 'refund-customer@example.com',
+            'password' => 'password',
+        ]);
+        $order = Order::query()->create([
+            'store_id' => $store->id,
+            'customer_id' => $customer->id,
+            'order_number' => 'ORD-STORE-REFUND-1',
+            'status' => 'processing',
+            'payment_status' => 'paid',
+            'customer_name' => 'Refund Customer',
+            'customer_email' => 'refund-customer@example.com',
+            'customer_phone' => '+628123456789',
+            'shipping_address' => 'Test Street',
+            'shipping_city' => 'Jakarta',
+            'shipping_province' => 'DKI Jakarta',
+            'shipping_postal_code' => '12345',
+            'currency' => 'IDR',
+            'subtotal' => 100000,
+            'shipping_amount' => 0,
+            'discount_amount' => 0,
+            'total' => 100000,
+            'placed_at' => now(),
+        ]);
+        $transaction = PaymentTransaction::query()->create([
+            'store_id' => $store->id,
+            'order_id' => $order->id,
+            'gateway' => 'midtrans',
+            'gateway_order_id' => 'MID-REFUND-'.$order->id,
+            'amount' => 100000,
+            'currency' => 'IDR',
+            'status' => 'paid',
+            'paid_at' => now(),
+        ]);
+        $refundRequest = RefundRequest::query()->create([
+            'store_id' => $store->id,
+            'order_id' => $order->id,
+            'customer_id' => $customer->id,
+            'payment_transaction_id' => $transaction->id,
+            'status' => 'requested',
+            'reason' => 'The product arrived damaged.',
+        ]);
+
+        $service = app(StoreNotificationService::class);
+        $service->notifyRefundRequested($refundRequest);
+        $service->notifyRefundRequested($refundRequest);
+        $refundRequest->update(['status' => 'under_review']);
+        $service->notifyRefundStatusChanged($refundRequest, 'under_review');
+        $service->notifyRefundStatusChanged($refundRequest, 'under_review');
+
+        foreach ([$owner, $admin] as $recipient) {
+            foreach (['refund_requested', 'refund_under_review'] as $event) {
+                $this->assertSame(1, DatabaseNotification::query()
+                    ->where('notifiable_id', $recipient->id)
+                    ->where('type', StoreEventNotification::class)
+                    ->where('data->event', $event)
+                    ->where('data->refund_request_id', $refundRequest->id)
+                    ->count());
+            }
+        }
+
+        $this->assertDatabaseMissing('notifications', [
+            'notifiable_id' => $member->id,
+            'type' => StoreEventNotification::class,
+        ]);
     }
 
     /** @return array{User, Team, Store} */
