@@ -5,6 +5,7 @@ namespace App\Services\Notifications;
 use App\Enums\TeamRole;
 use App\Models\Inventory;
 use App\Models\Order;
+use App\Models\RefundRequest;
 use App\Models\Store;
 use App\Models\Team;
 use App\Notifications\Stores\StoreEventNotification;
@@ -43,24 +44,113 @@ class StoreNotificationService
         ]);
     }
 
+    public function notifyOrderPlaced(Order $order): void
+    {
+        $this->notifyOrderEvent($order, 'order_placed', 'New order received', 'Order '.$order->order_number.' has been placed and is awaiting payment.');
+    }
+
     public function notifyOrderReady(Order $order): void
     {
-        $order->loadMissing('store.team');
-        $store = $order->store;
+        $this->notifyOrderEvent($order, 'order_ready', 'New paid order', 'Order '.$order->order_number.' has been paid and is ready for processing.');
+    }
+
+    public function notifyPaymentFailed(Order $order, string $paymentStatus): void
+    {
+        if (! in_array($paymentStatus, ['failed', 'expired'], true)) {
+            return;
+        }
+
+        $this->notifyOrderEvent(
+            $order,
+            'payment_'.$paymentStatus,
+            $paymentStatus === 'expired' ? 'Payment expired' : 'Payment failed',
+            'Payment for order '.$order->order_number.' '.$paymentStatus.'. The pending order was cancelled.',
+        );
+    }
+
+    public function notifyRefundRequested(RefundRequest $refundRequest): void
+    {
+        $refundRequest->loadMissing('order.store.team');
+        $order = $refundRequest->order;
+        $store = $order?->store;
         $team = $store?->team;
+
         if ($store === null || $team === null) {
             return;
         }
 
         $this->notifyTeamManagers($team, [
-            'event' => 'order_ready',
-            'title' => 'New paid order',
-            'message' => 'Order '.$order->order_number.' has been paid and is ready for processing.',
-            'url' => '/settings/teams/'.$team->slug.'/stores/'.$order->store_id.'/orders/'.$order->id,
-            'store_id' => $order->store_id,
+            'event' => 'refund_requested',
+            'title' => 'New refund request',
+            'message' => 'A customer requested a refund for order '.$order->order_number.'.',
+            'url' => $this->orderUrl($team, $order),
+            'store_id' => $store->id,
+            'subject_id' => $refundRequest->id,
+            'order_id' => $order->id,
+            'refund_request_id' => $refundRequest->id,
+        ], true);
+    }
+
+    public function notifyRefundStatusChanged(RefundRequest $refundRequest, string $status): void
+    {
+        $messages = [
+            'under_review' => ['Refund under review', 'The refund request for order %s is now under review.'],
+            'processing' => ['Refund processing', 'The refund request for order %s is being processed.'],
+            'refunded' => ['Refund completed', 'The refund for order %s has been completed.'],
+            'rejected' => ['Refund rejected', 'The refund request for order %s was rejected.'],
+        ];
+
+        if (! isset($messages[$status])) {
+            return;
+        }
+
+        $refundRequest->loadMissing('order.store.team');
+        $order = $refundRequest->order;
+        $store = $order?->store;
+        $team = $store?->team;
+
+        if ($store === null || $team === null) {
+            return;
+        }
+
+        [$title, $message] = $messages[$status];
+        $this->notifyTeamManagers($team, [
+            'event' => 'refund_'.$status,
+            'title' => $title,
+            'message' => sprintf($message, $order->order_number),
+            'url' => $this->orderUrl($team, $order),
+            'store_id' => $store->id,
+            'subject_id' => $refundRequest->id,
+            'order_id' => $order->id,
+            'refund_request_id' => $refundRequest->id,
+            'refund_status' => $status,
+        ], true);
+    }
+
+    private function notifyOrderEvent(Order $order, string $event, string $title, string $message): void
+    {
+        $order->loadMissing('store.team');
+        $store = $order->store;
+        $team = $store?->team;
+
+        if ($store === null || $team === null) {
+            return;
+        }
+
+        $this->notifyTeamManagers($team, [
+            'event' => $event,
+            'title' => $title,
+            'message' => $message,
+            'url' => $this->orderUrl($team, $order),
+            'store_id' => $store->id,
             'subject_id' => $order->id,
             'order_id' => $order->id,
         ], true);
+    }
+
+    private function orderUrl(Team $team, Order $order): string
+    {
+        return '/settings/teams/'.$team->slug.'/stores/'.$order->store_id.'/orders/'.$order->id;
     }
 
     /** @param array<string, mixed> $data */
