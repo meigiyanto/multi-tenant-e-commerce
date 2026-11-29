@@ -32,9 +32,11 @@ class NuvoraCatalogSeeder extends Seeder
                 );
 
                 foreach ($products as [$productName, $productSlug, $sku, $price, $compare, $stock, $weight, $material, $color, $size, $summary, $tags]) {
-                    $this->seedProduct($store, $category, compact(
-                        'productName', 'productSlug', 'sku', 'price', 'compare', 'stock', 'weight', 'material', 'color', 'size', 'summary', 'tags',
-                    ), $prefix);
+                    $this->seedProduct($store, $category, [
+                        'productName' => $productName, 'productSlug' => $productSlug, 'sku' => $sku,
+                        'price' => $price, 'compare' => $compare, 'stock' => $stock, 'weight' => $weight,
+                        'material' => $material, 'color' => $color, 'size' => $size, 'summary' => $summary, 'tags' => $tags,
+                    ], $prefix);
                 }
             }
         });
@@ -42,7 +44,7 @@ class NuvoraCatalogSeeder extends Seeder
         $this->command?->info("Nuvora catalog seeded: 10 categories and 50 products for Store #{$store->id}.");
     }
 
-    /** @param array<string, mixed> $data */
+    /** @param array{productName: string, productSlug: string, sku: string, price: int, compare: int, stock: int, weight: int, material: string, color: string, size: string, summary: string, tags: list<string>} $data */
     private function seedProduct(Store $store, Category $category, array $data, string $prefix): void
     {
         $brand = 'Nuvora Essentials';
