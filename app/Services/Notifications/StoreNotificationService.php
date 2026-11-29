@@ -7,7 +7,6 @@ use App\Models\Inventory;
 use App\Models\Order;
 use App\Models\Store;
 use App\Models\Team;
-use App\Models\User;
 use App\Notifications\Stores\StoreEventNotification;
 
 class StoreNotificationService
