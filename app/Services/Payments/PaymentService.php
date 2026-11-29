@@ -9,9 +9,10 @@ use App\Models\InventoryReservation;
 use App\Models\Order;
 use App\Models\PaymentTransaction;
 use App\Models\RefundRequest;
+use App\Notifications\Storefront\RefundRequestResult;
 use App\Services\Notifications\OrderNotificationService;
 use App\Services\Notifications\PlatformNotificationService;
-use App\Notifications\Storefront\RefundRequestResult;
+use App\Services\Notifications\StoreNotificationService;
 use App\Support\Payments\PaymentGatewayManager;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\DB;
@@ -22,7 +23,9 @@ use Throwable;
 
 class PaymentService
 {
-    public function __construct(private readonly PaymentGatewayManager $gateways) {}
+    public function __construct(private readonly PaymentGatewayManager $gateways)
+    {
+    }
 
     public function start(Order $order): PaymentTransaction
     {
@@ -331,6 +334,13 @@ class PaymentService
         if ($notifiableRefundId !== null) {
             $refundRequest = RefundRequest::query()->with(['customer', 'order'])->findOrFail($notifiableRefundId);
             $refundRequest->customer->notify(new RefundRequestResult($refundRequest));
+            app(PlatformNotificationService::class)->notifyAdmins([
+                'event' => 'refund_completed',
+                'title' => 'Refund completed',
+                'message' => 'Midtrans confirmed the refund for order '.$refundRequest->order->order_number.'.',
+                'url' => '/platform/admin/refunds',
+                'subject_id' => $refundRequest->id,
+            ]);
         }
 
         if ($alreadyResolved) {
@@ -376,7 +386,7 @@ class PaymentService
                         $this->recordReconciliationAttempt($transaction, 'checked');
 
                         if (in_array($transaction->status, ['paid', 'failed', 'expired'], true)) {
-                            $reconciled++;
+                            $reconciled = $reconciled + 1;
                             Log::info('Midtrans payment reconciled from status API', [
                                 'payment_transaction_id' => $transaction->id,
                                 'order_id' => $transaction->gateway_order_id,
@@ -510,9 +520,12 @@ class PaymentService
 
         if ($paidOrderId !== null) {
             app(OrderNotificationService::class)->queuePaymentConfirmed($paidOrderId);
+            $paidOrder = Order::query()->with('store.team')->find($paidOrderId);
+            if ($paidOrder !== null && $paidOrder->status === 'processing') {
+                app(StoreNotificationService::class)->notifyOrderReady($paidOrder);
+            }
 
             if ($notifyPlatformAdmins) {
-                $paidOrder = Order::query()->find($paidOrderId);
                 if ($paidOrder !== null) {
                     app(PlatformNotificationService::class)->notifyAdmins([
                         'event' => 'payment_confirmed', 'title' => 'Payment confirmed',
