@@ -326,7 +326,7 @@ class StoreNotificationTest extends TestCase
             ->post(route('teams.stores.notifications.read-all', [$team, $store]))
             ->assertRedirect();
 
-        $this->assertNotNull($otherNotification->fresh()->read_at);
+        $this->assertNull($otherNotification->fresh()->read_at);
         $this->assertSame(0, $owner->unreadNotifications()->where('data->store_id', $store->id)->count());
         $this->assertSame(1, $owner->unreadNotifications()->where('data->store_id', $otherStore->id)->count());
     }
