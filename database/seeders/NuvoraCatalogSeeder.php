@@ -92,7 +92,7 @@ class NuvoraCatalogSeeder extends Seeder
      * Product row: name, slug, SKU, price, compare-at price, stock, weight grams,
      * material, color, size, summary, tags.
      *
-     * @return list<array{string, string, string, string, int, list<array{string, string, string, int, int, int, int, string, string, string, string, list<string>}>}>
+     * @return list<array{0: string, 1: string, 2: string, 3: string, 4: int, 5: list<array{0: string, 1: string, 2: string, 3: int, 4: int, 5: int, 6: int, 7: string, 8: string, 9: string, 10: string, 11: list<string>}>}>
      */
     private function catalog(): array
     {
