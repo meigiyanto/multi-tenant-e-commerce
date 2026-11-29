@@ -13,11 +13,13 @@ class MerchantApplicationResult extends Notification
 
     public function __construct(private readonly MerchantApplication $application) {}
 
+    /** @return array<int, string> */
     public function via(object $notifiable): array
     {
         return ['database', 'mail'];
     }
 
+    /** @return array<string, mixed> */
     public function toDatabase(object $notifiable): array
     {
         $approved = $this->application->status === 'approved';
@@ -33,6 +35,7 @@ class MerchantApplicationResult extends Notification
         ];
     }
 
+    /** @param \App\Models\User $notifiable */
     public function toMail(object $notifiable): MailMessage
     {
         $approved = $this->application->status === 'approved';
