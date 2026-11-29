@@ -268,6 +268,69 @@ class StoreNotificationTest extends TestCase
         ]);
     }
 
+
+    public function test_store_notification_inbox_and_read_actions_are_isolated_between_stores(): void
+    {
+        [$owner, $team, $store] = $this->ownedStore();
+        $otherStore = $team->stores()->create([
+            'name' => 'Other Notification Store',
+            'slug' => 'other-notification-store-'.$team->id,
+            'status' => 'active',
+            'timezone' => 'Asia/Jakarta',
+            'currency' => 'IDR',
+        ]);
+
+        $createOrder = static fn (Store $targetStore, string $number): Order => Order::query()->create([
+            'store_id' => $targetStore->id,
+            'order_number' => $number,
+            'status' => 'pending',
+            'payment_status' => 'pending',
+            'customer_name' => 'Test Customer',
+            'customer_email' => 'customer@example.com',
+            'customer_phone' => '+628123456789',
+            'shipping_address' => 'Test Street',
+            'shipping_city' => 'Jakarta',
+            'shipping_province' => 'DKI Jakarta',
+            'shipping_postal_code' => '12345',
+            'currency' => 'IDR',
+            'subtotal' => 100000,
+            'shipping_amount' => 0,
+            'discount_amount' => 0,
+            'total' => 100000,
+            'placed_at' => now(),
+        ]);
+
+        $service = app(StoreNotificationService::class);
+        $service->notifyOrderPlaced($createOrder($store, 'ORD-STORE-ISOLATION-1'));
+        $service->notifyOrderPlaced($createOrder($otherStore, 'ORD-STORE-ISOLATION-2'));
+
+        $otherNotification = DatabaseNotification::query()
+            ->where('notifiable_id', $owner->id)
+            ->where('type', StoreEventNotification::class)
+            ->where('data->store_id', $otherStore->id)
+            ->firstOrFail();
+
+        $this->actingAs($owner)
+            ->get(route('teams.stores.notifications.index', [$team, $store]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('unreadCount', 1)
+                ->has('notifications.data', 1)
+                ->where('notifications.data.0.message', 'Order ORD-STORE-ISOLATION-1 has been placed and is awaiting payment.'));
+
+        $this->actingAs($owner)
+            ->get(route('teams.stores.notifications.read', [$team, $store, $otherNotification->id]))
+            ->assertNotFound();
+
+        $this->actingAs($owner)
+            ->post(route('teams.stores.notifications.read-all', [$team, $store]))
+            ->assertRedirect();
+
+        $this->assertNotNull($otherNotification->fresh()->read_at);
+        $this->assertSame(0, $owner->unreadNotifications()->where('data->store_id', $store->id)->count());
+        $this->assertSame(1, $owner->unreadNotifications()->where('data->store_id', $otherStore->id)->count());
+    }
+
     /** @return array{User, Team, Store} */
     private function ownedStore(): array
     {
