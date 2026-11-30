@@ -107,6 +107,6 @@ class TeamInvitationController extends Controller
         $invitation->delete();
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Invitation declined.')]);
 
-        return to_route('home');
+        return to_route('dashboard');
     }
 }
