@@ -49,6 +49,32 @@ class AuthenticationTest extends TestCase
         );
     }
 
+    public function test_login_returns_user_to_the_pending_team_invitation(): void
+    {
+        $owner = User::factory()->create();
+        $invitedUser = User::factory()->create(['email' => 'admin@nuvora.test']);
+        $team = Team::factory()->create(['name' => 'Nuvora']);
+        $team->members()->attach($owner, ['role' => TeamRole::Owner->value]);
+        $invitation = TeamInvitation::factory()->create([
+            'team_id' => $team->id,
+            'email' => 'admin@nuvora.test',
+            'invited_by' => $owner->id,
+        ]);
+
+        $this->get(route('login', ['invitation' => $invitation->code]))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('teamInvitation.email', 'admin@nuvora.test'),
+            );
+
+        $response = $this->post(route('login.store'), [
+            'email' => $invitedUser->email,
+            'password' => 'password',
+        ]);
+
+        $this->assertAuthenticatedAs($invitedUser);
+        $response->assertRedirect(route('invitations.show', $invitation));
+    }
+
     public function test_users_can_authenticate_using_the_login_screen()
     {
         $user = User::factory()->create();
