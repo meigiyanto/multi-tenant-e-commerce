@@ -99,7 +99,7 @@ class TeamInvitationController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Invitation accepted.')]);
 
-        return to_route('dashboard', ['current_team' => $invitation->team->slug]);
+        return to_route('dashboard');
     }
 
     public function decline(RespondToTeamInvitationRequest $request, TeamInvitation $invitation): RedirectResponse
