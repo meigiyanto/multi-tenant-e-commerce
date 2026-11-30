@@ -1,34 +1,34 @@
 <?php
 
-use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\FonnteDeliveryWebhookController;
-use App\Http\Controllers\Merchant\MerchantApplicationController;
-use App\Http\Controllers\NotificationDeliveryWebhookController;
-use App\Http\Controllers\Storefront\CartController;
-use App\Http\Controllers\Storefront\CheckoutController;
-use App\Http\Controllers\Storefront\CustomerAccountController;
-use App\Http\Controllers\Storefront\CustomerAuthController;
-use App\Http\Controllers\Storefront\CustomerEmailVerificationController;
-use App\Http\Controllers\Storefront\CustomerOrderController;
-use App\Http\Controllers\Storefront\CustomerPasswordResetController;
-use App\Http\Controllers\Storefront\CustomerProfileController;
-use App\Http\Controllers\Storefront\CustomerRefundRequestController;
-use App\Http\Controllers\Storefront\OrderTrackingController;
-use App\Http\Controllers\Storefront\PaymentController;
-use App\Http\Controllers\Storefront\ProductController;
-use App\Http\Controllers\Storefront\ShippingController;
-use App\Http\Controllers\Storefront\StorefrontController;
-use App\Http\Controllers\Teams\TeamInvitationController;
-use App\Http\Middleware\EnsureCustomerAccount;
-use App\Http\Middleware\EnsureCustomerStoreContext;
-use App\Http\Middleware\EnsureMerchantTeamContext;
-use App\Http\Middleware\EnsureTeamMembership;
-use App\Http\Middleware\ResolveStoreFromDomain;
-use App\Http\Middleware\ResolveStoreFromOrderNumber;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
-use Laravel\Fortify\Features;
+use App\\Http\\Controllers\\DashboardController;
+use App\\Http\\Controllers\\FonnteDeliveryWebhookController;
+use App\\Http\\Controllers\\Merchant\\MerchantApplicationController;
+use App\\Http\\Controllers\\NotificationDeliveryWebhookController;
+use App\\Http\\Controllers\\Storefront\\CartController;
+use App\\Http\\Controllers\\Storefront\\CheckoutController;
+use App\\Http\\Controllers\\Storefront\\CustomerAccountController;
+use App\\Http\\Controllers\\Storefront\\CustomerAuthController;
+use App\\Http\\Controllers\\Storefront\\CustomerEmailVerificationController;
+use App\\Http\\Controllers\\Storefront\\CustomerOrderController;
+use App\\Http\\Controllers\\Storefront\\CustomerPasswordResetController;
+use App\\Http\\Controllers\\Storefront\\CustomerProfileController;
+use App\\Http\\Controllers\\Storefront\\CustomerRefundRequestController;
+use App\\Http\\Controllers\\Storefront\\OrderTrackingController;
+use App\\Http\\Controllers\\Storefront\\PaymentController;
+use App\\Http\\Controllers\\Storefront\\ProductController;
+use App\\Http\\Controllers\\Storefront\\ShippingController;
+use App\\Http\\Controllers\\Storefront\\StorefrontController;
+use App\\Http\\Controllers\\Teams\\TeamInvitationController;
+use App\\Http\\Middleware\\EnsureCustomerAccount;
+use App\\Http\\Middleware\\EnsureCustomerStoreContext;
+use App\\Http\\Middleware\\EnsureMerchantTeamContext;
+use App\\Http\\Middleware\\EnsureTeamMembership;
+use App\\Http\\Middleware\\ResolveStoreFromDomain;
+use App\\Http\\Middleware\\ResolveStoreFromOrderNumber;
+use Illuminate\\Http\\Request;
+use Illuminate\\Support\\Facades\\Route;
+use Inertia\\Inertia;
+use Laravel\\Fortify\\Features;
 
 $storefrontRootDomain = trim((string) config('storefront.root_domain'));
 
@@ -52,8 +52,7 @@ if ($storefrontRootDomain !== '') {
                 Route::get('/account/reset-password/{token}', [CustomerPasswordResetController::class, 'showResetPage'])->name('storefront.account.password.reset');
                 Route::post('/account/reset-password', [CustomerPasswordResetController::class, 'reset'])->middleware('throttle:5,1')->name('storefront.account.password.update');
             });
-            Route::post('/account/logout', [CustomerAuthController::class, 'logout'])
-                ->middleware('auth:customer')->name('storefront.account.logout');
+            Route::post('/account/logout', [CustomerAuthController::class, 'logout'])->middleware('auth:customer')->name('storefront.account.logout');
             Route::middleware(['auth:customer', EnsureCustomerAccount::class])->group(function (): void {
                 Route::get('/account/verify-email', [CustomerEmailVerificationController::class, 'show'])->name('storefront.account.verification');
                 Route::post('/account/verification-notification', [CustomerEmailVerificationController::class, 'send'])->middleware('throttle:6,1')->name('storefront.account.verification.send');
@@ -77,26 +76,26 @@ if ($storefrontRootDomain !== '') {
         });
 }
 
-Route::get('/orders/{orderNumber}', [CheckoutController::class, 'finish'])
-    ->middleware(ResolveStoreFromOrderNumber::class)->name('storefront.orders.finish');
+Route::get('/orders/{orderNumber}', [CheckoutController::class, 'finish'])->middleware(ResolveStoreFromOrderNumber::class)->name('storefront.orders.finish');
 Route::get('/track/{orderNumber}', [OrderTrackingController::class, 'show'])->name('storefront.orders.track');
 Route::post('/payments/midtrans/notification', [PaymentController::class, 'notification'])->name('payments.midtrans.notification');
 Route::post('/webhooks/fonnte/{secret}', FonnteDeliveryWebhookController::class)->name('webhooks.fonnte');
 Route::post('/webhooks/notification-deliveries/{uuid}', NotificationDeliveryWebhookController::class)->name('webhooks.notification-deliveries');
+
+Route::get('/invitations/{invitation}', [TeamInvitationController::class, 'show'])->name('invitations.show');
 Route::middleware('guest')->get('/platform/login', function (Request $request) {
     $request->session()->put('platform_login', true);
-
     return Inertia::render('auth/platform-login', [
         'canResetPassword' => Features::enabled(Features::resetPasswords()),
         'status' => $request->session()->get('status'),
     ]);
 })->name('platform.login');
 Route::inertia('/', 'welcome')->name('home');
-Route::prefix('{current_team}')->middleware(['auth', 'verified', EnsureTeamMembership::class, EnsureMerchantTeamContext::class])
-    ->group(function () {
-        Route::get('dashboard', DashboardController::class)->name('dashboard');
-    });
+Route::prefix('{current_team}')->middleware(['auth', 'verified', EnsureTeamMembership::class, EnsureMerchantTeamContext::class])->group(function () {
+    Route::get('dashboard', DashboardController::class)->name('dashboard');
+});
 Route::middleware(['auth'])->group(function () {
+    Route::post('invitations/{invitation}/switch-account', [TeamInvitationController::class, 'switchAccount'])->name('invitations.switch-account');
     Route::post('invitations/{invitation}/accept', [TeamInvitationController::class, 'accept'])->name('invitations.accept');
     Route::delete('invitations/{invitation}', [TeamInvitationController::class, 'decline'])->name('invitations.decline');
 });
