@@ -44,7 +44,8 @@ class AuthenticationTest extends TestCase
         $response->assertInertia(fn (Assert $page) => $page
             ->component('auth/login')
             ->where('teamInvitation.code', $invitation->code)
-            ->where('teamInvitation.teamName', 'Laravel Team'),
+            ->where('teamInvitation.teamName', 'Laravel Team')
+            ->where('teamInvitation.email', 'invited@example.com'),
         );
     }
 
