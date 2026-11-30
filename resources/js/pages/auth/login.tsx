@@ -57,6 +57,8 @@ export default function Login({
                                     tabIndex={1}
                                     autoComplete="email"
                                     placeholder="email@example.com"
+                                    defaultValue={teamInvitation?.email ?? ''}
+                                    readOnly={Boolean(teamInvitation)}
                                 />
                                 <InputError message={errors.email} />
                             </div>
