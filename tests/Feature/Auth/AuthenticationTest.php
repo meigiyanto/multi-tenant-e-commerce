@@ -183,6 +183,23 @@ class AuthenticationTest extends TestCase
         );
     }
 
+    public function test_customer_login_clears_stale_platform_login_intent(): void
+    {
+        $user = User::factory()->create();
+        $team = $user->currentTeam;
+
+        $this->get(route('platform.login'));
+        $this->get(route('login'));
+
+        $response = $this->post(route('login.store'), [
+            'email' => $user->email,
+            'password' => 'password',
+        ]);
+
+        $this->assertAuthenticatedAs($user);
+        $response->assertRedirect(route('dashboard', ['current_team' => $team->slug]));
+    }
+
     public function test_non_platform_users_cannot_sign_in_through_platform_login(): void
     {
         $user = User::factory()->create();
