@@ -19,7 +19,7 @@ enum StoreDomainStatus: string
             self::Verified => in_array($status, [self::Active, self::Disabled], true),
             self::Active => $status === self::Disabled,
             self::Disabled => $status === self::Pending,
-            self::Expired => in_array($status, [self::Pending, self::Disabled], true),
+            self::Expired => in_array($status, [self::Pending, self::Verifying, self::Disabled], true),
         };
     }
 }
