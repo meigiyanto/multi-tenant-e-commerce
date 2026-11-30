@@ -1,21 +1,21 @@
 <?php
 
-namespace App\\Http\\Controllers\\Teams;
+namespace App\Http\Controllers\Teams;
 
-use App\\Enums\\TeamRole;
-use App\\Http\\Controllers\\Controller;
-use App\\Http\\Requests\\Teams\\CreateTeamInvitationRequest;
-use App\\Http\\Requests\\Teams\\RespondToTeamInvitationRequest;
-use App\\Models\\Team;
-use App\\Models\\TeamInvitation;
-use App\\Notifications\\Teams\\TeamInvitation as TeamInvitationNotification;
-use Illuminate\\Http\\RedirectResponse;
-use Illuminate\\Support\\Facades\\Auth;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Facades\\Gate;
-use Illuminate\\Support\\Facades\\Notification;
-use Inertia\\Inertia;
-use Inertia\\Response;
+use App\Enums\TeamRole;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Teams\CreateTeamInvitationRequest;
+use App\Http\Requests\Teams\RespondToTeamInvitationRequest;
+use App\Models\Team;
+use App\Models\TeamInvitation;
+use App\Notifications\Teams\TeamInvitation as TeamInvitationNotification;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Notification;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class TeamInvitationController extends Controller
 {
