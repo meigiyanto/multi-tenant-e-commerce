@@ -154,6 +154,7 @@ class TeamInvitationTest extends TestCase
     {
         $owner = User::factory()->create();
         $member = User::factory()->create();
+        User::factory()->create(['email' => 'invited@example.com']);
         $team = Team::factory()->create();
 
         $team->members()->attach($owner, ['role' => TeamRole::Owner->value]);
