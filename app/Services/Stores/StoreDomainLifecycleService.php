@@ -46,7 +46,7 @@ class StoreDomainLifecycleService
     public function startVerification(StoreDomain $domain): StoreDomain
     {
         return DB::transaction(function () use ($domain): StoreDomain {
-            $lockedDomain = StoreDomain::query()->whereKey($domain->getKey())->lockForUpdate()->firstOrFail();
+            $lockedDomain = $this->lockStoreDomain($domain);
             $current = StoreDomainStatus::tryFrom($lockedDomain->status);
 
             if ($current === null || ! $current->canTransitionTo(StoreDomainStatus::Verifying)) {
@@ -74,7 +74,7 @@ class StoreDomainLifecycleService
     public function expireIfOverdue(StoreDomain $domain): bool
     {
         return DB::transaction(function () use ($domain): bool {
-            $lockedDomain = StoreDomain::query()->whereKey($domain->getKey())->lockForUpdate()->firstOrFail();
+            $lockedDomain = $this->lockStoreDomain($domain);
 
             if (
                 $lockedDomain->status !== StoreDomainStatus::Verifying->value
@@ -101,7 +101,7 @@ class StoreDomainLifecycleService
     public function markVerified(StoreDomain $domain): StoreDomain
     {
         return DB::transaction(function () use ($domain): StoreDomain {
-            $lockedDomain = StoreDomain::query()->whereKey($domain->getKey())->lockForUpdate()->firstOrFail();
+            $lockedDomain = $this->lockStoreDomain($domain);
             $current = StoreDomainStatus::tryFrom($lockedDomain->status);
 
             if (
