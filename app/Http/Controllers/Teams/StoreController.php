@@ -54,13 +54,16 @@ class StoreController extends Controller
     {
         Gate::authorize('update', $team);
         abort_unless($team->status === TeamStatus::Active->value, 403);
-        $hasExistingStore = $team->stores()->exists();
+        $user = $request->user();
+        $teamOwner = $team->owner();
         $hasApprovedApplication = MerchantApplication::query()
-            ->where('user_id', $request->user()->id)
+            ->where('user_id', $user->id)
             ->where('status', 'approved')
             ->exists();
-        abort_unless($hasApprovedApplication || $hasExistingStore, 403);
-        abort_if($team->is_personal && ! $hasExistingStore, 403);
+
+        // Merchant approval belongs to the account that owns this workspace.
+        // Being an Admin in somebody else's Team must not grant store-creation rights.
+        abort_unless(! $team->is_personal && $teamOwner?->getKey() === $user->getKey() && $hasApprovedApplication, 403);
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
