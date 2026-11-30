@@ -57,7 +57,7 @@ class TeamInvitationTest extends TestCase
         $mail = (new TeamInvitationNotification($invitation))->toMail($invitedUser);
 
         $this->assertSame(route('invitations.show', $invitation), $mail->actionUrl);
-        $this->assertStringContainsString('admin', implode(' ', $mail->introLines));
+        $this->assertStringContainsString('invited@example.com', implode(' ', $mail->introLines));
     }
 
     public function test_invitation_email_for_unknown_users_links_to_dedicated_invitation_page()
@@ -216,6 +216,25 @@ class TeamInvitationTest extends TestCase
             ->assertSessionHasErrors('invitation');
 
         $this->assertFalse($wrongAccount->fresh()->belongsToTeam($team));
+    }
+
+    public function test_wrong_account_can_sign_out_and_return_to_invitation_login(): void
+    {
+        $owner = User::factory()->create();
+        $wrongAccount = User::factory()->create(['email' => 'denmasgie0@gmail.com']);
+        $team = Team::factory()->create();
+        $team->members()->attach($owner, ['role' => TeamRole::Owner->value]);
+        $invitation = TeamInvitation::factory()->create([
+            'team_id' => $team->id,
+            'email' => 'admin@nuvora.test',
+            'invited_by' => $owner->id,
+        ]);
+
+        $this->actingAs($wrongAccount)
+            ->post(route('invitations.switch-account', $invitation))
+            ->assertRedirect(route('login', ['invitation' => $invitation->code]));
+
+        $this->assertGuest();
     }
 
     public function test_invitation_page_redirects_guest_to_login_with_invited_email_context(): void
