@@ -104,6 +104,7 @@ class StoreManagementTest extends TestCase
         $user = User::factory()->create();
         $team = Team::factory()->create();
         $team->members()->attach($user, ['role' => TeamRole::Owner->value]);
+        MerchantApplication::query()->create(['user_id' => $user->id, 'business_name' => 'Test Business', 'status' => 'approved']);
         $team->stores()->create(['name' => 'Existing Store', 'slug' => 'same-slug']);
 
         $response = $this->actingAs($user)->from(route('teams.stores.index', $team))
