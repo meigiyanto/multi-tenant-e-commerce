@@ -86,6 +86,7 @@ class StoreDomainLifecycleService
             $lockedDomain->status = StoreDomainStatus::Expired->value;
             $lockedDomain->verified_at = null;
             $lockedDomain->verification_token = null;
+            $lockedDomain->verification_expires_at = null;
             $lockedDomain->save();
             $this->synchronizePrimaryDomain((int) $lockedDomain->store_id);
 
