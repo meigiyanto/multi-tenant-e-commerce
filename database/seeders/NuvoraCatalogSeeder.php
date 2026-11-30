@@ -45,6 +45,8 @@ class NuvoraCatalogSeeder extends Seeder
             }
         });
 
+        $this->seedAdditionalProductImages($store);
+
         $this->command?->info("Nuvora catalog seeded: 10 categories and 50 products for Store #{$store->id}.");
     }
 
@@ -90,6 +92,19 @@ class NuvoraCatalogSeeder extends Seeder
                 'type' => 'initial', 'quantity' => $inventory->quantity, 'balance_after' => $inventory->quantity,
                 'reference' => 'nuvora-demo-catalog-seeder', 'notes' => 'Initial stock from NuvoraCatalogSeeder.',
             ]);
+        }
+    }
+
+    /**
+     * Attach images to older demo products that already belong to the Nuvora store.
+     */
+    private function seedAdditionalProductImages(Store $store): void
+    {
+        foreach (['essential-pique-polo-shirt' => 'Essential Pique Polo Shirt', 'genuine-leather-belt' => 'Genuine Leather Belt'] as $slug => $name) {
+            $product = Product::query()->where('store_id', $store->id)->where('slug', $slug)->first();
+            if ($product !== null) {
+                $this->seedProductImage($store, $product, ['productSlug' => $slug, 'productName' => $name]);
+            }
         }
     }
 
@@ -147,11 +162,13 @@ class NuvoraCatalogSeeder extends Seeder
      * @var array<string, string>
      */
     private const PRODUCT_IMAGE_IDS = [
+        'essential-pique-polo-shirt' => 'photo-1596755094514-f87e34085b2c',
+        'genuine-leather-belt' => 'photo-1627123424574-724758594e93',
         'kaos-basic-premium' => 'photo-1521572163474-6864f9cf17ab',
         'kemeja-oxford-casual' => 'photo-1596755094514-f87e34085b2c',
         'celana-chino-slim-fit' => 'photo-1473966968600-fa801b869a1a',
         'jaket-bomber-casual' => 'photo-1551028719-00167b16eac5',
-        'polo-shirt-classic' => 'photo-1625910513413-5fc45b3b6a0f',
+        'polo-shirt-classic' => 'photo-1596755094514-f87e34085b2c',
         'blouse-casual' => 'photo-1485230895905-ec40ba36b9bc',
         'dress-floral-midi' => 'photo-1490481651871-ab68de25d43d',
         'cardigan-knit' => 'photo-1434389677669-e08b4cac3105',
@@ -161,7 +178,7 @@ class NuvoraCatalogSeeder extends Seeder
         'bluetooth-speaker-mini' => 'photo-1608043152269-423dbba4e7e1',
         'smartwatch-active' => 'photo-1523275335684-37898b6baf30',
         'usb-c-fast-charger-30w' => 'photo-1583863788434-e58a36330cf0',
-        'power-bank-10000mah' => 'photo-1609592806596-b43bada9f6c0',
+        'power-bank-10000mah' => 'photo-1583863788434-e58a36330cf0',
         'storage-box-organizer' => 'photo-1600210492486-724fe5c67fb0',
         'lampu-meja-minimalis' => 'photo-1507473885765-e6ed057f782c',
         'rak-dinding-minimalis' => 'photo-1594620302200-9a762244a156',
@@ -174,7 +191,7 @@ class NuvoraCatalogSeeder extends Seeder
         'lip-tint-natural' => 'photo-1586495777744-4413f21062fa',
         'yoga-mat-non-slip' => 'photo-1544367567-0f2fcb009e0b',
         'resistance-band-set' => 'photo-1517836357463-d25dfeac3438',
-        'foam-roller' => 'photo-1599058917212-d750089bc07b',
+        'foam-roller' => 'photo-1544367567-0f2fcb009e0b',
         'digital-thermometer' => 'photo-1584362917165-526a968579e8',
         'massage-ball' => 'photo-1518611012118-696072aa579a',
         'premium-coffee-beans-200g' => 'photo-1445116572660-236099ec97a0',
