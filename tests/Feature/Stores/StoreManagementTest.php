@@ -146,6 +146,35 @@ class StoreManagementTest extends TestCase
             );
     }
 
+    public function test_store_details_uses_only_the_active_verified_platform_domain_url(): void
+    {
+        config(['storefront.scheme' => 'http', 'storefront.port' => '8000']);
+        $user = User::factory()->create();
+        $team = Team::factory()->create();
+        $team->members()->attach($user, ['role' => TeamRole::Owner->value]);
+        $store = $team->stores()->create(['name' => 'Main Store', 'slug' => 'main-store']);
+        $store->domains()->create([
+            'domain' => 'aaa-old.localhost',
+            'type' => 'subdomain',
+            'status' => 'disabled',
+            'is_primary' => true,
+        ]);
+        $store->domains()->create([
+            'domain' => 'main-store-'.$store->id.'.localhost',
+            'type' => 'subdomain',
+            'status' => 'active',
+            'is_primary' => false,
+            'verified_at' => now(),
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('teams.stores.show', ['team' => $team, 'store' => $store]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('store.storefront_url', 'http://main-store-'.$store->id.'.localhost:8000'),
+            );
+    }
+
     public function test_team_owners_can_view_and_update_store_settings(): void
     {
         $user = User::factory()->create();
