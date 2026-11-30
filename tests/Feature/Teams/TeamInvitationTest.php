@@ -57,7 +57,7 @@ class TeamInvitationTest extends TestCase
         $mail = (new TeamInvitationNotification($invitation))->toMail($invitedUser);
 
         $this->assertSame(route('invitations.show', $invitation), $mail->actionUrl);
-        $this->assertStringContainsString('dashboard', implode(' ', $mail->introLines));
+        $this->assertStringContainsString('admin', implode(' ', $mail->introLines));
     }
 
     public function test_invitation_email_for_unknown_users_links_to_dedicated_invitation_page()
@@ -75,7 +75,7 @@ class TeamInvitationTest extends TestCase
 
         $mail = (new TeamInvitationNotification($invitation))->toMail((object) []);
 
-        $this->assertSame(route('login', ['invitation' => $invitation->code]), $mail->actionUrl);
+        $this->assertSame(route('invitations.show', $invitation), $mail->actionUrl);
         $this->assertStringContainsString('log in', strtolower(implode(' ', $mail->introLines)));
     }
 
