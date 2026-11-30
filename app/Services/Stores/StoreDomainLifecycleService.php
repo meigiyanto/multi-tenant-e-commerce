@@ -3,6 +3,7 @@
 namespace App\Services\Stores;
 
 use App\Enums\StoreDomainStatus;
+use App\Models\Store;
 use App\Models\StoreDomain;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -13,7 +14,7 @@ class StoreDomainLifecycleService
     public function transition(StoreDomain $domain, StoreDomainStatus $target): StoreDomain
     {
         return DB::transaction(function () use ($domain, $target): StoreDomain {
-            $lockedDomain = StoreDomain::query()->whereKey($domain->getKey())->lockForUpdate()->firstOrFail();
+            $lockedDomain = $this->lockStoreDomain($domain);
             $current = StoreDomainStatus::tryFrom($lockedDomain->status);
 
             if ($current === null || ! $current->canTransitionTo($target)) {
@@ -48,7 +49,7 @@ class StoreDomainLifecycleService
             $lockedDomain = StoreDomain::query()->whereKey($domain->getKey())->lockForUpdate()->firstOrFail();
             $current = StoreDomainStatus::tryFrom($lockedDomain->status);
 
-            if (! in_array($current, [StoreDomainStatus::Pending, StoreDomainStatus::Expired], true)) {
+            if ($current === null || ! $current->canTransitionTo(StoreDomainStatus::Verifying)) {
                 throw ValidationException::withMessages([
                     'status' => __('Only pending or expired domains can start verification.'),
                 ]);
@@ -123,6 +124,19 @@ class StoreDomainLifecycleService
 
             return $lockedDomain;
         });
+    }
+
+    /** Lock the Store before its domain so concurrent domain changes serialize safely. */
+    private function lockStoreDomain(StoreDomain $domain): StoreDomain
+    {
+        $storeId = StoreDomain::query()->whereKey($domain->getKey())->value('store_id');
+        $store = Store::query()->whereKey($storeId)->lockForUpdate()->firstOrFail();
+
+        return StoreDomain::query()
+            ->where('store_id', $store->getKey())
+            ->whereKey($domain->getKey())
+            ->lockForUpdate()
+            ->firstOrFail();
     }
 
     private function synchronizePrimaryDomain(int $storeId): void
