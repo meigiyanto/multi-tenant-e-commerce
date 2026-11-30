@@ -102,7 +102,7 @@ class StoreController extends Controller
                 'status' => $store->status,
                 'timezone' => $store->timezone,
                 'currency' => $store->currency,
-                'storefront_url' => $platformDomain === null ? null : config('storefront.scheme', 'https').'://'.$platformDomain->domain,
+                'storefront_url' => $platformDomain === null ? null : config('storefront.scheme').'://'.$platformDomain->domain.(filled(config('storefront.port')) ? ':'.config('storefront.port') : ''),
                 'created_at' => $store->created_at?->toISOString(),
                 'updated_at' => $store->updated_at?->toISOString(),
                 'domains' => $store->domains->map(fn (StoreDomain $domain) => [
