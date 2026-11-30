@@ -20,6 +20,7 @@ class TeamInvitationTest extends TestCase
         Notification::fake();
 
         $owner = User::factory()->create();
+        User::factory()->create(['email' => 'invited@example.com']);
         $team = Team::factory()->create();
 
         $team->members()->attach($owner, ['role' => TeamRole::Owner->value]);
@@ -60,31 +61,13 @@ class TeamInvitationTest extends TestCase
         $this->assertStringContainsString('invited@example.com', implode(' ', $mail->introLines));
     }
 
-    public function test_invitation_email_for_unknown_users_links_to_dedicated_invitation_page()
-    {
-        $owner = User::factory()->create();
-        $team = Team::factory()->create();
-
-        $team->members()->attach($owner, ['role' => TeamRole::Owner->value]);
-
-        $invitation = TeamInvitation::factory()->create([
-            'team_id' => $team->id,
-            'email' => 'unknown@example.com',
-            'invited_by' => $owner->id,
-        ]);
-
-        $mail = (new TeamInvitationNotification($invitation))->toMail((object) []);
-
-        $this->assertSame(route('invitations.show', $invitation), $mail->actionUrl);
-        $this->assertStringContainsString('sign in', strtolower(implode(' ', $mail->introLines)));
-    }
-
     public function test_team_invitations_can_be_created_by_admins()
     {
         Notification::fake();
 
         $owner = User::factory()->create();
         $admin = User::factory()->create();
+        User::factory()->create(['email' => 'invited@example.com']);
         $team = Team::factory()->create();
 
         $team->members()->attach($owner, ['role' => TeamRole::Owner->value]);
@@ -121,11 +104,33 @@ class TeamInvitationTest extends TestCase
         $response->assertSessionHasErrors('email');
     }
 
+    public function test_team_invitation_cannot_be_created_for_an_email_without_an_account(): void
+    {
+        Notification::fake();
+
+        $owner = User::factory()->create();
+        $team = Team::factory()->create();
+        $team->members()->attach($owner, ['role' => TeamRole::Owner->value]);
+
+        $response = $this->actingAs($owner)->post(route('teams.invitations.store', $team), [
+            'email' => 'admin@nuvora.test',
+            'role' => TeamRole::Admin->value,
+        ]);
+
+        $response->assertSessionHasErrors('email');
+        $this->assertDatabaseMissing('team_invitations', [
+            'team_id' => $team->id,
+            'email' => 'admin@nuvora.test',
+        ]);
+        Notification::assertNothingSent();
+    }
+
     public function test_duplicate_invitations_cannot_be_created()
     {
         Notification::fake();
 
         $owner = User::factory()->create();
+        User::factory()->create(['email' => 'invited@example.com']);
         $team = Team::factory()->create();
         $team->members()->attach($owner, ['role' => TeamRole::Owner->value]);
 
@@ -191,6 +196,7 @@ class TeamInvitationTest extends TestCase
     {
         $owner = User::factory()->create();
         $wrongAccount = User::factory()->create(['email' => 'denmasgie0@gmail.com']);
+        User::factory()->create(['email' => 'admin@nuvora.test']);
         $team = Team::factory()->create(['name' => 'Nuvora']);
 
         $team->members()->attach($owner, ['role' => TeamRole::Owner->value]);
@@ -222,6 +228,7 @@ class TeamInvitationTest extends TestCase
     {
         $owner = User::factory()->create();
         $wrongAccount = User::factory()->create(['email' => 'denmasgie0@gmail.com']);
+        User::factory()->create(['email' => 'admin@nuvora.test']);
         $team = Team::factory()->create();
         $team->members()->attach($owner, ['role' => TeamRole::Owner->value]);
         $invitation = TeamInvitation::factory()->create([
@@ -240,6 +247,7 @@ class TeamInvitationTest extends TestCase
     public function test_invitation_page_redirects_guest_to_login_with_invited_email_context(): void
     {
         $owner = User::factory()->create();
+        User::factory()->create(['email' => 'admin@nuvora.test']);
         $team = Team::factory()->create();
         $team->members()->attach($owner, ['role' => TeamRole::Owner->value]);
         $invitation = TeamInvitation::factory()->create([
