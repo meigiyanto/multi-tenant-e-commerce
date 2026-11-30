@@ -7,9 +7,12 @@ use App\Models\Inventory;
 use App\Models\InventoryMovement;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Models\ProductImage;
 use App\Models\Store;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class NuvoraCatalogSeeder extends Seeder
 {
@@ -66,6 +69,7 @@ class NuvoraCatalogSeeder extends Seeder
             'track_inventory' => true, 'weight_grams' => $data['weight'],
         ]);
         $product->save();
+        $this->seedProductImage($store, $product, $data);
 
         $variant = ProductVariant::query()->firstOrNew(['store_id' => $store->id, 'sku' => $prefix.'-'.$data['sku']]);
         $variant->fill([
@@ -86,6 +90,48 @@ class NuvoraCatalogSeeder extends Seeder
                 'reference' => 'nuvora-demo-catalog-seeder', 'notes' => 'Initial stock from NuvoraCatalogSeeder.',
             ]);
         }
+    }
+
+    /**
+     * Attach an existing public-disk image to the catalog product.
+     * Images are never copied, overwritten, or deleted by this seeder.
+     *
+     * @param array{productName: string, productSlug: string} $data
+     */
+    private function seedProductImage(Store $store, Product $product, array $data): void
+    {
+        if ($product->images()->exists()) {
+            return;
+        }
+
+        $slug = Str::slug($data['productSlug']);
+        $name = Str::slug($data['productName']);
+        $disk = Storage::disk('public');
+        $directories = ['products', 'product-images', 'images/products'];
+        $files = collect($directories)
+            ->flatMap(fn (string $directory): array => $disk->allFiles($directory))
+            ->unique()
+            ->values();
+
+        $imagePath = $files->first(function (string $path) use ($slug, $name): bool {
+            $basename = Str::slug(pathinfo($path, PATHINFO_FILENAME));
+
+            return $basename === $slug || $basename === $name;
+        });
+
+        if ($imagePath === null) {
+            $this->command?->warn("No existing image matched Nuvora product: {$data['productName']} ({$slug}).");
+            return;
+        }
+
+        ProductImage::query()->create([
+            'store_id' => $store->id,
+            'product_id' => $product->id,
+            'path' => $imagePath,
+            'alt_text' => $data['productName'],
+            'sort_order' => 0,
+            'is_primary' => true,
+        ]);
     }
 
     /**
