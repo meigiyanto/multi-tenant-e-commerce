@@ -1,11 +1,11 @@
 <?php
 
-namespace App\\Console\\Commands;
+namespace App\Console\Commands;
 
-use App\\Models\\Product;
-use App\\Models\\ProductImage;
-use Illuminate\\Console\\Command;
-use Illuminate\\Support\\Facades\\Storage;
+use App\Models\Product;
+use App\Models\ProductImage;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Storage;
 
 class ReconcileProductImages extends Command
 {
