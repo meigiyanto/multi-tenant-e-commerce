@@ -36,6 +36,7 @@ class StoreDomainLifecycleService
 
             $lockedDomain->status = $target->value;
             $lockedDomain->save();
+            $this->synchronizePrimaryDomain((int) $lockedDomain->store_id);
 
             return $lockedDomain;
         });
@@ -60,6 +61,7 @@ class StoreDomainLifecycleService
                 (int) config('storefront.domain_verification_minutes', 1),
             );
             $lockedDomain->save();
+            $this->synchronizePrimaryDomain((int) $lockedDomain->store_id);
 
             return $lockedDomain;
         });
@@ -82,8 +84,10 @@ class StoreDomainLifecycleService
             }
 
             $lockedDomain->status = StoreDomainStatus::Expired->value;
+            $lockedDomain->verified_at = null;
             $lockedDomain->verification_token = null;
             $lockedDomain->save();
+            $this->synchronizePrimaryDomain((int) $lockedDomain->store_id);
 
             return true;
         });
@@ -114,8 +118,39 @@ class StoreDomainLifecycleService
             $lockedDomain->verification_token = null;
             $lockedDomain->verification_expires_at = null;
             $lockedDomain->save();
+            $this->synchronizePrimaryDomain((int) $lockedDomain->store_id);
 
             return $lockedDomain;
         });
+    }
+
+    private function synchronizePrimaryDomain(int $storeId): void
+    {
+        $domains = StoreDomain::query()
+            ->where('store_id', $storeId)
+            ->orderByRaw("CASE WHEN type = 'subdomain' THEN 0 ELSE 1 END")
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get();
+
+        $primary = $domains->first(
+            fn (StoreDomain $candidate): bool => $candidate->is_primary
+                && $candidate->status === StoreDomainStatus::Active->value
+                && $candidate->verified_at !== null,
+        );
+
+        $primary ??= $domains->first(
+            fn (StoreDomain $candidate): bool => $candidate->status === StoreDomainStatus::Active->value
+                && $candidate->verified_at !== null,
+        );
+
+        foreach ($domains as $candidate) {
+            $shouldBePrimary = $primary !== null && $candidate->is($primary);
+
+            if ($candidate->is_primary !== $shouldBePrimary) {
+                $candidate->is_primary = $shouldBePrimary;
+                $candidate->save();
+            }
+        }
     }
 }
