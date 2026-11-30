@@ -86,11 +86,41 @@ class StoreDomainLifecycleTest extends TestCase
         $this->assertTrue($service->expireIfOverdue($domain->fresh()));
         $this->assertSame(StoreDomainStatus::Expired->value, $domain->fresh()->status);
         $this->assertNull($domain->fresh()->verification_token);
+        $this->assertNull($domain->fresh()->verification_expires_at);
+        $this->assertTrue(StoreDomainStatus::Expired->canTransitionTo(StoreDomainStatus::Verifying));
 
         $service->startVerification($domain->fresh());
         $this->assertSame(StoreDomainStatus::Verifying->value, $domain->fresh()->status);
         $this->assertNotNull($domain->fresh()->verification_token);
         $this->assertTrue($domain->fresh()->verification_expires_at->isFuture());
+    }
+
+    public function test_disabling_primary_domain_promotes_another_active_verified_domain(): void
+    {
+        $store = Team::factory()->create()->stores()->create([
+            'name' => 'Multi Domain Store',
+            'slug' => 'multi-domain-store',
+            'status' => 'active',
+        ]);
+        $platformDomain = $store->domains()->create([
+            'domain' => 'multi-domain-store.localhost',
+            'type' => 'subdomain',
+            'status' => StoreDomainStatus::Active->value,
+            'is_primary' => true,
+            'verified_at' => now(),
+        ]);
+        $customDomain = $store->domains()->create([
+            'domain' => 'shop.example.test',
+            'type' => 'custom',
+            'status' => StoreDomainStatus::Active->value,
+            'is_primary' => false,
+            'verified_at' => now(),
+        ]);
+
+        app(StoreDomainLifecycleService::class)->transition($platformDomain, StoreDomainStatus::Disabled);
+
+        $this->assertFalse($platformDomain->fresh()->is_primary);
+        $this->assertTrue($customDomain->fresh()->is_primary);
     }
 
     public function test_expired_challenge_cannot_be_marked_verified_even_if_dns_token_matches(): void
