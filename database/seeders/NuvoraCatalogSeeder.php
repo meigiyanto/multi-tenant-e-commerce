@@ -11,14 +11,12 @@ use App\Models\ProductImage;
 use App\Models\Store;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class NuvoraCatalogSeeder extends Seeder
 {
-    /** @var list<string>|null */
-    private ?array $publicProductImageFiles = null;
-
     public function run(): void
     {
         $store = Store::query()->where(function ($query): void {
@@ -96,10 +94,8 @@ class NuvoraCatalogSeeder extends Seeder
     }
 
     /**
-     * Attach an existing public-disk image to the catalog product.
-     * Images are never copied, overwritten, or deleted by this seeder.
-     *
-     * @param array{productName: string, productSlug: string} $data
+     * Download and attach the catalog's product-specific demo image.
+     * Existing product image records and files are never overwritten.
      */
     private function seedProductImage(Store $store, Product $product, array $data): void
     {
@@ -107,38 +103,101 @@ class NuvoraCatalogSeeder extends Seeder
             return;
         }
 
-        $slug = Str::slug($data['productSlug']);
-        $name = Str::slug($data['productName']);
-        $disk = Storage::disk('public');
-        if ($this->publicProductImageFiles === null) {
-            $directories = ['products', 'product-images', 'images/products'];
-            $this->publicProductImageFiles = collect($directories)
-                ->flatMap(fn (string $directory): array => $disk->allFiles($directory))
-                ->unique()
-                ->values()
-                ->all();
+        $imageId = self::PRODUCT_IMAGE_IDS[$data['productSlug']] ?? null;
+        if ($imageId === null) {
+            $this->command?->warn("No image source configured for Nuvora product: {$data['productName']}.");
+            return;
         }
 
-        $imagePath = collect($this->publicProductImageFiles)->first(function (string $path) use ($slug, $name): bool {
-            $basename = Str::slug(pathinfo($path, PATHINFO_FILENAME));
+        $path = "products/{$store->id}/{$product->slug}.jpg";
+        $disk = Storage::disk('public');
 
-            return $basename === $slug || $basename === $name;
-        });
+        if (! $disk->exists($path)) {
+            $url = "https://images.unsplash.com/{$imageId}?auto=format&fit=crop&w=1200&q=85";
 
-        if ($imagePath === null) {
-            $this->command?->warn("No existing image matched Nuvora product: {$data['productName']} ({$slug}).");
-            return;
+            try {
+                $response = Http::timeout(25)->retry(2, 500)->get($url);
+            } catch (\Throwable $exception) {
+                $this->command?->warn("Image download failed for {$product->name}: {$exception->getMessage()}");
+                return;
+            }
+
+            $contentType = strtolower((string) $response->header('Content-Type'));
+            if (! $response->successful() || ! str_starts_with($contentType, 'image/') || $response->body() === '') {
+                $this->command?->warn("Image download skipped for {$product->name}: invalid image response.");
+                return;
+            }
+
+            $disk->put($path, $response->body());
         }
 
         ProductImage::query()->create([
             'store_id' => $store->id,
             'product_id' => $product->id,
-            'path' => $imagePath,
+            'path' => $path,
             'alt_text' => $data['productName'],
             'sort_order' => 0,
             'is_primary' => true,
         ]);
     }
+
+    /**
+     * Curated Unsplash image IDs, one per Nuvora demo product.
+     *
+     * @var array<string, string>
+     */
+    private const PRODUCT_IMAGE_IDS = [
+        'kaos-basic-premium' => 'photo-1521572163474-6864f9cf17ab',
+        'kemeja-oxford-casual' => 'photo-1596755094514-f87e34085b2c',
+        'celana-chino-slim-fit' => 'photo-1473966968600-fa801b869a1a',
+        'jaket-bomber-casual' => 'photo-1551028719-00167b16eac5',
+        'polo-shirt-classic' => 'photo-1625910513413-5fc45b3b6a0f',
+        'blouse-casual' => 'photo-1485230895905-ec40ba36b9bc',
+        'dress-floral-midi' => 'photo-1490481651871-ab68de25d43d',
+        'cardigan-knit' => 'photo-1434389677669-e08b4cac3105',
+        'celana-wide-leg' => 'photo-1509631179647-0177331693ae',
+        'rok-plisket' => 'photo-1541099649105-f69ad21f3246',
+        'wireless-earbuds-tws' => 'photo-1590658268037-6bf12165a8df',
+        'bluetooth-speaker-mini' => 'photo-1608043152269-423dbba4e7e1',
+        'smartwatch-active' => 'photo-1523275335684-37898b6baf30',
+        'usb-c-fast-charger-30w' => 'photo-1583863788434-e58a36330cf0',
+        'power-bank-10000mah' => 'photo-1609592806596-b43bada9f6c0',
+        'storage-box-organizer' => 'photo-1600210492486-724fe5c67fb0',
+        'lampu-meja-minimalis' => 'photo-1507473885765-e6ed057f782c',
+        'rak-dinding-minimalis' => 'photo-1594620302200-9a762244a156',
+        'set-wadah-makanan' => 'photo-1606787366850-de6330128bfc',
+        'botol-minum-stainless' => 'photo-1602143407151-7111542de6e8',
+        'hydrating-facial-serum' => 'photo-1608248543803-ba4f8c70ae0b',
+        'daily-sunscreen-spf-50' => 'photo-1556229010-6c3f2c9ca5f8',
+        'gentle-facial-cleanser' => 'photo-1556228720-195a672e8a03',
+        'moisturizing-cream' => 'photo-1601049541289-9b1b7bbbfe19',
+        'lip-tint-natural' => 'photo-1586495777744-4413f21062fa',
+        'yoga-mat-non-slip' => 'photo-1544367567-0f2fcb009e0b',
+        'resistance-band-set' => 'photo-1517836357463-d25dfeac3438',
+        'foam-roller' => 'photo-1599058917212-d750089bc07b',
+        'digital-thermometer' => 'photo-1584362917165-526a968579e8',
+        'massage-ball' => 'photo-1518611012118-696072aa579a',
+        'premium-coffee-beans-200g' => 'photo-1445116572660-236099ec97a0',
+        'granola-original-250g' => 'photo-1511690743698-d9d85f2fbf38',
+        'teh-melati-premium' => 'photo-1544787219-7f47ccb76574',
+        'cookies-chocolate-chip' => 'photo-1499636136210-6f4ee915583e',
+        'madu-murni-250ml' => 'photo-1587049352846-4a222e784d38',
+        'baju-bayi-cotton-set' => 'photo-1519689680058-324335c77eba',
+        'botol-susu-bayi' => 'photo-1600788886242-5c96aabe3757',
+        'selimut-bayi-lembut' => 'photo-1516627145497-ae6968895b74',
+        'handuk-bayi' => 'photo-1604917877934-07d8d248d396',
+        'tas-perlengkapan-bayi' => 'photo-1555252333-9f8e92e65df9',
+        'tas-gym-multifungsi' => 'photo-1553062407-98eeb64c6a62',
+        'backpack-outdoor-25l' => 'photo-1622260614153-03223fb72052',
+        'sarung-tangan-gym' => 'photo-1517836357463-d25dfeac3438',
+        'running-belt' => 'photo-1476480862126-209bfaa8edc8',
+        'matras-camping' => 'photo-1478131143081-80f7f84ca84d',
+        'dompet-kulit-minimalis' => 'photo-1627123424574-724758594e93',
+        'kacamata-sunglasses' => 'photo-1511499767150-a48a237f0083',
+        'jam-tangan-casual' => 'photo-1524592094714-0f0654e20314',
+        'topi-baseball-premium' => 'photo-1588850561407-ed78c282e89b',
+        'tas-selempang-minimalis' => 'photo-1553062407-98eeb64c6a62',
+    ];
 
     /**
      * Product row: name, slug, SKU, price, compare-at price, stock, weight grams,
