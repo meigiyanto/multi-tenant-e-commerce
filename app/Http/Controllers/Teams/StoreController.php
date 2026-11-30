@@ -92,7 +92,11 @@ class StoreController extends Controller
             }
         }
         $store->load(['domains' => fn ($query) => $query->orderByDesc('is_primary')->orderBy('domain')]);
-        $platformDomain = $store->domains->firstWhere('type', 'subdomain');
+        $platformDomain = $store->domains->first(
+            fn (StoreDomain $domain): bool => $domain->type === 'subdomain'
+                && $domain->status === StoreDomainStatus::Active->value
+                && $domain->verified_at !== null,
+        );
         $user = $request->user();
         abort_unless($user instanceof \App\Models\User, 403);
 
