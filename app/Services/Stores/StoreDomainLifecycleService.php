@@ -105,7 +105,8 @@ class StoreDomainLifecycleService
             $current = StoreDomainStatus::tryFrom($lockedDomain->status);
 
             if (
-                $current !== StoreDomainStatus::Verifying
+                $current === null
+                || ! $current->canTransitionTo(StoreDomainStatus::Verified)
                 || $lockedDomain->verification_token === null
                 || $lockedDomain->verification_expires_at === null
                 || $lockedDomain->verification_expires_at->isPast()
