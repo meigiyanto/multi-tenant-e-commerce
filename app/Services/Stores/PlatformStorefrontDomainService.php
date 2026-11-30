@@ -70,11 +70,15 @@ class PlatformStorefrontDomainService
             $otherPrimaryDomains = $lockedStore->domains()
                 ->where('is_primary', true)
                 ->where('id', '!=', $domain->getKey())
+                ->orderBy('id')
                 ->lockForUpdate()
                 ->get();
 
+            // Preserve a valid custom primary; otherwise the platform subdomain becomes primary.
             $validPrimary = $otherPrimaryDomains->first(
-                fn (StoreDomain $candidate): bool => $candidate->status === 'active' && $candidate->verified_at !== null,
+                fn (StoreDomain $candidate): bool => $candidate->type === 'custom'
+                    && $candidate->status === 'active'
+                    && $candidate->verified_at !== null,
             );
 
             foreach ($otherPrimaryDomains as $candidate) {
