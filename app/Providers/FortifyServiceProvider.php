@@ -65,11 +65,15 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::loginView(function (Request $request) {
             // A previous visit to /platform/login must not turn this customer login into a platform login.
             $request->session()->forget('platform_login');
+            $invitation = $this->teamInvitation($request);
+            if ($invitation) {
+                $request->session()->put('pending_team_invitation', $invitation['code']);
+            }
 
             return Inertia::render('auth/login', [
             'canResetPassword' => Features::enabled(Features::resetPasswords()),
             'status' => $request->session()->get('status'),
-            'teamInvitation' => $this->teamInvitation($request),
+            'teamInvitation' => $invitation,
             ]);
         });
 
@@ -86,9 +90,14 @@ class FortifyServiceProvider extends ServiceProvider
             'status' => $request->session()->get('status'),
         ]));
 
-        Fortify::registerView(fn (Request $request) => Inertia::render('auth/register', [
-            'teamInvitation' => $this->teamInvitation($request),
-        ]));
+        Fortify::registerView(function (Request $request) {
+            $invitation = $this->teamInvitation($request);
+            if ($invitation) {
+                $request->session()->put('pending_team_invitation', $invitation['code']);
+            }
+
+            return Inertia::render('auth/register', ['teamInvitation' => $invitation]);
+        });
 
         Fortify::twoFactorChallengeView(fn () => Inertia::render('auth/two-factor-challenge'));
 
