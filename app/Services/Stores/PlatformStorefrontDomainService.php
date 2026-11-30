@@ -21,8 +21,14 @@ class PlatformStorefrontDomainService
                 ]);
             }
 
-            $storeLabel = rtrim(substr($lockedStore->slug, 0, 48), '-');
+            $storeLabel = rtrim(substr($lockedStore->slug, 0, 42), '-');
             $expectedDomain = $storeLabel.'-'.$lockedStore->getKey().'.'.$rootDomain;
+
+            if ($storeLabel === '' || strlen($expectedDomain) > 253) {
+                throw ValidationException::withMessages([
+                    'storefront' => __('The generated platform storefront domain exceeds DNS length limits.'),
+                ]);
+            }
             $platformDomains = $lockedStore->domains()
                 ->where('type', 'subdomain')
                 ->orderBy('id')
