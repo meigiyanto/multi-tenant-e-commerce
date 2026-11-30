@@ -31,6 +31,7 @@ export type TeamInvitation = {
 export type TeamInvitationContext = {
     code: string;
     teamName: string;
+    email: string;
 };
 
 export type DashboardInvitation = {
@@ -52,7 +53,3 @@ export type TeamPermissions = {
     canCancelInvitation: boolean;
 };
 
-export type RoleOption = {
-    value: TeamRole;
-    label: string;
-};

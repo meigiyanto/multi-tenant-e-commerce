@@ -3,13 +3,14 @@
 namespace App\Services\Storefront;
 
 use App\Models\Cart;
+use App\Models\Customer;
 use App\Models\Inventory;
 use App\Models\InventoryReservation;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\Store;
-use Illuminate\Support\Facades\Auth;
+use App\Services\Notifications\StoreNotificationService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -20,9 +21,13 @@ class CheckoutService
      * @phpstan-param array{customer_name: string, customer_email: string, customer_phone: string, shipping_address: string, shipping_city: string, shipping_province: string, shipping_postal_code: string, customer_note?: string|null} $data
      * @phpstan-param array{courier: string, service: string, amount: int} $shippingRate
      */
-    public function place(Store $store, string $sessionId, array $data, array $shippingRate, int $destinationId, string $destinationLabel, int $weightGrams): Order
+    public function place(Store $store, string $sessionId, array $data, array $shippingRate, int $destinationId, string $destinationLabel, int $weightGrams, Customer $customer): Order
     {
-        return DB::transaction(function () use ($store, $sessionId, $data, $shippingRate, $destinationId, $destinationLabel, $weightGrams): Order {
+        if ((int) $customer->store_id !== (int) $store->id) {
+            throw ValidationException::withMessages(['customer' => 'This customer account does not belong to the selected store.']);
+        }
+
+        return DB::transaction(function () use ($store, $sessionId, $data, $shippingRate, $destinationId, $destinationLabel, $weightGrams, $customer): Order {
             $cart = Cart::query()
                 ->where('store_id', $store->id)
                 ->where('session_id', $sessionId)
@@ -32,6 +37,10 @@ class CheckoutService
 
             if ($cart === null) {
                 throw ValidationException::withMessages(['cart' => 'The shopping cart is empty.']);
+            }
+
+            if ($cart->customer_id !== null && (int) $cart->customer_id !== (int) $customer->id) {
+                throw ValidationException::withMessages(['cart' => 'This shopping cart belongs to another customer.']);
             }
 
             $items = $cart->items()->with(['product', 'variant'])->lockForUpdate()->get();
@@ -107,7 +116,8 @@ class CheckoutService
             $shippingAmount = (int) $shippingRate['amount'];
             $order = Order::query()->create([
                 'store_id' => $store->id,
-                'user_id' => Auth::id(),
+                'user_id' => null,
+                'customer_id' => $customer->id,
                 'order_number' => 'ORD-'.now()->format('Ymd').'-'.Str::upper(Str::random(8)),
                 'status' => 'pending',
                 'payment_status' => 'pending',
@@ -149,7 +159,10 @@ class CheckoutService
                     ]);
                 }
 
+                $previousAvailable = max(0, $inventory->quantity - $inventory->reserved_quantity);
                 $inventory->increment('reserved_quantity', $quantity);
+                $inventory->refresh();
+                app(StoreNotificationService::class)->notifyLowStock($inventory, $previousAvailable);
                 InventoryReservation::query()->create([
                     'store_id' => $store->id,
                     'order_id' => $order->id,
@@ -167,7 +180,8 @@ class CheckoutService
                 'note' => 'Order created from storefront checkout.',
             ]);
 
-            $cart->update(['status' => 'converted', 'user_id' => Auth::id()]);
+            $cart->update(['status' => 'converted', 'customer_id' => $customer->id]);
+            app(StoreNotificationService::class)->notifyOrderPlaced($order);
 
             return $order;
         });

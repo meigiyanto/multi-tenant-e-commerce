@@ -11,12 +11,20 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * @property int $quantity
  * @property int $reserved_quantity
+ * @property-read Store|null $store
+ * @property-read ProductVariant|null $variant
  */
 class Inventory extends Model
 {
     protected function casts(): array
     {
         return ['quantity' => 'integer', 'reserved_quantity' => 'integer', 'low_stock_threshold' => 'integer'];
+    }
+
+    /** @return BelongsTo<Store, $this> */
+    public function store(): BelongsTo
+    {
+        return $this->belongsTo(Store::class);
     }
 
     /** @return BelongsTo<ProductVariant, $this> */

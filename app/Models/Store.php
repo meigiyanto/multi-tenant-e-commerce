@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property string $status
  * @property string $timezone
  * @property string $currency
+ * @property-read Team|null $team
  */
 #[Fillable([
     'team_id',
@@ -48,6 +49,12 @@ class Store extends Model
     public function primaryDomain(): HasOne
     {
         return $this->hasOne(StoreDomain::class)->where('is_primary', true);
+    }
+
+    /** @return HasMany<Customer, $this> */
+    public function customers(): HasMany
+    {
+        return $this->hasMany(Customer::class);
     }
 
     /** @return HasMany<Category, $this> */

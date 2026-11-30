@@ -8,7 +8,11 @@ use App\Models\Inventory;
 use App\Models\InventoryReservation;
 use App\Models\Order;
 use App\Models\PaymentTransaction;
+use App\Models\RefundRequest;
+use App\Notifications\Storefront\RefundRequestResult;
 use App\Services\Notifications\OrderNotificationService;
+use App\Services\Notifications\PlatformNotificationService;
+use App\Services\Notifications\StoreNotificationService;
 use App\Support\Payments\PaymentGatewayManager;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\DB;
@@ -172,8 +176,178 @@ class PaymentService
             throw new RuntimeException('The payment notification signature is invalid.');
         }
 
+        if ($gatewayName === 'midtrans' && ($payload['transaction_status'] ?? null) === 'refund') {
+            $this->applyVerifiedMidtransRefund($payload);
+
+            return;
+        }
+
         $this->assertValidStatusCode($payload);
         $this->applyVerifiedStatus($payload, $gateway, $gatewayName, true);
+    }
+
+    /**
+     * A Midtrans refund notification is a refund event, not a payment-status
+     * transition. Keep the original payment transaction marked as paid.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    private function applyVerifiedMidtransRefund(array $payload): void
+    {
+        if ((string) ($payload['status_code'] ?? '') !== '200') {
+            throw new RuntimeException('The Midtrans refund notification status code is invalid.');
+        }
+
+        $refundAmount = $this->normalizeAmount($payload['refund_amount'] ?? null);
+        $refunds = $payload['refunds'] ?? null;
+
+        if (! is_array($refunds) || $refunds === []) {
+            throw new RuntimeException('The Midtrans refund notification does not contain refund details.');
+        }
+
+        $refundTotalCents = 0;
+        $refundDetail = null;
+
+        foreach ($refunds as $refund) {
+            if (! is_array($refund) || ! isset($refund['refund_amount'])) {
+                throw new RuntimeException('The Midtrans refund detail is invalid.');
+            }
+
+            $amount = $this->normalizeAmount($refund['refund_amount']);
+            [$amountInteger, $amountFraction] = explode('.', $amount);
+            $refundTotalCents += ((int) $amountInteger * 100) + (int) $amountFraction;
+
+            if ($refundDetail === null || $amount === $refundAmount) {
+                $refundDetail = $refund;
+            }
+        }
+
+        [$refundInteger, $refundFraction] = explode('.', $refundAmount);
+        $reportedRefundCents = ((int) $refundInteger * 100) + (int) $refundFraction;
+
+        if ($refundTotalCents !== $reportedRefundCents) {
+            throw new RuntimeException('The Midtrans refund details do not match the reported refund amount.');
+        }
+
+        $notificationReference = $refundDetail['refund_chargeback_id']
+            ?? $refundDetail['refund_key']
+            ?? null;
+
+        if (blank($notificationReference)) {
+            throw new RuntimeException('The Midtrans refund notification does not include a refund reference.');
+        }
+
+        $notification = [
+            'order_id' => (string) ($payload['order_id'] ?? ''),
+            'transaction_id' => (string) ($payload['transaction_id'] ?? ''),
+            'transaction_status' => 'refund',
+            'status_code' => '200',
+            'gross_amount' => (string) ($payload['gross_amount'] ?? ''),
+            'refund_amount' => $refundAmount,
+            'payment_type' => $payload['payment_type'] ?? null,
+            'refund_reference' => (string) $notificationReference,
+            'refund_key' => $refundDetail['refund_key'] ?? null,
+            'refund_method' => $refundDetail['refund_method'] ?? null,
+            'refund_reason' => $refundDetail['reason'] ?? null,
+            'bank_confirmed_at' => $refundDetail['bank_confirmed_at'] ?? null,
+            'created_at' => $refundDetail['created_at'] ?? null,
+        ];
+
+        $notifiableRefundId = null;
+        $alreadyResolved = false;
+
+        DB::transaction(function () use ($payload, $refundAmount, $notification, &$notifiableRefundId, &$alreadyResolved): void {
+            $transaction = PaymentTransaction::query()
+                ->where('gateway', 'midtrans')
+                ->where('gateway_order_id', (string) ($payload['order_id'] ?? ''))
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($transaction->status !== 'paid' || $transaction->paid_at === null) {
+                throw new RuntimeException('Midtrans cannot confirm a refund for a payment that is not recorded as paid.');
+            }
+
+            if ($this->normalizeAmount($payload['gross_amount'] ?? null) !== $this->normalizeAmount($transaction->amount)) {
+                throw new RuntimeException('The Midtrans refund gross amount does not match the original payment.');
+            }
+
+            if (isset($payload['currency']) && strtoupper((string) $payload['currency']) !== strtoupper($transaction->currency)) {
+                throw new RuntimeException('The Midtrans refund currency does not match the original payment.');
+            }
+
+            $metadata = (array) ($transaction->metadata ?? []);
+            $metadata['last_refund_notification'] = $notification;
+            $transaction->update(['metadata' => $metadata]);
+
+            $refundRequest = RefundRequest::query()
+                ->where('payment_transaction_id', $transaction->id)
+                ->whereIn('status', ['requested', 'under_review', 'processing', 'refunded'])
+                ->latest('id')
+                ->lockForUpdate()
+                ->first();
+
+            if ($refundRequest === null) {
+                Log::critical('Midtrans confirmed a refund without a matching customer refund request', [
+                    'payment_transaction_id' => $transaction->id,
+                    'gateway_order_id' => $transaction->gateway_order_id,
+                    'refund_reference' => $notification['refund_reference'],
+                    'refund_amount' => $refundAmount,
+                ]);
+
+                return;
+            }
+
+            if ($refundRequest->status === 'refunded') {
+                $alreadyResolved = true;
+
+                return;
+            }
+
+            if ($refundAmount !== $this->normalizeAmount($transaction->amount)) {
+                Log::critical('Midtrans confirmed a partial refund that the full-refund workflow cannot resolve automatically', [
+                    'payment_transaction_id' => $transaction->id,
+                    'refund_request_id' => $refundRequest->id,
+                    'refund_amount' => $refundAmount,
+                    'payment_amount' => (string) $transaction->amount,
+                    'refund_reference' => $notification['refund_reference'],
+                ]);
+
+                return;
+            }
+
+            $refundRequest->update([
+                'status' => 'refunded',
+                'refund_reference' => (string) $notification['refund_reference'],
+                'result_notes' => "Midtrans confirmed the refund.\n\n"
+                    .'method: '.($notification['refund_method'] ?? 'not provided').";\n"
+                    .'bank confirmation: '.($notification['bank_confirmed_at'] ?? 'not provided')
+                    .'; reason: '.($notification['refund_reason'] ?? 'not provided').'.',
+                'reviewed_at' => $refundRequest->reviewed_at ?? now(),
+                'resolved_at' => now(),
+            ]);
+
+            $notifiableRefundId = $refundRequest->id;
+        });
+
+        if ($notifiableRefundId !== null) {
+            $refundRequest = RefundRequest::query()->with(['customer', 'order'])->findOrFail($notifiableRefundId);
+            $refundRequest->customer->notify(new RefundRequestResult($refundRequest));
+            app(StoreNotificationService::class)->notifyRefundStatusChanged($refundRequest, 'refunded');
+            app(PlatformNotificationService::class)->notifyAdmins([
+                'event' => 'refund_completed',
+                'title' => 'Refund completed',
+                'message' => 'Midtrans confirmed the refund for order '.$refundRequest->order->order_number.'.',
+                'url' => '/platform/admin/refunds',
+                'subject_id' => $refundRequest->id,
+            ]);
+        }
+
+        if ($alreadyResolved) {
+            Log::info('Duplicate Midtrans refund notification acknowledged', [
+                'order_id' => $payload['order_id'] ?? null,
+                'refund_reference' => $notification['refund_reference'],
+            ]);
+        }
     }
 
     public function reconcilePendingTransactions(string $gatewayName = 'midtrans'): int
@@ -211,7 +385,7 @@ class PaymentService
                         $this->recordReconciliationAttempt($transaction, 'checked');
 
                         if (in_array($transaction->status, ['paid', 'failed', 'expired'], true)) {
-                            $reconciled++;
+                            $reconciled = $reconciled + 1;
                             Log::info('Midtrans payment reconciled from status API', [
                                 'payment_transaction_id' => $transaction->id,
                                 'order_id' => $transaction->gateway_order_id,
@@ -243,8 +417,11 @@ class PaymentService
         bool $isNotification,
     ): void {
         $paidOrderId = null;
+        $failedOrderId = null;
+        $failedPaymentStatus = null;
+        $notifyPlatformAdmins = false;
 
-        DB::transaction(function () use ($payload, $gateway, $gatewayName, $isNotification, &$paidOrderId): void {
+        DB::transaction(function () use ($payload, $gateway, $gatewayName, $isNotification, &$paidOrderId, &$failedOrderId, &$failedPaymentStatus, &$notifyPlatformAdmins): void {
             $transaction = PaymentTransaction::query()
                 ->where('gateway', $gatewayName)
                 ->where('gateway_order_id', $payload['order_id'] ?? '')
@@ -310,6 +487,10 @@ class PaymentService
 
             if ($status === 'paid') {
                 $paidOrderId = $order->id;
+                $notifyPlatformAdmins = true;
+            } elseif (in_array($status, ['failed', 'expired'], true)) {
+                $failedOrderId = $order->id;
+                $failedPaymentStatus = $status;
             }
 
             if ($status === 'paid' && $order->status === 'pending' && $inventoryError === null) {
@@ -341,8 +522,29 @@ class PaymentService
             }
         });
 
+        if ($failedOrderId !== null && $failedPaymentStatus !== null) {
+            $failedOrder = Order::query()->with('store.team')->find($failedOrderId);
+            if ($failedOrder !== null) {
+                app(StoreNotificationService::class)->notifyPaymentFailed($failedOrder, $failedPaymentStatus);
+            }
+        }
+
         if ($paidOrderId !== null) {
             app(OrderNotificationService::class)->queuePaymentConfirmed($paidOrderId);
+            $paidOrder = Order::query()->with('store.team')->find($paidOrderId);
+            if ($paidOrder !== null && $paidOrder->status === 'processing') {
+                app(StoreNotificationService::class)->notifyOrderReady($paidOrder);
+            }
+
+            if ($notifyPlatformAdmins) {
+                if ($paidOrder !== null) {
+                    app(PlatformNotificationService::class)->notifyAdmins([
+                        'event' => 'payment_confirmed', 'title' => 'Payment confirmed',
+                        'message' => 'Payment for order '.$paidOrder->order_number.' was confirmed.',
+                        'url' => '/platform/admin/notifications', 'subject_id' => $paidOrder->id,
+                    ]);
+                }
+            }
         }
     }
 

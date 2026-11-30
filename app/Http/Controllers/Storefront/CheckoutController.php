@@ -4,7 +4,10 @@ namespace App\Http\Controllers\Storefront;
 
 use App\Http\Controllers\Controller;
 use App\Models\Cart;
+use App\Models\Customer;
+use App\Models\CustomerAddress;
 use App\Models\Order;
+use App\Services\Notifications\PlatformNotificationService;
 use App\Services\Payments\PaymentService;
 use App\Services\Shipping\ShippingQuoteService;
 use App\Services\Storefront\CartService;
@@ -29,13 +32,8 @@ class CheckoutController extends Controller
 
     private readonly CartSessionService $cartSessions;
 
-    public function __construct(
-        CartService $carts,
-        CheckoutService $checkout,
-        ShippingQuoteService $shipping,
-        PaymentService $payments,
-        CartSessionService $cartSessions
-    ) {
+    public function __construct(CartService $carts, CheckoutService $checkout, ShippingQuoteService $shipping, PaymentService $payments, CartSessionService $cartSessions)
+    {
         $this->carts = $carts;
         $this->checkout = $checkout;
         $this->shipping = $shipping;
@@ -47,22 +45,28 @@ class CheckoutController extends Controller
     {
         $store = $context->store();
         abort_if($store === null, 404);
-
         $cart = $this->carts->findCurrent($store, $this->cartSessions->id($request));
         abort_if($cart === null || $cart->items()->doesntExist(), 404);
-        $user = $request->user();
+
+        $user = $request->user('customer');
+        $defaultAddress = $this->defaultShippingAddress($user);
+        if (! $this->hasCompleteShippingProfile($user, $defaultAddress)) {
+            $request->session()->put('url.intended', route('storefront.checkout.show', ['storeSubdomain' => $request->route('storeSubdomain')]));
+
+            return redirect()->route('storefront.account.profile', ['storeSubdomain' => $request->route('storeSubdomain')])->with('error', 'Complete your contact information and default shipping address before checkout.');
+        }
 
         $items = $this->carts->items($cart)->get()->map(function ($item): array {
             $product = $item->product;
             $variant = $item->variant;
-            $unitPrice = $variant?->price ?? $product?->price ?? $item->unit_price;
-            $images = $product?->images ?? collect();
+            $unitPrice = $variant->price ?? $product->price ?? $item->unit_price;
+            $images = $product->images;
             $image = $images->firstWhere('is_primary', true) ?? $images->first();
 
             return [
                 'id' => $item->id,
-                'name' => $product?->name ?? 'Product unavailable',
-                'variant_name' => $variant?->name ?? 'Variant unavailable',
+                'name' => $product->name,
+                'variant_name' => $variant->name,
                 'quantity' => $item->quantity,
                 'unit_price' => $unitPrice,
                 'line_total' => number_format((float) $unitPrice * $item->quantity, 2, '.', ''),
@@ -78,9 +82,16 @@ class CheckoutController extends Controller
             'subtotal' => $subtotal,
             'weight_grams' => $this->shipping->weight($cart),
             'customer' => [
-                'name' => $user?->name ?? '',
-                'email' => $user?->email ?? '',
-                'phone' => '',
+                'name' => $user->name,
+                'email' => $user->email,
+                'phone' => $user->phone ?? '',
+                'shipping_address' => $defaultAddress->address,
+                'shipping_city' => $defaultAddress->city,
+                'shipping_province' => $defaultAddress->province,
+                'shipping_postal_code' => $defaultAddress->postal_code ?? '',
+                'address_label' => $defaultAddress->label,
+                'recipient_name' => $defaultAddress->recipient_name,
+                'address_phone' => $defaultAddress->phone,
             ],
         ])->toResponse($request);
 
@@ -91,21 +102,32 @@ class CheckoutController extends Controller
     {
         $store = $context->store();
         abort_if($store === null, 404);
+        $user = $request->user('customer');
+
+        $defaultAddress = $this->defaultShippingAddress($user);
+        if (! $this->hasCompleteShippingProfile($user, $defaultAddress)) {
+            return redirect()->route('storefront.account.profile', ['storeSubdomain' => $request->route('storeSubdomain')])->with('error', 'Complete your phone number and default shipping address before placing an order.');
+        }
 
         $data = $request->validate([
-            'customer_name' => ['required', 'string', 'max:160'],
-            'customer_email' => ['required', 'email', 'max:180'],
-            'customer_phone' => ['required', 'string', 'max:40'],
-            'shipping_address' => ['required', 'string', 'max:2000'],
             'shipping_city' => ['required', 'string', 'max:120'],
             'shipping_province' => ['required', 'string', 'max:120'],
-            'shipping_postal_code' => ['required', 'string', 'max:20'],
             'shipping_destination_id' => ['required', 'integer', 'min:1'],
             'shipping_destination_label' => ['required', 'string', 'max:180'],
             'shipping_courier' => ['required', 'string', 'max:40'],
             'shipping_service' => ['required', 'string', 'max:80'],
             'customer_note' => ['nullable', 'string', 'max:2000'],
         ]);
+
+        /** @var array{customer_name: string, customer_email: string, customer_phone: string, shipping_address: string, shipping_city: string, shipping_province: string, shipping_postal_code: string, customer_note?: string|null} $checkoutData */
+        $checkoutData = [
+            ...$data,
+            'customer_name' => $defaultAddress->recipient_name,
+            'customer_email' => $user->email,
+            'customer_phone' => $defaultAddress->phone,
+            'shipping_address' => $defaultAddress->address,
+            'shipping_postal_code' => $defaultAddress->postal_code,
+        ];
 
         $cart = Cart::query()
             ->where('store_id', $store->id)
@@ -117,15 +139,13 @@ class CheckoutController extends Controller
         $destinationId = (int) $data['shipping_destination_id'];
         $rate = $this->shipping->selectedRate($store, $cart, $destinationId, $data['shipping_courier'], $data['shipping_service']);
         $weight = $this->shipping->weight($cart);
-        $order = $this->checkout->place(
-            $store,
-            $this->cartSessions->id($request),
-            $data,
-            $rate,
-            $destinationId,
-            $data['shipping_destination_label'],
-            $weight,
-        );
+        $order = $this->checkout->place($store, $this->cartSessions->id($request), $checkoutData, $rate, $destinationId, $data['shipping_destination_label'], $weight, $user);
+
+        app(PlatformNotificationService::class)->notifyAdmins([
+            'event' => 'order_created', 'title' => 'New order received',
+            'message' => 'Order '.$order->order_number.' was placed and is awaiting payment.',
+            'url' => '/platform/admin/notifications', 'subject_id' => $order->id,
+        ]);
 
         try {
             $payment = $this->payments->start($order);
@@ -134,7 +154,6 @@ class CheckoutController extends Controller
             return $this->cartSessions->attach($response, $request);
         } catch (\Throwable $exception) {
             report($exception);
-
             $appKey = (string) config('app.key');
             $expires = now()->addDays(7)->timestamp;
             $finishKey = hash_hmac('sha256', $order->order_number.'|'.$expires, $appKey);
@@ -145,9 +164,36 @@ class CheckoutController extends Controller
         }
     }
 
-    public function order(string $storeSubdomain, string $orderNumber, StoreContext $context): Response
+    private function defaultShippingAddress(Customer $user): ?CustomerAddress
     {
-        return $this->renderOrder($orderNumber, $context);
+        $address = $user->addresses()->where('is_default', true)->first();
+        if ($address !== null || blank($user->shipping_address)) {
+            return $address;
+        }
+
+        return new CustomerAddress([
+            'label' => 'Alamat utama',
+            'type' => 'home',
+            'recipient_name' => $user->name,
+            'phone' => $user->phone ?? '',
+            'address' => $user->shipping_address,
+            'city' => $user->shipping_city ?? '',
+            'province' => $user->shipping_province ?? '',
+            'postal_code' => $user->shipping_postal_code,
+        ]);
+    }
+
+    private function hasCompleteShippingProfile(Customer $user, ?CustomerAddress $address): bool
+    {
+        return filled($user->phone) && $address !== null
+            && filled($address->recipient_name) && filled($address->phone)
+            && filled($address->address) && filled($address->city)
+            && filled($address->province);
+    }
+
+    public function order(Request $request, string $storeSubdomain, string $orderNumber, StoreContext $context): Response
+    {
+        return $this->renderOrder($orderNumber, $context, (int) $request->user('customer')->id);
     }
 
     public function finish(string $orderNumber, StoreContext $context): Response
@@ -155,16 +201,13 @@ class CheckoutController extends Controller
         return $this->renderOrder($orderNumber, $context);
     }
 
-    private function renderOrder(string $orderNumber, StoreContext $context): Response
+    private function renderOrder(string $orderNumber, StoreContext $context, ?int $customerId = null): Response
     {
         $store = $context->store();
         abort_if($store === null, 404);
-
-        $order = Order::query()
-            ->where('store_id', $store->id)
-            ->where('order_number', $orderNumber)
-            ->with(['items', 'paymentTransactions' => fn ($query) => $query->latest()])
-            ->firstOrFail();
+        $order = Order::query()->where('store_id', $store->id)->where('order_number', $orderNumber)
+            ->when($customerId !== null, fn ($query) => $query->where('customer_id', $customerId))
+            ->with(['items', 'paymentTransactions' => fn ($query) => $query->latest()])->firstOrFail();
 
         return Inertia::render('storefront/order-confirmation', [
             'store' => ['name' => $store->name, 'currency' => $store->currency],

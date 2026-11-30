@@ -57,6 +57,8 @@ export default function Login({
                                     tabIndex={1}
                                     autoComplete="email"
                                     placeholder="email@example.com"
+                                    defaultValue={teamInvitation?.email ?? ''}
+                                    readOnly={Boolean(teamInvitation)}
                                 />
                                 <InputError message={errors.email} />
                             </div>
@@ -119,6 +121,11 @@ export default function Login({
                             >
                                 Sign up
                             </TextLink>
+                        </div>
+
+                        <div className="text-center text-xs text-muted-foreground">
+                            Managing the platform?{' '}
+                            <TextLink href="/platform/login">Platform administrator sign in</TextLink>
                         </div>
                     </>
                 )}

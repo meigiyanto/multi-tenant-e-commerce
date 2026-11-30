@@ -4,7 +4,6 @@ namespace Tests\Feature\Teams;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class TeamIndexPropsTest extends TestCase
@@ -17,11 +16,6 @@ class TeamIndexPropsTest extends TestCase
 
         $this->actingAs($user)
             ->get(route('teams.index'))
-            ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page
-                ->component('teams/index')
-                ->has('teams', 1)
-                ->where('teams.0.name', $user->name."'s Team"),
-            );
+            ->assertRedirect(route('merchant.application.show'));
     }
 }

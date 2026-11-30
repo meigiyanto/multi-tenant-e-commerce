@@ -3,6 +3,7 @@
 namespace Tests\Feature\Auth;
 
 use App\Enums\TeamRole;
+use App\Models\PlatformAdmin;
 use App\Models\Team;
 use App\Models\TeamInvitation;
 use App\Models\User;
@@ -43,13 +44,45 @@ class AuthenticationTest extends TestCase
         $response->assertInertia(fn (Assert $page) => $page
             ->component('auth/login')
             ->where('teamInvitation.code', $invitation->code)
-            ->where('teamInvitation.teamName', 'Laravel Team'),
+            ->where('teamInvitation.teamName', 'Laravel Team')
+            ->where('teamInvitation.email', 'invited@example.com'),
         );
+    }
+
+    public function test_login_returns_user_to_the_pending_team_invitation(): void
+    {
+        $owner = User::factory()->create();
+        $invitedUser = User::factory()->create(['email' => 'admin@nuvora.test']);
+        $team = Team::factory()->create(['name' => 'Nuvora']);
+        $team->members()->attach($owner, ['role' => TeamRole::Owner->value]);
+        $invitation = TeamInvitation::factory()->create([
+            'team_id' => $team->id,
+            'email' => 'admin@nuvora.test',
+            'invited_by' => $owner->id,
+        ]);
+
+        $this->get(route('login', ['invitation' => $invitation->code]))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('teamInvitation.email', 'admin@nuvora.test'),
+            );
+
+        $response = $this->post(route('login.store'), [
+            'email' => $invitedUser->email,
+            'password' => 'password',
+        ]);
+
+        $this->assertAuthenticatedAs($invitedUser);
+        $response->assertRedirect(route('invitations.show', $invitation));
     }
 
     public function test_users_can_authenticate_using_the_login_screen()
     {
         $user = User::factory()->create();
+        $team = $user->currentTeam;
+
+        $user->forceFill(['current_team_id' => null])->save();
+        $team?->members()->detach($user);
+        $team?->delete();
 
         $response = $this->post(route('login.store'), [
             'email' => $user->email,
@@ -57,10 +90,39 @@ class AuthenticationTest extends TestCase
         ]);
 
         $this->assertAuthenticated();
-        $response->assertRedirect(route('dashboard'));
+        $response->assertRedirect(route('home'));
+        $freshUser = $user->fresh();
+
+        $this->assertNull($freshUser->current_team_id);
+        $this->assertCount(0, $freshUser->teams);
+        $this->assertDatabaseMissing('team_members', ['user_id' => $user->id]);
     }
 
-    public function test_passkey_login_response_redirects_to_the_current_team_dashboard(): void
+    public function test_authenticated_users_without_a_team_are_redirected_safely_from_login(): void
+    {
+        $user = User::factory()->create();
+        $team = $user->currentTeam;
+
+        $user->forceFill(['current_team_id' => null])->save();
+        $team?->members()->detach($user);
+        $team?->delete();
+
+        $response = $this->actingAs($user)->get(route('login'));
+
+        $response->assertRedirect(route('home'));
+    }
+
+    public function test_authenticated_platform_admins_are_redirected_from_customer_login(): void
+    {
+        $user = User::factory()->create();
+        PlatformAdmin::query()->create(['user_id' => $user->id]);
+
+        $response = $this->actingAs($user)->get(route('login'));
+
+        $response->assertRedirect(route('platform.admin.teams.index'));
+    }
+
+    public function test_passkey_login_response_redirects_to_home_without_a_team(): void
     {
         $user = User::factory()->create();
 
@@ -73,7 +135,7 @@ class AuthenticationTest extends TestCase
         $jsonResponse = app(PasskeyLoginResponse::class)->toResponse($request);
 
         $this->assertSame(
-            route('dashboard', ['current_team' => $user->personalTeam()->slug]),
+            route('home'),
             $jsonResponse->getData()->redirect,
         );
     }
@@ -135,5 +197,78 @@ class AuthenticationTest extends TestCase
         ]);
 
         $response->assertTooManyRequests();
+    }
+
+    public function test_platform_login_screen_is_separate_from_customer_login(): void
+    {
+        $response = $this->get(route('platform.login'));
+
+        $response->assertOk();
+        $response->assertInertia(fn (Assert $page) => $page
+            ->component('auth/platform-login')
+            ->where('canResetPassword', Features::enabled(Features::resetPasswords())),
+        );
+    }
+
+    public function test_customer_login_clears_stale_platform_login_intent(): void
+    {
+        $user = User::factory()->create();
+        $team = $user->currentTeam;
+
+        $this->get(route('platform.login'));
+        $this->get(route('login'));
+
+        $response = $this->post(route('login.store'), [
+            'email' => $user->email,
+            'password' => 'password',
+        ]);
+
+        $this->assertAuthenticatedAs($user);
+        $response->assertRedirect(route('dashboard', ['current_team' => $team->slug]));
+    }
+
+    public function test_non_platform_users_cannot_sign_in_through_platform_login(): void
+    {
+        $user = User::factory()->create();
+        $this->get(route('platform.login'));
+
+        $response = $this->post(route('login.store'), [
+            'email' => $user->email,
+            'password' => 'password',
+        ]);
+
+        $this->assertGuest();
+        $response->assertRedirect(route('platform.login'));
+        $response->assertSessionHasErrors('email');
+    }
+
+    public function test_platform_admins_are_redirected_to_platform_management_after_login(): void
+    {
+        $user = User::factory()->create();
+        PlatformAdmin::query()->create(['user_id' => $user->id]);
+        $this->get(route('platform.login'));
+
+        $response = $this->post(route('login.store'), [
+            'email' => $user->email,
+            'password' => 'password',
+        ]);
+
+        $this->assertAuthenticatedAs($user);
+        $response->assertRedirect(route('platform.admin.teams.index'));
+    }
+
+    public function test_platform_admins_cannot_use_the_customer_login_page(): void
+    {
+        $user = User::factory()->create();
+        PlatformAdmin::query()->create(['user_id' => $user->id]);
+
+        $response = $this->post(route('login.store'), [
+            'email' => $user->email,
+            'password' => 'password',
+        ]);
+
+        $this->assertGuest();
+        $response->assertRedirect(route('platform.login'));
+        $response->assertSessionHasErrors('email');
     }
 }

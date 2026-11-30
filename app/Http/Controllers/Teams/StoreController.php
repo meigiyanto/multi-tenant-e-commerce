@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Teams;
 use App\Contracts\Stores\DomainOwnershipVerifier;
 use App\Enums\StoreDomainStatus;
 use App\Enums\StoreStatus;
+use App\Enums\TeamRole;
 use App\Enums\TeamStatus;
 use App\Http\Controllers\Controller;
+use App\Models\MerchantApplication;
 use App\Models\Store;
 use App\Models\StoreDomain;
 use App\Models\Team;
@@ -52,6 +54,16 @@ class StoreController extends Controller
     {
         Gate::authorize('update', $team);
         abort_unless($team->status === TeamStatus::Active->value, 403);
+        $user = $request->user();
+        $teamOwner = $team->owner();
+        $hasApprovedApplication = MerchantApplication::query()
+            ->where('user_id', $user->id)
+            ->where('status', 'approved')
+            ->exists();
+
+        // Merchant approval belongs to the account that owns this workspace.
+        // Being an Admin in somebody else's Team must not grant store-creation rights.
+        abort_unless(! $team->is_personal && $teamOwner?->getKey() === $user->getKey() && $hasApprovedApplication, 403);
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -69,7 +81,7 @@ class StoreController extends Controller
         return to_route('teams.stores.index', ['team' => $team->slug]);
     }
 
-    public function show(Team $team, Store $store, StoreDomainLifecycleService $domainLifecycle): Response
+    public function show(Request $request, Team $team, Store $store, StoreDomainLifecycleService $domainLifecycle): Response
     {
         $this->ensureStoreBelongsToTeam($team, $store);
         Gate::authorize('view', $store);
@@ -81,6 +93,8 @@ class StoreController extends Controller
         }
         $store->load(['domains' => fn ($query) => $query->orderByDesc('is_primary')->orderBy('domain')]);
         $platformDomain = $store->domains->firstWhere('type', 'subdomain');
+        $user = $request->user();
+        abort_unless($user instanceof \App\Models\User, 403);
 
         return Inertia::render('stores/show', [
             'team' => ['id' => $team->id, 'name' => $team->name, 'slug' => $team->slug, 'status' => $team->status],
@@ -91,7 +105,7 @@ class StoreController extends Controller
                 'status' => $store->status,
                 'timezone' => $store->timezone,
                 'currency' => $store->currency,
-                'storefront_url' => $platformDomain === null ? null : config('storefront.scheme', 'https').'://'.$platformDomain->domain,
+                'storefront_url' => $platformDomain === null ? null : config('storefront.scheme').'://'.$platformDomain->domain.(filled(config('storefront.port')) ? ':'.config('storefront.port') : ''),
                 'created_at' => $store->created_at?->toISOString(),
                 'updated_at' => $store->updated_at?->toISOString(),
                 'domains' => $store->domains->map(fn (StoreDomain $domain) => [
@@ -106,6 +120,7 @@ class StoreController extends Controller
                 ]),
             ],
             'canManageStore' => Gate::allows('update', $store),
+            'canViewNotifications' => in_array($user->teamRole($team), [TeamRole::Owner, TeamRole::Admin], true),
         ]);
     }
 
