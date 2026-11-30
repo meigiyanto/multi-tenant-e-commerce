@@ -168,6 +168,7 @@ class StoreController extends Controller
     {
         $this->ensureStoreBelongsToTeam($team, $store);
         Gate::authorize('update', $store);
+        $request->merge(['domain' => strtolower(rtrim(trim((string) $request->input('domain')), '.'))]);
         $validated = $request->validate([
             'domain' => ['required', 'string', 'max:253', 'regex:/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$/i', 'unique:store_domains,domain'],
         ]);
