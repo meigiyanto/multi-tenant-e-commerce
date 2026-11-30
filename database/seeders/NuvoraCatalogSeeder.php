@@ -16,6 +16,9 @@ use Illuminate\Support\Str;
 
 class NuvoraCatalogSeeder extends Seeder
 {
+    /** @var list<string>|null */
+    private ?array $publicProductImageFiles = null;
+
     public function run(): void
     {
         $store = Store::query()->where(function ($query): void {
@@ -107,13 +110,16 @@ class NuvoraCatalogSeeder extends Seeder
         $slug = Str::slug($data['productSlug']);
         $name = Str::slug($data['productName']);
         $disk = Storage::disk('public');
-        $directories = ['products', 'product-images', 'images/products'];
-        $files = collect($directories)
-            ->flatMap(fn (string $directory): array => $disk->allFiles($directory))
-            ->unique()
-            ->values();
+        if ($this->publicProductImageFiles === null) {
+            $directories = ['products', 'product-images', 'images/products'];
+            $this->publicProductImageFiles = collect($directories)
+                ->flatMap(fn (string $directory): array => $disk->allFiles($directory))
+                ->unique()
+                ->values()
+                ->all();
+        }
 
-        $imagePath = $files->first(function (string $path) use ($slug, $name): bool {
+        $imagePath = collect($this->publicProductImageFiles)->first(function (string $path) use ($slug, $name): bool {
             $basename = Str::slug(pathinfo($path, PATHINFO_FILENAME));
 
             return $basename === $slug || $basename === $name;
