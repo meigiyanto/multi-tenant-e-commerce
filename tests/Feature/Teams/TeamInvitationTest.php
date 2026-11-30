@@ -76,7 +76,7 @@ class TeamInvitationTest extends TestCase
         $mail = (new TeamInvitationNotification($invitation))->toMail((object) []);
 
         $this->assertSame(route('invitations.show', $invitation), $mail->actionUrl);
-        $this->assertStringContainsString('log in', strtolower(implode(' ', $mail->introLines)));
+        $this->assertStringContainsString('sign in', strtolower(implode(' ', $mail->introLines)));
     }
 
     public function test_team_invitations_can_be_created_by_admins()
