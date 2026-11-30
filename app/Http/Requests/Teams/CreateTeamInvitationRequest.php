@@ -23,7 +23,7 @@ class CreateTeamInvitationRequest extends FormRequest
         abort_if(! $team instanceof Team, 404);
 
         return [
-            'email' => ['required', 'string', 'email', 'max:255', Rule::exists('users', 'email')->whereNull('deleted_at'), new UniqueTeamInvitation($team)],
+            'email' => ['required', 'string', 'email', 'max:255', Rule::exists('users', 'email'), new UniqueTeamInvitation($team)],
             'role' => ['required', 'string', Rule::enum(TeamRole::class)],
         ];
     }
