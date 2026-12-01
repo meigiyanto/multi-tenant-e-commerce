@@ -1,4 +1,5 @@
-import { Head, router } from '@inertiajs/react';
+import { router } from '@inertiajs/react';
+import StorefrontShell from '@/layouts/storefront/storefront-shell';
 import { CheckCircle2, ShoppingBag } from 'lucide-react';
 import OrderNumberCopy from '@/components/order-number-copy';
 
@@ -17,11 +18,9 @@ export default function StorefrontOrderConfirmation({ store, order }: Props) {
     const money = (amount: string | number) => new Intl.NumberFormat('en-US', {
         style: 'currency', currency: order.currency || store.currency, maximumFractionDigits: 0,
     }).format(Number(amount));
-    return <>
+    return <StorefrontShell storeName={store.name} currency={order.currency || store.currency} title="Order confirmation">
         <Head title={'Order ' + order.order_number + ' · ' + store.name} />
-        <div className="min-h-screen bg-[#faf9f6] text-slate-900">
-            <header className="border-b border-black/5"><div className="mx-auto max-w-3xl px-4 py-5 sm:px-8"><a href="/" className="text-lg font-semibold tracking-tight">{store.name}</a></div></header>
-            <main className="mx-auto max-w-3xl px-4 py-12 sm:px-8 sm:py-16">
+<main className="mx-auto max-w-3xl px-4 py-12 sm:px-8 sm:py-16">
                 <div className="rounded-md border border-black/10 bg-white p-6 text-center sm:p-10">
                     <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-600" />
                     <p className="mt-5 text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Order received</p>
@@ -40,6 +39,5 @@ export default function StorefrontOrderConfirmation({ store, order }: Props) {
                     <a href="/" className="mt-4 inline-flex items-center justify-center gap-2 rounded-md border border-black/10 px-5 py-3 text-sm font-semibold"><ShoppingBag className="h-4 w-4" /> Continue shopping</a>
                 </div>
             </main>
-        </div>
-    </>;
+    </StorefrontShell>;
 }
