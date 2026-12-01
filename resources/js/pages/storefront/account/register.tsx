@@ -1,4 +1,5 @@
-import { Form, Head, Link } from '@inertiajs/react';
+import { Form, Link } from '@inertiajs/react';
+import StorefrontShell from '@/layouts/storefront/storefront-shell';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -8,8 +9,8 @@ type Props = { store: { name: string } };
 
 export default function CustomerRegister({ store }: Props) {
     return (
-        <>
-            <Head title={`Create customer account - ${store.name}`} />
+        <StorefrontShell storeName={store.name} title="Create account">
+
             <div className="flex min-h-svh flex-col items-center justify-center gap-6 bg-background p-6 md:p-10">
                 <div className="w-full max-w-sm">
                     <h1 className="text-2xl font-semibold">Create customer account</h1>
@@ -25,9 +26,9 @@ export default function CustomerRegister({ store }: Props) {
                             </>
                         )}
                     </Form>
-                    <p className="text-sm mt-3">Sudah punya akun? <Link className="underline" href="/account/login">Login</Link></p>
+                    <p className="text-sm mt-3">Already have an account? <Link className="underline" href="/account/login">Log in</Link></p>
                 </div>
             </div>
-        </>
+        </StorefrontShell>
     );
 }
