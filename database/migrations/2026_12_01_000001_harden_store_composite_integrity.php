@@ -13,7 +13,7 @@ return new class extends Migration
         });
 
         Schema::table('order_items', function (Blueprint $table): void {
-            $table->dropForeign('order_items_store_id_product_variant_id_foreign');
+            $table->dropForeign(['store_id', 'product_variant_id']);
             $table->foreign(['store_id', 'product_id', 'product_variant_id'], 'order_items_store_product_variant_fk')
                 ->references(['store_id', 'product_id', 'id'])
                 ->on('product_variants')
@@ -25,8 +25,8 @@ return new class extends Migration
         });
 
         Schema::table('inventory_reservations', function (Blueprint $table): void {
-            $table->dropForeign('inventory_reservations_store_id_inventory_id_foreign');
-            $table->dropForeign('inventory_reservations_store_id_product_variant_id_foreign');
+            $table->dropForeign(['store_id', 'inventory_id']);
+            $table->dropForeign(['store_id', 'product_variant_id']);
             $table->foreign(['store_id', 'inventory_id', 'product_variant_id'], 'inventory_reservations_inventory_variant_fk')
                 ->references(['store_id', 'id', 'product_variant_id'])
                 ->on('inventories')
@@ -42,6 +42,9 @@ return new class extends Migration
         });
 
         Schema::table('refund_requests', function (Blueprint $table): void {
+            $table->dropForeign(['payment_transaction_id']);
+            $table->dropForeign(['store_id', 'order_id']);
+            $table->dropForeign(['store_id', 'customer_id']);
             $table->foreign(['store_id', 'order_id', 'customer_id'], 'refund_requests_order_customer_fk')
                 ->references(['store_id', 'id', 'customer_id'])
                 ->on('orders')
@@ -56,8 +59,14 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('refund_requests', function (Blueprint $table): void {
-            $table->dropForeign('refund_requests_order_payment_fk');
-            $table->dropForeign('refund_requests_order_customer_fk');
+            $table->dropForeign(['store_id', 'order_id', 'payment_transaction_id']);
+            $table->dropForeign(['store_id', 'order_id', 'customer_id']);
+            $table->foreign(['store_id', 'order_id'])->references(['store_id', 'id'])
+                ->on('orders')->cascadeOnDelete();
+            $table->foreign(['store_id', 'customer_id'])->references(['store_id', 'id'])
+                ->on('customers')->cascadeOnDelete();
+            $table->foreign(['payment_transaction_id'])->references(['id'])
+                ->on('payment_transactions')->restrictOnDelete();
         });
 
         Schema::table('payment_transactions', function (Blueprint $table): void {
@@ -69,7 +78,7 @@ return new class extends Migration
         });
 
         Schema::table('inventory_reservations', function (Blueprint $table): void {
-            $table->dropForeign('inventory_reservations_inventory_variant_fk');
+            $table->dropForeign(['store_id', 'inventory_id', 'product_variant_id']);
             $table->foreign(['store_id', 'inventory_id'])->references(['store_id', 'id'])
                 ->on('inventories')->cascadeOnDelete();
             $table->foreign(['store_id', 'product_variant_id'])->references(['store_id', 'id'])
@@ -81,7 +90,7 @@ return new class extends Migration
         });
 
         Schema::table('order_items', function (Blueprint $table): void {
-            $table->dropForeign('order_items_store_product_variant_fk');
+            $table->dropForeign(['store_id', 'product_id', 'product_variant_id']);
             $table->foreign(['store_id', 'product_variant_id'])->references(['store_id', 'id'])
                 ->on('product_variants')->restrictOnDelete();
         });
