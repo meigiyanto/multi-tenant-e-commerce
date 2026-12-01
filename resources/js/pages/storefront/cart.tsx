@@ -1,4 +1,5 @@
-import { Head, router } from '@inertiajs/react';
+import { router } from '@inertiajs/react';
+import StorefrontShell from '@/layouts/storefront/storefront-shell';
 import { ArrowLeft, Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
 
 type CartItem = {
@@ -34,9 +35,7 @@ export default function StorefrontCart({ store, items, item_count, subtotal }: P
         router.delete('/cart/items/' + item.id, { preserveScroll: true });
     };
 
-    return <>
-        <Head title={`Shopping cart · ${store.name}`} />
-        <div className="min-h-screen bg-[#faf9f6] text-slate-900">
+    return <StorefrontShell storeName={store.name} currency={store.currency} cartCount={item_count} title="Shopping cart">
             <header className="border-b border-black/5">
                 <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-5 sm:px-8">
                     <a href="/" className="text-lg font-semibold tracking-tight">{store.name}</a>
@@ -84,6 +83,5 @@ export default function StorefrontCart({ store, items, item_count, subtotal }: P
                     <a href="/" className="mt-6 inline-flex rounded-md bg-slate-900 px-5 py-3 text-sm font-semibold text-white">Explore collection</a>
                 </div>}
             </main>
-        </div>
-    </>;
+    </StorefrontShell>;
 }
