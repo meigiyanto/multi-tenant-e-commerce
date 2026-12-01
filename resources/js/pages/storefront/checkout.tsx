@@ -1,4 +1,5 @@
-import { Head, useForm } from '@inertiajs/react';
+import { useForm } from '@inertiajs/react';
+import StorefrontShell from '@/layouts/storefront/storefront-shell';
 import { ArrowLeft, Lock, ShoppingBag } from 'lucide-react';
 import { type FormEvent, useEffect, useState } from 'react';
 
@@ -78,14 +79,9 @@ export default function StorefrontCheckout({ store, items, subtotal, weight_gram
     };
     const submit = (event: FormEvent) => { event.preventDefault(); post('/checkout'); };
 
-    return <>
+    return <StorefrontShell storeName={store.name} currency={store.currency} title="Checkout">
         <Head title={'Checkout · ' + store.name} />
-        <div className="min-h-screen bg-[#faf9f6] text-slate-900">
-            <header className="border-b border-black/5"><div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-5 sm:px-8">
-                <a href="/" className="text-lg font-semibold tracking-tight">{store.name}</a>
-                <span className="flex items-center gap-2 text-xs text-slate-500"><Lock className="h-3.5 w-3.5" /> Secure checkout</span>
-            </div></header>
-            <main className="mx-auto max-w-6xl px-4 py-10 sm:px-8 sm:py-14">
+<main className="mx-auto max-w-6xl px-4 py-10 sm:px-8 sm:py-14">
                 <a href="/cart" className="inline-flex items-center gap-2 text-sm text-slate-500 hover:text-slate-900"><ArrowLeft className="h-4 w-4" /> Back to cart</a>
                 <h1 className="mt-5 text-3xl font-semibold tracking-tight sm:text-4xl">Checkout</h1>
                 <form onSubmit={submit} className="mt-8 grid gap-10 lg:grid-cols-[1fr_360px]">
@@ -138,6 +134,5 @@ export default function StorefrontCheckout({ store, items, subtotal, weight_gram
                     </aside>
                 </form>
             </main>
-        </div>
-    </>;
+    </StorefrontShell>;
 }
