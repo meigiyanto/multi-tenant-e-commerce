@@ -1,4 +1,4 @@
-import { Form, Link } from '@inertiajs/react';
+import { Form, Head, Link } from '@inertiajs/react';
 import StorefrontShell from '@/layouts/storefront/storefront-shell';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';

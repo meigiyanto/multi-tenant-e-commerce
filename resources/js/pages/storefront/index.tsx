@@ -1,6 +1,6 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useMemo, useState } from 'react';
-import { Mail, MapPin, Package, Phone, Search, ShoppingBag, Store, X, LoaderCircle, UserRound, LogOut, ClipboardList } from 'lucide-react';
+import { Heart, Mail, MapPin, Package, Phone, Search, ShoppingBag, Store, X, LoaderCircle, UserRound, LogOut, ClipboardList } from 'lucide-react';
 
 type Variant = { id: number; name: string; options: Record<string, string>; price: string; stock: number | null };
 type Product = { id: number; name: string; slug: string; description: string | null; category: string | null; price: string; compare_at_price: string | null; image_url: string | null; in_stock: boolean; variants: Variant[] };
@@ -41,9 +41,35 @@ export default function StorefrontIndex({ store, products, domain, cart_count }:
                     <Link href="/" className="flex min-w-0 items-center gap-2.5">{store.logo_url ? <img src={store.logo_url} alt={store.name + ' logo'} className="h-12 w-12 object-contain" /> : <span className="flex h-12 w-12 items-center justify-center bg-[#222] text-lg font-black text-[#fcb800]"><Store className="h-5 w-5" /></span>}<span className="max-w-36 truncate text-lg font-extrabold tracking-tight text-[#222] sm:max-w-48 sm:text-2xl">{store.name}</span></Link>
                     <form action="/" method="get" className="hidden h-12 min-w-0 overflow-hidden border-2 border-[#fcb800] bg-white md:flex"><select aria-label="Search category" name="category" className="w-36 border-r border-[#e5e5e5] bg-[#f7f7f7] px-3 text-xs text-[#555] outline-none"><option value="">All categories</option>{categories.map(([item]) => <option key={item} value={item}>{item}</option>)}</select><input name="q" placeholder="I'm shopping for..." className="min-w-0 flex-1 px-4 text-sm outline-none" /><button type="submit" aria-label="Search" className="flex w-14 items-center justify-center bg-[#fcb800] text-[#222] hover:bg-[#edaa00]"><Search className="h-4 w-4" /></button></form>
                     <div className="flex items-center justify-end gap-2 sm:gap-4">
-                        {auth.user ? <details className="relative"><summary className="flex h-10 cursor-pointer list-none items-center gap-2 text-[#333]"><UserRound className="h-6 w-6" /><span className="hidden max-w-28 text-left text-xs leading-4 lg:block">Hello, {auth.user.name.split(' ')[0]}<br/><b>My Account</b></span></summary><div className="absolute right-0 top-12 z-40 w-56 border border-[#e5e5e5] bg-white p-2 shadow-lg"><div className="border-b border-black/5 px-3 py-2"><p className="truncate text-sm font-semibold">{auth.user.name}</p><p className="truncate text-xs text-slate-500">{auth.user.email}</p></div>{auth.isPlatformAdmin ? <Link href="/platform/admin/teams" className="flex items-center gap-2 px-3 py-2.5 text-sm hover:bg-slate-50">Platform management</Link> : <><Link href="/account" className="flex items-center gap-2 px-3 py-2.5 text-sm hover:bg-slate-50"><UserRound className="h-4 w-4" />My account</Link><Link href="/account/orders" className="flex items-center gap-2 px-3 py-2.5 text-sm hover:bg-slate-50"><ClipboardList className="h-4 w-4" />My orders</Link></>}<button type="button" onClick={() => router.post('/logout')} className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm text-rose-700 hover:bg-rose-50"><LogOut className="h-4 w-4" />Log out</button></div></details> : <div className="flex items-center gap-2"><Link href="/account/login" className="hidden text-xs font-semibold text-[#333] sm:block">Sign in</Link><Link href="/account/register" className="hidden border border-[#e5e5e5] px-3 py-2 text-xs font-semibold text-[#333] sm:block">Register</Link><Link href="/account/login" aria-label="Sign in" className="flex h-10 w-10 items-center justify-center sm:hidden"><UserRound className="h-5 w-5" /></Link></div>}
-                        <Link href="/account/orders" aria-label="Wishlist" className="hidden h-10 w-10 items-center justify-center text-[#333] sm:flex"><span className="relative"><ShoppingBag className="h-5 w-5" /></span></Link>
-                        <Link href="/cart" aria-label={`Shopping cart, ${cartCount} items`} className="relative flex h-10 items-center gap-2 text-[#333]"><ShoppingBag className="h-6 w-6" /><span className="hidden text-xs leading-4 lg:block">Your Cart<br/><b>{cartCount} item(s)</b></span>{cartCount > 0 ? <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#fcb800] px-1 text-[10px] font-bold text-[#222]">{cartCount}</span> : null}</Link>
+                        {auth.user ? <details className="relative">
+                            <summary className="flex h-10 cursor-pointer list-none items-center gap-2 text-[#333]">
+                                <UserRound className="h-6 w-6" />
+                                <span className="hidden max-w-28 text-left text-xs leading-4 lg:block">Hello, {auth.user.name.split(' ')[0]}<br/><b>My Account</b>
+                                </span>
+                            </summary>
+                            <div className="absolute right-0 top-12 z-40 w-56 border border-[#e5e5e5] bg-white p-2 shadow-lg"><div className="border-b border-black/5 px-3 py-2">
+                                <p className="truncate text-sm font-semibold">{auth.user.name}</p>
+                                <p className="truncate text-xs text-slate-500">{auth.user.email}</p>
+                            </div>{auth.isPlatformAdmin ? 
+                                <Link href="/platform/admin/teams" className="flex items-center gap-2 px-3 py-2.5 text-sm hover:bg-slate-50">Platform management</Link> : <><Link href="/account" className="flex items-center gap-2 px-3 py-2.5 text-sm hover:bg-slate-50"><UserRound className="h-4 w-4" />My account</Link><Link href="/account/orders" className="flex items-center gap-2 px-3 py-2.5 text-sm hover:bg-slate-50"><ClipboardList className="h-4 w-4" />My orders</Link></>}<button type="button" onClick={() => router.post('/logout')} className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm text-rose-700 hover:bg-rose-50"><LogOut className="h-4 w-4" />Log out</button></div></details> : 
+                                <div className="flex items-center gap-2">
+                                    <Link href="/account/login" className="hidden text-xs font-semibold text-[#333] sm:block">Sign in</Link>
+                                    <Link href="/account/register" className="hidden border border-[#e5e5e5] px-3 py-2 text-xs font-semibold text-[#333] sm:block">Register</Link>
+                                    <Link href="/account/login" aria-label="Sign in" className="flex h-10 w-10 items-center justify-center sm:hidden">
+                                        <UserRound className="h-5 w-5" />
+                                    </Link>
+                                </div>
+                            
+                        }
+                        <Link href="/account/orders" aria-label="Wishlist" className="hidden h-10 w-10 items-center justify-center text-[#333] sm:flex">
+                            <span className="relative">
+                                <Heart className="h-5 w-5" />
+                            </span>
+                        </Link>
+                        <Link href="/cart" aria-label={`Shopping cart, ${cartCount} items`} className="relative flex h-10 items-center gap-2 text-[#333]">
+                            <ShoppingBag className="h-6 w-6" />
+                            <span className="hidden text-xs leading-4 lg:block">Your Cart<br/><b>{cartCount} item(s)</b></span>{cartCount > 0 ? <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#fcb800] px-1 text-[10px] font-bold text-[#222]">{cartCount}</span> : null}
+                        </Link>
                     </div>
                 </div>
                 <nav aria-label="Store navigation" className="bg-[#222]"><div className="mx-auto flex max-w-[1320px] items-center gap-7 overflow-x-auto px-4 py-3.5 text-xs font-bold uppercase tracking-wide text-white sm:px-6"><a href="#collection" className="whitespace-nowrap border-r border-white/20 pr-6">☰ Shop by Department</a><a href="/" className="whitespace-nowrap">Home</a><a href="#collection" className="whitespace-nowrap">Shop</a>{store.navigation.map((item, i) => <a key={i} href={item.url} className="whitespace-nowrap">{item.label}</a>)}<a href="/account/orders" className="ml-auto whitespace-nowrap">Track your order</a></div></nav>
