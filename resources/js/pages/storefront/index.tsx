@@ -43,9 +43,10 @@ export default function StorefrontIndex({ store, products, domain, cart_count }:
                     <Link href="/" className="flex min-w-0 items-center gap-2.5">{store.logo_url ? <img src={store.logo_url} alt={store.name + ' logo'} className="h-12 w-12 object-contain" /> : <span className="flex h-12 w-12 items-center justify-center bg-[#222] text-lg font-black text-[#fcb800]"><Store className="h-5 w-5" /></span>}<span className="max-w-36 truncate text-lg font-extrabold tracking-tight text-[#222] sm:max-w-48 sm:text-2xl">{store.name}</span></Link>
                     <form action="/" method="get" className="hidden h-12 min-w-0 overflow-hidden border-2 border-[#fcb800] bg-white md:flex"><select aria-label="Search category" name="category" className="w-36 border-r border-[#e5e5e5] bg-[#f7f7f7] px-3 text-xs text-[#555] outline-none"><option value="">All categories</option>{categories.map(([item]) => <option key={item} value={item}>{item}</option>)}</select><input name="q" placeholder="I'm shopping for..." className="min-w-0 flex-1 px-4 text-sm outline-none" /><button type="submit" aria-label="Search" className="flex w-14 items-center justify-center bg-[#fcb800] text-[#222] hover:bg-[#edaa00]"><Search className="h-4 w-4" /></button></form>
                     <div className="flex items-center justify-end gap-2 sm:gap-4">
-<<<<<<< HEAD
-                        {auth.user ? 
-                            <details className="relative">
+
+                        {
+                            auth.user ? 
+                                <details className="relative">
                                 <summary className="flex h-10 cursor-pointer list-none items-center gap-2 text-[#333]">
                                     <UserRound className="h-6 w-6" />
                                     <span className="hidden max-w-28 text-left text-xs leading-4 lg:block">Hello, {auth.user.name.split(' ')[0]}<br/>
