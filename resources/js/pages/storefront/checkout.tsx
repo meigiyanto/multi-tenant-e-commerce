@@ -1,4 +1,4 @@
-import { useForm } from '@inertiajs/react';
+import { Head, useForm } from '@inertiajs/react';
 import StorefrontShell from '@/layouts/storefront/storefront-shell';
 import { ArrowLeft, Lock, ShoppingBag } from 'lucide-react';
 import { type FormEvent, useEffect, useState } from 'react';
