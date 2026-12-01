@@ -1,5 +1,4 @@
-import { router } from '@inertiajs/react';
-import StorefrontShell from '@/layouts/storefront/storefront-shell';
+import { Head, router } from '@inertiajs/react';
 import { CheckCircle2, ShoppingBag } from 'lucide-react';
 import OrderNumberCopy from '@/components/order-number-copy';
 
