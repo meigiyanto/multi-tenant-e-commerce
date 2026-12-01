@@ -1,5 +1,5 @@
-import { Link } from '@inertiajs/react';
-import { Headphones, Heart, ShoppingCart, UserRound } from 'lucide-react';
+import { Link, router } from '@inertiajs/react';
+import { Headphones, Heart, LogOut, ShoppingCart, UserRound } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 type Props = {
@@ -8,10 +8,11 @@ type Props = {
     currency?: string;
     cartCount?: number;
     logoUrl?: string | null;
+    showLogout?: boolean;
     title?: string;
 };
 
-export default function StorefrontShell({ children, storeName, currency = 'IDR', cartCount = 0, logoUrl, title }: Props) {
+export default function StorefrontShell({ children, storeName, currency = 'IDR', cartCount = 0, logoUrl, showLogout = false, title }: Props) {
     return <>
         {title ? <Head title={title + ' - ' + storeName} /> : null}
         <div className="min-h-screen bg-[#f5f5f5] text-[#333]">
@@ -36,6 +37,7 @@ export default function StorefrontShell({ children, storeName, currency = 'IDR',
                         <Link href="/account" className="hidden items-center gap-2 text-[#222] sm:flex"><UserRound className="h-6 w-6" /><span className="hidden text-xs leading-4 lg:block">Hello, sign in<br/><b>My Account</b></span></Link>
                         <Link href="/account" aria-label="My account" className="flex h-10 w-10 items-center justify-center text-[#222] sm:hidden"><UserRound className="h-5 w-5" /></Link>
                         <Link href="/account/orders" aria-label="Wishlist" className="hidden h-10 w-10 items-center justify-center text-[#222] sm:flex"><Heart className="h-5 w-5" /></Link>
+                        {showLogout ? <button type="button" onClick={() => router.post('/account/logout')} className="hidden items-center gap-1 text-xs font-semibold text-[#222] sm:flex"><LogOut className="h-4 w-4" />Log out</button> : null}
                         <Link href="/cart" className="relative flex h-10 items-center gap-2 text-[#222]" aria-label={'Shopping cart, ' + cartCount + ' items'}>
                             <ShoppingCart className="h-6 w-6" /><span className="hidden text-xs leading-4 lg:block">Your Cart<br/><b>{cartCount} item(s)</b></span>
                             {cartCount > 0 ? <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1 text-[10px] font-bold text-[#222]">{cartCount}</span> : null}
