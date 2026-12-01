@@ -19,10 +19,12 @@ export default function StorefrontIndex({ store, products, domain, cart_count }:
     const [cartCount, setCartCount] = useState(cart_count);
     const [adding, setAdding] = useState(false);
     useEffect(() => setCartCount(cart_count), [cart_count]);
-    const categories = useMemo(() => Object.entries(products.reduce<Record<string, Product[]>>((groups, product) => {
+    const categoryGroups = useMemo(() => Object.entries(products.reduce<Record<string, Product[]>>((groups, product) => {
         if (product.category) (groups[product.category] ??= []).push(product);
         return groups;
-    }, {})).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0])).slice(0, 6), [products]);
+    }, {})).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0])), [products]);
+    const directoryCategories = categoryGroups.slice(0, 10);
+    const categories = categoryGroups.slice(0, 6);
     const money = (price: string | number) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: store.currency, maximumFractionDigits: 0 }).format(Number(price));
     const openProduct = (product: Product) => {
         setActive(product);
@@ -87,7 +89,11 @@ export default function StorefrontIndex({ store, products, domain, cart_count }:
                     </div>
 
                 </section>
-                <section id="collection" className="mx-auto max-w-[1320px] scroll-mt-24 px-4 pb-16 pt-10 sm:px-6">
+                <section aria-labelledby="category-directory-title" className="mx-auto max-w-[1320px] px-4 pt-10 sm:px-6">
+                    <div className="mb-4 flex items-end justify-between border-b border-[#e5e5e5] pb-3"><div><p className="text-[11px] font-bold uppercase tracking-[0.18em]" style={{ color: store.primary_color }}>Explore the store</p><h2 id="category-directory-title" className="mt-1 text-lg font-extrabold uppercase tracking-tight text-[#333]">Categories</h2></div><span className="text-xs text-[#888]">{directoryCategories.length} categories</span></div>
+                    {directoryCategories.length ? <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-10">{directoryCategories.map(([categoryName], index) => <a key={categoryName} href={`#category-${categories.findIndex(([name]) => name === categoryName)}`} onClick={(event) => { if (categories.findIndex(([name]) => name === categoryName) < 0) { event.preventDefault(); router.get('/', { category: categoryName }); } }} className="flex min-h-16 items-center justify-center border border-[#e8e8e8] bg-white px-2 py-3 text-center text-xs font-semibold text-[#444] transition hover:border-[#fcb800] hover:bg-[#fffaf0]">{categoryName}</a>)}</div> : <p className="border border-dashed border-[#ddd] bg-white px-4 py-6 text-center text-sm text-slate-500">No categories available.</p>}
+                </section>
+                <section id="collection" className="mx-auto max-w-[1320px] scroll-mt-24 px-4 pb-16 pt-8 sm:px-6">
                     <div className="mb-7 flex items-end justify-between border-b border-[#e5e5e5] pb-4"><div><p className="text-[11px] font-bold uppercase tracking-[0.18em]" style={{ color: store.primary_color }}>Browse by department</p><h2 className="mt-1 text-xl font-extrabold uppercase tracking-tight text-[#333] sm:text-2xl">Top categories</h2></div><span className="text-xs text-[#888]">Showing {categories.length} categories</span></div>
                     {categories.length ? categories.map(([categoryName, categoryProducts], index) => <section key={categoryName} id={`category-${index}`} className="mb-10 scroll-mt-28 border border-[#e8e8e8] bg-white">
                         <div className="flex items-center justify-between border-b border-[#ededed] px-4 py-4 sm:px-5"><div><h2 className="text-base font-extrabold uppercase tracking-wide text-[#333] sm:text-lg">{categoryName}</h2><p className="mt-1 text-[11px] text-[#888]">{categoryProducts.length} products</p></div><a href={`/?category=${encodeURIComponent(categoryName)}`} className="text-[11px] font-bold uppercase tracking-wide text-[#777] transition hover:text-[#222]">View category <span aria-hidden="true">›</span></a></div>
