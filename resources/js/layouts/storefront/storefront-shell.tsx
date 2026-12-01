@@ -15,15 +15,15 @@ type Props = {
 export default function StorefrontShell({ children, storeName, currency = 'IDR', cartCount = 0, logoUrl, showLogout = false, title }: Props) {
     return <>
         {title ? <Head title={title + ' - ' + storeName} /> : null}
-        <div className="min-h-screen bg-[#f5f5f5] text-[#333]">
-            <div className="hidden bg-[#fcb800] text-[11px] text-[#222] sm:block">
+        <div className="min-h-screen bg-[#f3f4f5] text-[#222]">
+            <div className="hidden bg-[#222] text-[11px] text-white/80 sm:block">
                 <div className="mx-auto flex max-w-[1280px] items-center justify-between px-4 py-2">
                     <span>Welcome to {storeName} — discover great products and everyday deals.</span>
                     <div className="flex items-center gap-5"><span>Customer service</span><span>Track your order</span><span>{currency}</span></div>
                 </div>
             </div>
-            <header className="border-b border-black/5 bg-[#fcb800]">
-                <div className="mx-auto grid max-w-[1280px] grid-cols-[auto_1fr_auto] items-center gap-4 px-4 py-4 lg:gap-8">
+            <header className="border-b border-black/5 bg-white">
+                <div className="mx-auto grid max-w-[1280px] grid-cols-[auto_1fr_auto] items-center gap-4 px-4 py-5 lg:gap-8">
                     <Link href="/" className="flex min-w-0 items-center gap-2.5">
                         {logoUrl ? <img src={logoUrl} alt={storeName} className="h-11 w-11 rounded bg-white object-contain p-1" /> : <span className="flex h-11 w-11 items-center justify-center rounded bg-[#222] text-lg font-black text-[#fcb800]">{storeName.slice(0, 1).toUpperCase()}</span>}
                         <span className="max-w-36 truncate text-lg font-extrabold tracking-tight text-[#222] sm:max-w-48 sm:text-2xl">{storeName}</span>
@@ -31,7 +31,7 @@ export default function StorefrontShell({ children, storeName, currency = 'IDR',
                     <form action="/" method="get" className="hidden h-11 min-w-0 overflow-hidden rounded bg-white shadow-sm md:flex">
                         <select aria-label="Search category" name="category" className="w-32 border-r border-black/10 bg-white px-3 text-xs text-slate-600 outline-none"><option value="">All categories</option></select>
                         <input name="q" placeholder="I'm shopping for..." className="min-w-0 flex-1 px-4 text-sm outline-none" />
-                        <button type="submit" aria-label="Search" className="flex w-12 items-center justify-center bg-[#222] text-white hover:bg-black"><Search className="h-4 w-4" /></button>
+                        <button type="submit" aria-label="Search" className="flex w-12 items-center justify-center bg-[#fcb800] text-[#222] hover:bg-[#edaa00]"><Search className="h-4 w-4" /></button>
                     </form>
                     <div className="flex items-center justify-end gap-2 sm:gap-4">
                         <Link href="/account" className="hidden items-center gap-2 text-[#222] sm:flex"><UserRound className="h-6 w-6" /><span className="hidden text-xs leading-4 lg:block">Hello, sign in<br/><b>My Account</b></span></Link>
@@ -44,9 +44,9 @@ export default function StorefrontShell({ children, storeName, currency = 'IDR',
                         </Link>
                     </div>
                 </div>
-                <div className="border-t border-black/10 bg-[#fcb800]">
-                    <nav aria-label="Main navigation" className="mx-auto flex max-w-[1280px] items-center gap-6 overflow-x-auto px-4 py-3 text-xs font-bold uppercase tracking-wide text-[#222]">
-                        <Link href="/#collection" className="whitespace-nowrap border-r border-black/15 pr-6">☰ Shop by Department</Link>
+                <div className="border-t border-black/5 bg-[#222]">
+                    <nav aria-label="Main navigation" className="mx-auto flex max-w-[1280px] items-center gap-6 overflow-x-auto px-4 py-3.5 text-xs font-bold uppercase tracking-wide text-white">
+                        <Link href="/#collection" className="whitespace-nowrap border-r border-white/15 pr-6">☰ Shop by Department</Link>
                         <Link href="/" className="whitespace-nowrap">Home</Link>
                         <Link href="/#collection" className="whitespace-nowrap">Shop</Link>
                         <Link href="/account/orders" className="whitespace-nowrap">My Orders</Link>
@@ -56,7 +56,7 @@ export default function StorefrontShell({ children, storeName, currency = 'IDR',
                 </div>
             </header>
             {children}
-            <footer className="mt-12 bg-[#222] text-white">
+            <footer className="mt-12 bg-[#202326] text-white">
                 <div className="mx-auto grid max-w-[1280px] gap-8 px-4 py-12 sm:grid-cols-2 lg:grid-cols-4">
                     <div><h2 className="text-xl font-extrabold">{storeName}</h2><p className="mt-3 max-w-xs text-sm leading-6 text-white/60">Shop your favorite products with a simple and secure shopping experience.</p></div>
                     <div><h3 className="text-sm font-bold uppercase tracking-wide">Customer service</h3><div className="mt-4 grid gap-2 text-sm text-white/65"><Link href="/account/orders">Order tracking</Link><Link href="/account">My account</Link><Link href="/cart">Shopping cart</Link></div></div>
