@@ -1,4 +1,5 @@
-import { Head, router } from '@inertiajs/react';
+import { router } from '@inertiajs/react';
+import StorefrontShell from '@/layouts/storefront/storefront-shell';
 import { useEffect, useState } from 'react';
 import { ArrowLeft, Check, Minus, Plus, ShoppingBag, LoaderCircle } from 'lucide-react';
 
@@ -46,18 +47,9 @@ export default function StorefrontProduct({ store, product, related_products, ca
         });
     };
 
-    return <>
-        <Head title={product.name + ' · ' + store.name}>
-            <meta name="description" content={product.description?.slice(0, 155) || product.name + ' from ' + store.name} />
-        </Head>
-        <div className="min-h-screen bg-[#faf9f6] text-slate-900">
-            <header className="border-b border-black/5">
-                <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-5 sm:px-8">
-                    <a href="/" className="text-lg font-semibold tracking-tight" style={{ color: store.accent_color }}>{store.name}</a>
-                    <a href="/cart" aria-label={`Shopping cart, ${cartCount} items`} className="relative flex h-10 w-10 items-center justify-center rounded-md border border-black/10"><ShoppingBag className="h-5 w-5" />{cartCount > 0 ? <span className="absolute -right-2 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-slate-900 px-1 text-[10px] font-semibold text-white">{cartCount}</span> : null}</a>
-                </div>
-            </header>
-            <main className="mx-auto max-w-7xl px-4 py-8 sm:px-8 sm:py-12">
+    return <StorefrontShell storeName={store.name} currency={store.currency} cartCount={cart_count} title={product.name}>
+<div className="min-h-screen bg-[#faf9f6] text-slate-900">
+<main className="mx-auto max-w-7xl px-4 py-8 sm:px-8 sm:py-12">
                 <a href="/" className="inline-flex items-center gap-2 text-sm text-slate-500 hover:text-slate-900"><ArrowLeft className="h-4 w-4" /> Back to collection</a>
                 <div className="mt-7 grid gap-8 lg:grid-cols-2 lg:gap-14">
                     <section className={'grid grid-cols-1 gap-3 ' + (product.images.length > 1 ? 'sm:grid-cols-[76px_minmax(0,1fr)]' : 'sm:grid-cols-1')}>
@@ -81,7 +73,5 @@ export default function StorefrontProduct({ store, product, related_products, ca
                 </div>
                 {related_products.length ? <section className="mt-20 border-t border-black/10 pt-10"><h2 className="text-2xl font-semibold tracking-tight">You may also like</h2><div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4 sm:gap-6">{related_products.map((item) => <a key={item.id} href={'/products/' + item.slug} className="group min-w-0"><div className="aspect-[4/5] overflow-hidden rounded-md bg-[#eeece7]">{item.image_url ? <img src={item.image_url} alt={item.name} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" /> : null}</div><h3 className="mt-3 text-sm font-medium">{item.name}</h3><p className="mt-1 text-sm font-semibold">{money(item.price)}</p></a>)}</div></section> : null}
             </main>
-            <footer className="border-t border-black/10 px-4 py-6 text-center text-xs text-slate-500">© {new Date().getFullYear()} {store.name}. All rights reserved.</footer>
-        </div>
-    </>;
+</StorefrontShell>;
 }

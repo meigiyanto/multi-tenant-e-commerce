@@ -10,8 +10,15 @@ class RegisterResponse implements RegisterResponseContract
 {
     public function toResponse($request): Response
     {
-        return $request->wantsJson()
-            ? new JsonResponse(['two_factor' => false], 201)
-            : redirect()->intended(route('home'));
+        if ($request->wantsJson()) {
+            return new JsonResponse(['two_factor' => false], 201);
+        }
+
+        $invitationCode = $request->session()->pull('pending_team_invitation');
+        if (is_string($invitationCode) && $invitationCode !== '') {
+            return redirect()->route('invitations.show', $invitationCode);
+        }
+
+        return redirect()->intended(route('home'));
     }
 }

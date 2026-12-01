@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { BookOpen, Folder, LayoutGrid, Menu, Search } from 'lucide-react';
+import { BookOpen, Building2, Folder, LayoutGrid, Menu, Search } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import AppLogoIcon from '@/components/app-logo-icon';
 import { Breadcrumbs } from '@/components/breadcrumbs';
@@ -64,7 +64,10 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
     const { isCurrentUrl, whenCurrentUrl } = useCurrentUrl();
     const dashboardUrl = currentTeam ? dashboard(currentTeam.slug) : '/';
 
-    const mainNavItems: NavItem[] = currentTeam ? [{ title: 'Dashboard', href: dashboardUrl, icon: LayoutGrid }] : [];
+    const mainNavItems: NavItem[] = [
+        ...(currentTeam ? [{ title: 'Dashboard', href: dashboardUrl, icon: LayoutGrid }] : []),
+        { title: 'Merchant application', href: '/merchant/application', icon: Building2 },
+    ];
 
     return (
         <>
@@ -240,6 +243,7 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
                     </div>
                 </div>
             </div>
+            
             {breadcrumbs.length > 1 && (
                 <div className="flex w-full border-b border-sidebar-border/70">
                     <div className="mx-auto flex h-12 w-full items-center justify-start px-4 text-neutral-500 md:max-w-7xl">

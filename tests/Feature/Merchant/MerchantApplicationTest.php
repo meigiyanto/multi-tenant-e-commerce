@@ -82,6 +82,62 @@ class MerchantApplicationTest extends TestCase
         $this->assertDatabaseCount('stores', 0);
     }
 
+    public function test_approved_merchant_owner_can_create_a_store_in_their_workspace(): void
+    {
+        $user = User::factory()->create();
+        MerchantApplication::query()->create([
+            'user_id' => $user->id,
+            'business_name' => 'Nuvora',
+            'status' => 'approved',
+        ]);
+        $team = Team::factory()->create(['name' => 'Nuvora', 'is_personal' => false]);
+        $team->members()->attach($user, ['role' => TeamRole::Owner->value]);
+
+        $this->actingAs($user)
+            ->post(route('teams.stores.store', $team), [
+                'name' => 'Nuvora Main Store',
+                'slug' => 'nuvora-main',
+                'timezone' => 'Asia/Jakarta',
+                'currency' => 'IDR',
+            ])
+            ->assertRedirect(route('teams.stores.index', $team));
+
+        $this->assertDatabaseHas('stores', [
+            'team_id' => $team->id,
+            'name' => 'Nuvora Main Store',
+            'slug' => 'nuvora-main',
+            'status' => 'draft',
+        ]);
+    }
+
+    public function test_approved_merchant_admin_cannot_create_a_store_in_another_owners_workspace(): void
+    {
+        $merchant = User::factory()->create();
+        MerchantApplication::query()->create([
+            'user_id' => $merchant->id,
+            'business_name' => 'Approved Merchant',
+            'status' => 'approved',
+        ]);
+        $owner = User::factory()->create();
+        $team = Team::factory()->create(['is_personal' => false]);
+        $team->members()->attach($owner, ['role' => TeamRole::Owner->value]);
+        $team->members()->attach($merchant, ['role' => TeamRole::Admin->value]);
+
+        $this->actingAs($merchant)
+            ->post(route('teams.stores.store', $team), [
+                'name' => 'Unauthorized Store',
+                'slug' => 'unauthorized-store',
+                'timezone' => 'Asia/Jakarta',
+                'currency' => 'IDR',
+            ])
+            ->assertForbidden();
+
+        $this->assertDatabaseMissing('stores', [
+            'team_id' => $team->id,
+            'slug' => 'unauthorized-store',
+        ]);
+    }
+
     public function test_rejected_merchant_can_resubmit_an_application(): void
     {
         $user = User::factory()->create();

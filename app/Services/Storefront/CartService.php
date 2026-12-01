@@ -86,7 +86,8 @@ class CartService
         return DB::transaction(function () use ($store, $sessionId, $itemId, $quantity): Cart {
             $cart = $this->current($store, $sessionId);
             $item = $cart->items()->whereKey($itemId)->lockForUpdate()->firstOrFail();
-            $variant = ProductVariant::query()->where('store_id', $store->id)->whereKey($item->product_variant_id)->where('is_active', true)->firstOrFail();
+            $variant = ProductVariant::query()->where('store_id', $store->id)->whereKey($item->product_variant_id)
+                ->where('product_id', $item->product_id)->where('is_active', true)->firstOrFail();
             $product = Product::query()->where('store_id', $store->id)->whereKey($item->product_id)->where('status', 'active')->firstOrFail();
 
             $this->assertStock($product, $variant, $quantity);

@@ -1,5 +1,6 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
-import { ArrowLeft, ClipboardList, LayoutDashboard, LogOut, Store, UserRound } from 'lucide-react';
+import { Link, usePage } from '@inertiajs/react';
+import { ClipboardList, LayoutDashboard, UserRound } from 'lucide-react';
+import StorefrontShell from '@/layouts/storefront/storefront-shell';
 import type { ReactNode } from 'react';
 
 type Props = { children: ReactNode; title: string; storeName: string };
@@ -14,18 +15,7 @@ export default function CustomerAccountLayout({ children, title, storeName }: Pr
     const page = usePage();
     const currentPath = page.url.split('?')[0];
 
-    return <>
-        <Head title={title + ' - ' + storeName} />
-        <div className="min-h-screen bg-[#f7f7f5] text-slate-900">
-            <header className="border-b border-black/10 bg-white">
-                <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-8">
-                    <Link href="/" className="flex min-w-0 items-center gap-2 font-semibold"><Store className="h-5 w-5 shrink-0" /><span className="truncate">{storeName}</span></Link>
-                    <div className="flex items-center gap-3">
-                        <Link href="/" className="hidden items-center gap-2 text-sm text-slate-600 hover:text-slate-950 sm:flex"><ArrowLeft className="h-4 w-4" /> Back to store</Link>
-                        <button type="button" onClick={() => router.post('/account/logout')} className="inline-flex items-center gap-2 rounded-md border border-black/10 px-3 py-2 text-sm font-medium hover:bg-slate-50"><LogOut className="h-4 w-4" /><span className="hidden sm:inline">Log out</span></button>
-                    </div>
-                </div>
-            </header>
+    return <StorefrontShell storeName={storeName} title={title} showLogout>
             <div className="mx-auto grid max-w-7xl gap-8 px-4 py-8 sm:px-8 lg:grid-cols-[240px_minmax(0,1fr)] lg:py-10">
                 <aside>
                     <div className="mb-5"><p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">Customer account</p><h1 className="mt-1 text-xl font-semibold">My account</h1></div>
@@ -42,6 +32,5 @@ export default function CustomerAccountLayout({ children, title, storeName }: Pr
                     {children}
                 </main>
             </div>
-        </div>
-    </>;
+    </StorefrontShell>;
 }

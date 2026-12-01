@@ -1,4 +1,5 @@
-import { Head, useForm } from '@inertiajs/react';
+import { useForm } from '@inertiajs/react';
+import StorefrontShell from '@/layouts/storefront/storefront-shell';
 import { ArrowLeft, Lock, ShoppingBag } from 'lucide-react';
 import { type FormEvent, useEffect, useState } from 'react';
 
@@ -10,7 +11,7 @@ type Props = {
     items: CheckoutItem[];
     subtotal: string;
     weight_grams: number;
-    customer: { name: string; email: string; phone: string; shipping_address: string; shipping_city: string; shipping_province: string; shipping_postal_code: string };
+    customer: { name: string; email: string; phone: string; shipping_address: string; shipping_city: string; shipping_province: string; shipping_postal_code: string; address_label: string; recipient_name: string; address_phone: string };
 };
 
 export default function StorefrontCheckout({ store, items, subtotal, weight_grams, customer }: Props) {
@@ -78,14 +79,9 @@ export default function StorefrontCheckout({ store, items, subtotal, weight_gram
     };
     const submit = (event: FormEvent) => { event.preventDefault(); post('/checkout'); };
 
-    return <>
+    return <StorefrontShell storeName={store.name} currency={store.currency} title="Checkout">
         <Head title={'Checkout · ' + store.name} />
-        <div className="min-h-screen bg-[#faf9f6] text-slate-900">
-            <header className="border-b border-black/5"><div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-5 sm:px-8">
-                <a href="/" className="text-lg font-semibold tracking-tight">{store.name}</a>
-                <span className="flex items-center gap-2 text-xs text-slate-500"><Lock className="h-3.5 w-3.5" /> Secure checkout</span>
-            </div></header>
-            <main className="mx-auto max-w-6xl px-4 py-10 sm:px-8 sm:py-14">
+<main className="mx-auto max-w-6xl px-4 py-10 sm:px-8 sm:py-14">
                 <a href="/cart" className="inline-flex items-center gap-2 text-sm text-slate-500 hover:text-slate-900"><ArrowLeft className="h-4 w-4" /> Back to cart</a>
                 <h1 className="mt-5 text-3xl font-semibold tracking-tight sm:text-4xl">Checkout</h1>
                 <form onSubmit={submit} className="mt-8 grid gap-10 lg:grid-cols-[1fr_360px]">
@@ -101,7 +97,7 @@ export default function StorefrontCheckout({ store, items, subtotal, weight_gram
                         </div>
                         <div className="rounded-md border border-black/10 bg-white p-5 sm:p-7">
                             <h2 className="text-lg font-semibold">Shipping address</h2>
-                            <p className="mt-4 whitespace-pre-line text-sm font-medium">{customer.shipping_address}</p>
+                            <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-slate-500">{customer.address_label} · {customer.recipient_name} · {customer.address_phone}</p><p className="mt-2 whitespace-pre-line text-sm font-medium">{customer.shipping_address}</p>
                             <p className="mt-1 text-sm text-slate-600">{[customer.shipping_city, customer.shipping_province, customer.shipping_postal_code].filter(Boolean).join(', ')}</p>
                             <p className="mt-3 text-xs text-slate-500">The saved street address and postal code will be used for this order. Select the matching courier destination below.</p>
                             <div className="relative mt-5">
@@ -138,6 +134,5 @@ export default function StorefrontCheckout({ store, items, subtotal, weight_gram
                     </aside>
                 </form>
             </main>
-        </div>
-    </>;
+    </StorefrontShell>;
 }

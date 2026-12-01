@@ -86,4 +86,10 @@ class Order extends Model
     {
         return $this->hasMany(NotificationDelivery::class);
     }
+
+    /** @return HasMany<RefundRequest, $this> */
+    public function refundRequests(): HasMany
+    {
+        return $this->hasMany(RefundRequest::class);
+    }
 }

@@ -71,6 +71,24 @@ class StoreDomainManagementTest extends TestCase
         ]);
     }
 
+    public function test_custom_domain_is_normalized_before_uniqueness_validation(): void
+    {
+        $user = User::factory()->create();
+        $team = Team::factory()->create();
+        $team->members()->attach($user, ['role' => TeamRole::Owner->value]);
+        $store = $team->stores()->create(['name' => 'Domain Store', 'slug' => 'domain-store']);
+        $store->domains()->create(['domain' => 'shop.example.test', 'type' => 'custom', 'status' => 'pending']);
+
+        $this->actingAs($user)
+            ->from(route('teams.stores.show', ['team' => $team, 'store' => $store]))
+            ->post(route('teams.stores.domains.store', ['team' => $team, 'store' => $store]), [
+                'domain' => 'SHOP.EXAMPLE.TEST.',
+            ])
+            ->assertSessionHasErrors('domain');
+
+        $this->assertSame(1, $store->domains()->where('domain', 'shop.example.test')->count());
+    }
+
     public function test_team_member_without_update_permission_cannot_manage_domains(): void
     {
         $user = User::factory()->create();

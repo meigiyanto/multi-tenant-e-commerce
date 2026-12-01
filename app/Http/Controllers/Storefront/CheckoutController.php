@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Storefront;
 use App\Http\Controllers\Controller;
 use App\Models\Cart;
 use App\Models\Customer;
+use App\Models\CustomerAddress;
 use App\Models\Order;
+use App\Services\Notifications\PlatformNotificationService;
 use App\Services\Payments\PaymentService;
 use App\Services\Shipping\ShippingQuoteService;
 use App\Services\Storefront\CartService;
@@ -47,10 +49,11 @@ class CheckoutController extends Controller
         abort_if($cart === null || $cart->items()->doesntExist(), 404);
 
         $user = $request->user('customer');
-        if (! $this->hasCompleteShippingProfile($user)) {
-            $request->session()->put('url.intended', route('storefront.checkout.show', ['storeSubdomain' => $store->slug]));
+        $defaultAddress = $this->defaultShippingAddress($user);
+        if (! $this->hasCompleteShippingProfile($user, $defaultAddress)) {
+            $request->session()->put('url.intended', route('storefront.checkout.show', ['storeSubdomain' => $request->route('storeSubdomain')]));
 
-            return redirect()->route('storefront.account.profile', ['storeSubdomain' => $store->slug])->with('error', 'Complete your contact information and default shipping address before checkout.');
+            return redirect()->route('storefront.account.profile', ['storeSubdomain' => $request->route('storeSubdomain')])->with('error', 'Complete your contact information and default shipping address before checkout.');
         }
 
         $items = $this->carts->items($cart)->get()->map(function ($item): array {
@@ -82,10 +85,13 @@ class CheckoutController extends Controller
                 'name' => $user->name,
                 'email' => $user->email,
                 'phone' => $user->phone ?? '',
-                'shipping_address' => $user->shipping_address ?? '',
-                'shipping_city' => $user->shipping_city ?? '',
-                'shipping_province' => $user->shipping_province ?? '',
-                'shipping_postal_code' => $user->shipping_postal_code ?? '',
+                'shipping_address' => $defaultAddress->address,
+                'shipping_city' => $defaultAddress->city,
+                'shipping_province' => $defaultAddress->province,
+                'shipping_postal_code' => $defaultAddress->postal_code ?? '',
+                'address_label' => $defaultAddress->label,
+                'recipient_name' => $defaultAddress->recipient_name,
+                'address_phone' => $defaultAddress->phone,
             ],
         ])->toResponse($request);
 
@@ -98,8 +104,9 @@ class CheckoutController extends Controller
         abort_if($store === null, 404);
         $user = $request->user('customer');
 
-        if (! $this->hasCompleteShippingProfile($user)) {
-            return redirect()->route('storefront.account.profile', ['storeSubdomain' => $store->slug])->with('error', 'Complete your phone number and default shipping address before placing an order.');
+        $defaultAddress = $this->defaultShippingAddress($user);
+        if (! $this->hasCompleteShippingProfile($user, $defaultAddress)) {
+            return redirect()->route('storefront.account.profile', ['storeSubdomain' => $request->route('storeSubdomain')])->with('error', 'Complete your phone number and default shipping address before placing an order.');
         }
 
         $data = $request->validate([
@@ -115,11 +122,11 @@ class CheckoutController extends Controller
         /** @var array{customer_name: string, customer_email: string, customer_phone: string, shipping_address: string, shipping_city: string, shipping_province: string, shipping_postal_code: string, customer_note?: string|null} $checkoutData */
         $checkoutData = [
             ...$data,
-            'customer_name' => $user->name,
+            'customer_name' => $defaultAddress->recipient_name,
             'customer_email' => $user->email,
-            'customer_phone' => $user->phone,
-            'shipping_address' => $user->shipping_address,
-            'shipping_postal_code' => $user->shipping_postal_code,
+            'customer_phone' => $defaultAddress->phone,
+            'shipping_address' => $defaultAddress->address,
+            'shipping_postal_code' => $defaultAddress->postal_code,
         ];
 
         $cart = Cart::query()
@@ -133,6 +140,12 @@ class CheckoutController extends Controller
         $rate = $this->shipping->selectedRate($store, $cart, $destinationId, $data['shipping_courier'], $data['shipping_service']);
         $weight = $this->shipping->weight($cart);
         $order = $this->checkout->place($store, $this->cartSessions->id($request), $checkoutData, $rate, $destinationId, $data['shipping_destination_label'], $weight, $user);
+
+        app(PlatformNotificationService::class)->notifyAdmins([
+            'event' => 'order_created', 'title' => 'New order received',
+            'message' => 'Order '.$order->order_number.' was placed and is awaiting payment.',
+            'url' => '/platform/admin/notifications', 'subject_id' => $order->id,
+        ]);
 
         try {
             $payment = $this->payments->start($order);
@@ -151,13 +164,31 @@ class CheckoutController extends Controller
         }
     }
 
-    private function hasCompleteShippingProfile(Customer $user): bool
+    private function defaultShippingAddress(Customer $user): ?CustomerAddress
     {
-        return filled($user->phone)
-            && filled($user->shipping_address)
-            && filled($user->shipping_city)
-            && filled($user->shipping_province)
-            && filled($user->shipping_postal_code);
+        $address = $user->addresses()->where('is_default', true)->first();
+        if ($address !== null || blank($user->shipping_address)) {
+            return $address;
+        }
+
+        return new CustomerAddress([
+            'label' => 'Alamat utama',
+            'type' => 'home',
+            'recipient_name' => $user->name,
+            'phone' => $user->phone ?? '',
+            'address' => $user->shipping_address,
+            'city' => $user->shipping_city ?? '',
+            'province' => $user->shipping_province ?? '',
+            'postal_code' => $user->shipping_postal_code,
+        ]);
+    }
+
+    private function hasCompleteShippingProfile(Customer $user, ?CustomerAddress $address): bool
+    {
+        return filled($user->phone) && $address !== null
+            && filled($address->recipient_name) && filled($address->phone)
+            && filled($address->address) && filled($address->city)
+            && filled($address->province);
     }
 
     public function order(Request $request, string $storeSubdomain, string $orderNumber, StoreContext $context): Response

@@ -6,32 +6,93 @@ use App\Enums\TeamRole;
 use App\Enums\TeamStatus;
 use App\Models\Team;
 use App\Models\User;
+use App\Services\Stores\PlatformStorefrontDomainService;
 use Illuminate\Database\Seeder;
 
 class TeamSeeder extends Seeder
 {
     /**
-     * Seed a demo business Team and its owner without creating duplicates.
+     * Seed the original demo team and five additional demo stores with test members.
      */
-    public function run(): void
+    public function run(PlatformStorefrontDomainService $platformDomains): void
     {
         $owner = User::query()->where('email', 'test@example.com')->first()
-            ?? User::factory()->create([
-                'name' => 'Test User',
-                'email' => 'test@example.com',
-            ]);
+            ?? User::factory()->create(['name' => 'Test User', 'email' => 'test@example.com']);
 
         $team = Team::query()->firstOrCreate(
             ['slug' => 'demo-commerce-team'],
-            [
-                'name' => 'Demo Commerce Team',
-                'is_personal' => false,
-                'status' => TeamStatus::Active->value,
-            ],
+            ['name' => 'Demo Commerce Team', 'is_personal' => false, 'status' => TeamStatus::Active->value],
         );
+        $team->members()->syncWithoutDetaching([$owner->id => ['role' => TeamRole::Owner->value]]);
 
-        $team->members()->syncWithoutDetaching([
-            $owner->id => ['role' => TeamRole::Owner->value],
-        ]);
+        foreach ($this->demoStores() as $demo) {
+            $demoTeam = Team::query()->firstOrCreate(
+                ['slug' => $demo['slug']],
+                ['name' => $demo['name'], 'is_personal' => false, 'status' => TeamStatus::Active->value],
+            );
+
+            foreach ($demo['members'] as $role => [$name, $email]) {
+                $user = User::query()->firstOrNew(['email' => $email]);
+                if (! $user->exists) {
+                    $user->forceFill([
+                        'name' => $name,
+                        'password' => 'DemoStore2026!',
+                        'email_verified_at' => now(),
+                    ]);
+                }
+                $user->forceFill(['current_team_id' => $demoTeam->id])->save();
+                $demoTeam->members()->syncWithoutDetaching([$user->id => ['role' => $role]]);
+            }
+
+            $store = $demoTeam->stores()->firstOrCreate(
+                ['slug' => $demo['store_slug']],
+                [
+                    'name' => $demo['name'],
+                    'status' => 'draft',
+                    'timezone' => 'Asia/Jakarta',
+                    'currency' => 'IDR',
+                ],
+            );
+            $platformDomains->ensureFor($store);
+        }
+    }
+
+    /**
+     * @return list<array{
+     *     name: string,
+     *     slug: string,
+     *     store_slug: string,
+     *     members: array<string, array{string, string}>
+     * }>
+     */
+    private function demoStores(): array
+    {
+        return [
+            ['name' => 'BelanjaKu', 'slug' => 'belanjaku', 'store_slug' => 'belanjaku', 'members' => [
+                TeamRole::Owner->value => ['BelanjaKu Owner', 'owner@belanjaku.test'],
+                TeamRole::Admin->value => ['BelanjaKu Admin', 'admin@belanjaku.test'],
+                TeamRole::Member->value => ['BelanjaKu Member', 'member@belanjaku.test'],
+            ]],
+            ['name' => 'Velora', 'slug' => 'velora', 'store_slug' => 'velora', 'members' => [
+                TeamRole::Owner->value => ['Velora Owner', 'owner@velora.test'],
+                TeamRole::Admin->value => ['Velora Admin', 'admin@velora.test'],
+                TeamRole::Member->value => ['Velora Member', 'member@velora.test'],
+            ]],
+            ['name' => 'Kataloka', 'slug' => 'kataloka', 'store_slug' => 'kataloka', 'members' => [
+                TeamRole::Owner->value => ['Kataloka Owner', 'owner@kataloka.test'],
+                TeamRole::Admin->value => ['Kataloka Admin', 'admin@kataloka.test'],
+                TeamRole::Member->value => ['Kataloka Member', 'member@kataloka.test'],
+            ]],
+            ['name' => 'Ravelle', 'slug' => 'ravelle', 'store_slug' => 'ravelle', 'members' => [
+                TeamRole::Owner->value => ['Ravelle Owner', 'owner@ravelle.test'],
+                TeamRole::Admin->value => ['Ravelle Admin', 'admin@ravelle.test'],
+                TeamRole::Member->value => ['Ravelle Member', 'member@ravelle.test'],
+            ]],
+            ['name' => 'TokoRaya', 'slug' => 'tokoraya', 'store_slug' => 'tokoraya', 'members' => [
+                TeamRole::Owner->value => ['TokoRaya Owner', 'owner@tokoraya.test'],
+                TeamRole::Admin->value => ['TokoRaya Admin', 'admin@tokoraya.test'],
+                TeamRole::Member->value => ['TokoRaya Member', 'member@tokoraya.test'],
+            ]],
+        ];
     }
 }

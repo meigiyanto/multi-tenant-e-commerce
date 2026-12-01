@@ -1,4 +1,5 @@
-import { Head, router } from '@inertiajs/react';
+import { router } from '@inertiajs/react';
+import StorefrontShell from '@/layouts/storefront/storefront-shell';
 import { useEffect } from 'react';
 import { CheckCircle2, Clock3, Package, Truck } from 'lucide-react';
 import OrderNumberCopy from '@/components/order-number-copy';
@@ -38,8 +39,7 @@ export default function OrderTracking({ store, order }: Props) {
 
     const date = (value: string | null) => value ? new Date(value).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }) : 'Pending';
     return (
-        <>
-            <Head title={'Track ' + order.order_number + ' | ' + store.name} />
+        <StorefrontShell storeName={store.name} title="Track your order">
             <main className="min-h-screen bg-[#faf9f6] px-4 py-10 text-slate-900 sm:py-16">
                 <div className="mx-auto max-w-2xl">
                     <a href="/" className="text-lg font-semibold">{store.name}</a>
@@ -84,6 +84,6 @@ export default function OrderTracking({ store, order }: Props) {
                     </section>
                 </div>
             </main>
-        </>
+        </StorefrontShell>
     );
 }

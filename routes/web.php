@@ -12,6 +12,7 @@ use App\Http\Controllers\Storefront\CustomerEmailVerificationController;
 use App\Http\Controllers\Storefront\CustomerOrderController;
 use App\Http\Controllers\Storefront\CustomerPasswordResetController;
 use App\Http\Controllers\Storefront\CustomerProfileController;
+use App\Http\Controllers\Storefront\CustomerRefundRequestController;
 use App\Http\Controllers\Storefront\OrderTrackingController;
 use App\Http\Controllers\Storefront\PaymentController;
 use App\Http\Controllers\Storefront\ProductController;
@@ -51,16 +52,20 @@ if ($storefrontRootDomain !== '') {
                 Route::get('/account/reset-password/{token}', [CustomerPasswordResetController::class, 'showResetPage'])->name('storefront.account.password.reset');
                 Route::post('/account/reset-password', [CustomerPasswordResetController::class, 'reset'])->middleware('throttle:5,1')->name('storefront.account.password.update');
             });
-            Route::post('/account/logout', [CustomerAuthController::class, 'logout'])
-                ->middleware('auth:customer')->name('storefront.account.logout');
+            Route::post('/account/logout', [CustomerAuthController::class, 'logout'])->middleware('auth:customer')->name('storefront.account.logout');
             Route::middleware(['auth:customer', EnsureCustomerAccount::class])->group(function (): void {
                 Route::get('/account/verify-email', [CustomerEmailVerificationController::class, 'show'])->name('storefront.account.verification');
                 Route::post('/account/verification-notification', [CustomerEmailVerificationController::class, 'send'])->middleware('throttle:6,1')->name('storefront.account.verification.send');
                 Route::get('/account/verify-email/{id}/{hash}', [CustomerEmailVerificationController::class, 'verify'])->middleware('signed')->name('storefront.account.verification.verify');
                 Route::get('/account', [CustomerAccountController::class, 'index'])->name('storefront.account.index');
                 Route::get('/account/orders', [CustomerOrderController::class, 'index'])->name('storefront.account.orders.index');
+                Route::post('/account/orders/{orderNumber}/refund-requests', [CustomerRefundRequestController::class, 'store'])->middleware('throttle:5,1')->name('storefront.account.orders.refund-requests.store');
                 Route::get('/account/profile', [CustomerProfileController::class, 'edit'])->name('storefront.account.profile');
                 Route::patch('/account/profile', [CustomerProfileController::class, 'update'])->name('storefront.account.profile.update');
+                Route::post('/account/addresses', [CustomerProfileController::class, 'storeAddress'])->name('storefront.account.addresses.store');
+                Route::patch('/account/addresses/{address}', [CustomerProfileController::class, 'updateAddress'])->whereNumber('address')->name('storefront.account.addresses.update');
+                Route::put('/account/addresses/{address}/default', [CustomerProfileController::class, 'setDefaultAddress'])->whereNumber('address')->name('storefront.account.addresses.default');
+                Route::delete('/account/addresses/{address}', [CustomerProfileController::class, 'destroyAddress'])->whereNumber('address')->name('storefront.account.addresses.destroy');
                 Route::get('/checkout', [CheckoutController::class, 'show'])->name('storefront.checkout.show');
                 Route::post('/checkout', [CheckoutController::class, 'store'])->name('storefront.checkout.store');
             });
@@ -71,26 +76,26 @@ if ($storefrontRootDomain !== '') {
         });
 }
 
-Route::get('/orders/{orderNumber}', [CheckoutController::class, 'finish'])
-    ->middleware(ResolveStoreFromOrderNumber::class)->name('storefront.orders.finish');
+Route::get('/orders/{orderNumber}', [CheckoutController::class, 'finish'])->middleware(ResolveStoreFromOrderNumber::class)->name('storefront.orders.finish');
 Route::get('/track/{orderNumber}', [OrderTrackingController::class, 'show'])->name('storefront.orders.track');
 Route::post('/payments/midtrans/notification', [PaymentController::class, 'notification'])->name('payments.midtrans.notification');
 Route::post('/webhooks/fonnte/{secret}', FonnteDeliveryWebhookController::class)->name('webhooks.fonnte');
 Route::post('/webhooks/notification-deliveries/{uuid}', NotificationDeliveryWebhookController::class)->name('webhooks.notification-deliveries');
+
+Route::get('/invitations/{invitation}', [TeamInvitationController::class, 'show'])->name('invitations.show');
 Route::middleware('guest')->get('/platform/login', function (Request $request) {
     $request->session()->put('platform_login', true);
-
     return Inertia::render('auth/platform-login', [
         'canResetPassword' => Features::enabled(Features::resetPasswords()),
         'status' => $request->session()->get('status'),
     ]);
 })->name('platform.login');
 Route::inertia('/', 'welcome')->name('home');
-Route::prefix('{current_team}')->middleware(['auth', 'verified', EnsureTeamMembership::class, EnsureMerchantTeamContext::class])
-    ->group(function () {
-        Route::get('dashboard', DashboardController::class)->name('dashboard');
-    });
+Route::prefix('{current_team}')->middleware(['auth', 'verified', EnsureTeamMembership::class, EnsureMerchantTeamContext::class])->group(function () {
+    Route::get('dashboard', DashboardController::class)->name('dashboard');
+});
 Route::middleware(['auth'])->group(function () {
+    Route::post('invitations/{invitation}/switch-account', [TeamInvitationController::class, 'switchAccount'])->name('invitations.switch-account');
     Route::post('invitations/{invitation}/accept', [TeamInvitationController::class, 'accept'])->name('invitations.accept');
     Route::delete('invitations/{invitation}', [TeamInvitationController::class, 'decline'])->name('invitations.decline');
 });

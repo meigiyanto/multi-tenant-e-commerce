@@ -1,4 +1,5 @@
-import { Form, Head, Link } from '@inertiajs/react';
+import { Form, Link } from '@inertiajs/react';
+import StorefrontShell from '@/layouts/storefront/storefront-shell';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -8,7 +9,7 @@ type Props = { store: { name: string }; status?: string };
 
 export default function CustomerLogin({ store, status }: Props) {
     return (
-        <>
+        <StorefrontShell>
             <Head title={`Customer login - ${store.name}`} />
             <div className="mx-auto w-full max-w-md space-y-6 p-6">
                 <h1 className="text-2xl font-semibold">Customer login</h1>
@@ -26,6 +27,6 @@ export default function CustomerLogin({ store, status }: Props) {
                 <p className="text-sm"><Link className="underline" href="/account/forgot-password">Lupa password?</Link></p>
                 <p className="text-sm">Belum punya akun? <Link className="underline" href="/account/register">Daftar</Link></p>
             </div>
-        </>
+        </StorefrontShell>
     );
 }

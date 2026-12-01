@@ -37,6 +37,11 @@ class LoginResponse implements LoginResponseContract
                 ->withErrors(['email' => 'Use the platform administrator sign-in page.']);
         }
 
+        $invitationCode = $request->session()->pull('pending_team_invitation');
+        if (is_string($invitationCode) && $invitationCode !== '') {
+            return redirect()->route('invitations.show', $invitationCode);
+        }
+
         $team = $request->user('web')?->currentTeam;
         $destination = $team
             ? route('dashboard', ['current_team' => $team->slug])

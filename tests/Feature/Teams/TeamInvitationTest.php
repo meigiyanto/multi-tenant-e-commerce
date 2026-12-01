@@ -20,6 +20,7 @@ class TeamInvitationTest extends TestCase
         Notification::fake();
 
         $owner = User::factory()->create();
+        User::factory()->create(['email' => 'invited@example.com']);
         $team = Team::factory()->create();
 
         $team->members()->attach($owner, ['role' => TeamRole::Owner->value]);
@@ -40,7 +41,7 @@ class TeamInvitationTest extends TestCase
         ]);
     }
 
-    public function test_invitation_email_for_existing_users_uses_login_route()
+    public function test_invitation_email_links_to_dedicated_invitation_page()
     {
         $owner = User::factory()->create();
         $invitedUser = User::factory()->create(['email' => 'invited@example.com']);
@@ -56,27 +57,8 @@ class TeamInvitationTest extends TestCase
 
         $mail = (new TeamInvitationNotification($invitation))->toMail($invitedUser);
 
-        $this->assertSame(route('login', ['invitation' => $invitation->code]), $mail->actionUrl);
-        $this->assertStringContainsString('dashboard', implode(' ', $mail->introLines));
-    }
-
-    public function test_invitation_email_for_unknown_users_uses_login_route()
-    {
-        $owner = User::factory()->create();
-        $team = Team::factory()->create();
-
-        $team->members()->attach($owner, ['role' => TeamRole::Owner->value]);
-
-        $invitation = TeamInvitation::factory()->create([
-            'team_id' => $team->id,
-            'email' => 'unknown@example.com',
-            'invited_by' => $owner->id,
-        ]);
-
-        $mail = (new TeamInvitationNotification($invitation))->toMail((object) []);
-
-        $this->assertSame(route('login', ['invitation' => $invitation->code]), $mail->actionUrl);
-        $this->assertStringContainsString('log in', strtolower(implode(' ', $mail->introLines)));
+        $this->assertSame(route('invitations.show', $invitation), $mail->actionUrl);
+        $this->assertStringContainsString('invited@example.com', implode(' ', $mail->introLines));
     }
 
     public function test_team_invitations_can_be_created_by_admins()
@@ -85,6 +67,7 @@ class TeamInvitationTest extends TestCase
 
         $owner = User::factory()->create();
         $admin = User::factory()->create();
+        User::factory()->create(['email' => 'invited@example.com']);
         $team = Team::factory()->create();
 
         $team->members()->attach($owner, ['role' => TeamRole::Owner->value]);
@@ -121,11 +104,33 @@ class TeamInvitationTest extends TestCase
         $response->assertSessionHasErrors('email');
     }
 
+    public function test_team_invitation_cannot_be_created_for_an_email_without_an_account(): void
+    {
+        Notification::fake();
+
+        $owner = User::factory()->create();
+        $team = Team::factory()->create();
+        $team->members()->attach($owner, ['role' => TeamRole::Owner->value]);
+
+        $response = $this->actingAs($owner)->post(route('teams.invitations.store', $team), [
+            'email' => 'admin@nuvora.test',
+            'role' => TeamRole::Admin->value,
+        ]);
+
+        $response->assertSessionHasErrors('email');
+        $this->assertDatabaseMissing('team_invitations', [
+            'team_id' => $team->id,
+            'email' => 'admin@nuvora.test',
+        ]);
+        Notification::assertNothingSent();
+    }
+
     public function test_duplicate_invitations_cannot_be_created()
     {
         Notification::fake();
 
         $owner = User::factory()->create();
+        User::factory()->create(['email' => 'invited@example.com']);
         $team = Team::factory()->create();
         $team->members()->attach($owner, ['role' => TeamRole::Owner->value]);
 
@@ -149,6 +154,7 @@ class TeamInvitationTest extends TestCase
     {
         $owner = User::factory()->create();
         $member = User::factory()->create();
+        User::factory()->create(['email' => 'invited@example.com']);
         $team = Team::factory()->create();
 
         $team->members()->attach($owner, ['role' => TeamRole::Owner->value]);
@@ -185,6 +191,74 @@ class TeamInvitationTest extends TestCase
         $this->assertDatabaseMissing('team_invitations', [
             'id' => $invitation->id,
         ]);
+    }
+
+    public function test_invitation_page_requires_the_invited_email_account(): void
+    {
+        $owner = User::factory()->create();
+        $wrongAccount = User::factory()->create(['email' => 'denmasgie0@gmail.com']);
+        User::factory()->create(['email' => 'admin@nuvora.test']);
+        $team = Team::factory()->create(['name' => 'Nuvora']);
+
+        $team->members()->attach($owner, ['role' => TeamRole::Owner->value]);
+        $invitation = TeamInvitation::factory()->create([
+            'team_id' => $team->id,
+            'email' => 'admin@nuvora.test',
+            'role' => TeamRole::Admin,
+            'invited_by' => $owner->id,
+        ]);
+
+        $response = $this->actingAs($wrongAccount)->get(route('invitations.show', $invitation));
+
+        $response->assertOk();
+        $response->assertInertia(fn ($page) => $page
+            ->component('teams/invitations/show')
+            ->where('authenticatedEmail', 'denmasgie0@gmail.com')
+            ->where('invitation.email', 'admin@nuvora.test')
+            ->where('emailMatches', false),
+        );
+
+        $this->actingAs($wrongAccount)
+            ->post(route('invitations.accept', $invitation))
+            ->assertSessionHasErrors('invitation');
+
+        $this->assertFalse($wrongAccount->fresh()->belongsToTeam($team));
+    }
+
+    public function test_wrong_account_can_sign_out_and_return_to_invitation_login(): void
+    {
+        $owner = User::factory()->create();
+        $wrongAccount = User::factory()->create(['email' => 'denmasgie0@gmail.com']);
+        User::factory()->create(['email' => 'admin@nuvora.test']);
+        $team = Team::factory()->create();
+        $team->members()->attach($owner, ['role' => TeamRole::Owner->value]);
+        $invitation = TeamInvitation::factory()->create([
+            'team_id' => $team->id,
+            'email' => 'admin@nuvora.test',
+            'invited_by' => $owner->id,
+        ]);
+
+        $this->actingAs($wrongAccount)
+            ->post(route('invitations.switch-account', $invitation))
+            ->assertRedirect(route('login', ['invitation' => $invitation->code]));
+
+        $this->assertGuest();
+    }
+
+    public function test_invitation_page_redirects_guest_to_login_with_invited_email_context(): void
+    {
+        $owner = User::factory()->create();
+        User::factory()->create(['email' => 'admin@nuvora.test']);
+        $team = Team::factory()->create();
+        $team->members()->attach($owner, ['role' => TeamRole::Owner->value]);
+        $invitation = TeamInvitation::factory()->create([
+            'team_id' => $team->id,
+            'email' => 'admin@nuvora.test',
+            'invited_by' => $owner->id,
+        ]);
+
+        $this->get(route('invitations.show', $invitation))
+            ->assertRedirect(route('login', ['invitation' => $invitation->code]));
     }
 
     public function test_team_invitations_can_be_accepted()

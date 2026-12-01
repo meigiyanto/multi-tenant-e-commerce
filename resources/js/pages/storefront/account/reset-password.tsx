@@ -1,4 +1,5 @@
-import { Form, Head, Link } from '@inertiajs/react';
+import { Form, Link } from '@inertiajs/react';
+import StorefrontShell from '@/layouts/storefront/storefront-shell';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -8,8 +9,8 @@ type Props = { store: { name: string }; email: string; token: string };
 
 export default function ResetCustomerPassword({ store, email, token }: Props) {
     return (
-        <>
-            <Head title={`Reset password - ${store.name}`} />
+        <StorefrontShell storeName={store.name} title="Reset password">
+
             <div className="mx-auto w-full max-w-md space-y-6 p-6">
                 <h1 className="text-2xl font-semibold">Choose a new password</h1>
                 <Form action="/account/reset-password" method="post" className="space-y-4">
@@ -23,6 +24,6 @@ export default function ResetCustomerPassword({ store, email, token }: Props) {
                 </Form>
                 <Link className="text-sm underline" href="/account/login">Back to login</Link>
             </div>
-        </>
+        </StorefrontShell>
     );
 }

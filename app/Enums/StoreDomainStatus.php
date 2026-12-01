@@ -15,11 +15,11 @@ enum StoreDomainStatus: string
     {
         return match ($this) {
             self::Pending => in_array($status, [self::Verifying, self::Disabled], true),
-            self::Verifying => in_array($status, [self::Pending, self::Disabled, self::Expired], true),
+            self::Verifying => in_array($status, [self::Pending, self::Verified, self::Disabled, self::Expired], true),
             self::Verified => in_array($status, [self::Active, self::Disabled], true),
             self::Active => $status === self::Disabled,
             self::Disabled => $status === self::Pending,
-            self::Expired => in_array($status, [self::Pending, self::Disabled], true),
+            self::Expired => in_array($status, [self::Pending, self::Verifying, self::Disabled], true),
         };
     }
 }

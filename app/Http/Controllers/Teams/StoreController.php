@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Teams;
 use App\Contracts\Stores\DomainOwnershipVerifier;
 use App\Enums\StoreDomainStatus;
 use App\Enums\StoreStatus;
+use App\Enums\TeamRole;
 use App\Enums\TeamStatus;
 use App\Http\Controllers\Controller;
 use App\Models\MerchantApplication;
@@ -53,13 +54,16 @@ class StoreController extends Controller
     {
         Gate::authorize('update', $team);
         abort_unless($team->status === TeamStatus::Active->value, 403);
-        $hasExistingStore = $team->stores()->exists();
+        $user = $request->user();
+        $teamOwner = $team->owner();
         $hasApprovedApplication = MerchantApplication::query()
-            ->where('user_id', $request->user()->id)
+            ->where('user_id', $user->id)
             ->where('status', 'approved')
             ->exists();
-        abort_unless($hasApprovedApplication || $hasExistingStore, 403);
-        abort_if($team->is_personal && ! $hasExistingStore, 403);
+
+        // Merchant approval belongs to the account that owns this workspace.
+        // Being an Admin in somebody else's Team must not grant store-creation rights.
+        abort_unless(! $team->is_personal && $teamOwner?->getKey() === $user->getKey() && $hasApprovedApplication, 403);
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -77,7 +81,7 @@ class StoreController extends Controller
         return to_route('teams.stores.index', ['team' => $team->slug]);
     }
 
-    public function show(Team $team, Store $store, StoreDomainLifecycleService $domainLifecycle): Response
+    public function show(Request $request, Team $team, Store $store, StoreDomainLifecycleService $domainLifecycle): Response
     {
         $this->ensureStoreBelongsToTeam($team, $store);
         Gate::authorize('view', $store);
@@ -88,7 +92,13 @@ class StoreController extends Controller
             }
         }
         $store->load(['domains' => fn ($query) => $query->orderByDesc('is_primary')->orderBy('domain')]);
-        $platformDomain = $store->domains->firstWhere('type', 'subdomain');
+        $platformDomain = $store->domains->first(
+            fn (StoreDomain $domain): bool => $domain->type === 'subdomain'
+                && $domain->status === StoreDomainStatus::Active->value
+                && $domain->verified_at !== null,
+        );
+        $user = $request->user();
+        abort_unless($user instanceof \App\Models\User, 403);
 
         return Inertia::render('stores/show', [
             'team' => ['id' => $team->id, 'name' => $team->name, 'slug' => $team->slug, 'status' => $team->status],
@@ -99,7 +109,7 @@ class StoreController extends Controller
                 'status' => $store->status,
                 'timezone' => $store->timezone,
                 'currency' => $store->currency,
-                'storefront_url' => $platformDomain === null ? null : config('storefront.scheme', 'https').'://'.$platformDomain->domain,
+                'storefront_url' => $platformDomain === null ? null : config('storefront.scheme').'://'.$platformDomain->domain.(filled(config('storefront.port')) ? ':'.config('storefront.port') : ''),
                 'created_at' => $store->created_at?->toISOString(),
                 'updated_at' => $store->updated_at?->toISOString(),
                 'domains' => $store->domains->map(fn (StoreDomain $domain) => [
@@ -114,6 +124,7 @@ class StoreController extends Controller
                 ]),
             ],
             'canManageStore' => Gate::allows('update', $store),
+            'canViewNotifications' => in_array($user->teamRole($team), [TeamRole::Owner, TeamRole::Admin], true),
         ]);
     }
 
@@ -161,6 +172,7 @@ class StoreController extends Controller
     {
         $this->ensureStoreBelongsToTeam($team, $store);
         Gate::authorize('update', $store);
+        $request->merge(['domain' => strtolower(rtrim(trim((string) $request->input('domain')), '.'))]);
         $validated = $request->validate([
             'domain' => ['required', 'string', 'max:253', 'regex:/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$/i', 'unique:store_domains,domain'],
         ]);

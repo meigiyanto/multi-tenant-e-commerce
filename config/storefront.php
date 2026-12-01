@@ -11,7 +11,8 @@ return [
     |
     */
     'root_domain' => env('STOREFRONT_ROOT_DOMAIN', env('APP_ENV') === 'production' ? '' : 'localhost'),
-    'scheme' => env('STOREFRONT_SCHEME', 'https'),
+    'scheme' => env('STOREFRONT_SCHEME', env('APP_ENV') === 'production' ? 'https' : (parse_url(env('APP_URL', 'http://localhost:8000'), PHP_URL_SCHEME) ?: 'http')),
+    'port' => env('STOREFRONT_PORT', env('APP_ENV') === 'production' ? null : parse_url(env('APP_URL', 'http://localhost:8000'), PHP_URL_PORT)),
 
     /*
     |--------------------------------------------------------------------------

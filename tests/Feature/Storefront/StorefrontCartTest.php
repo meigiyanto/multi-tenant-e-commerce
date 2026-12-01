@@ -91,6 +91,45 @@ class StorefrontCartTest extends TestCase
         $this->assertDatabaseMissing('cart_items', ['id' => $itemId]);
     }
 
+    public function test_cart_item_cannot_be_rebound_to_another_product_in_the_same_store(): void
+    {
+        [$store, $variant] = $this->activeStoreWithVariant(stock: 8, price: 50000);
+        $otherProduct = $store->products()->create([
+            'name' => 'Other Product',
+            'slug' => 'other-product',
+            'status' => 'active',
+            'price' => 99000,
+            'track_inventory' => true,
+        ]);
+        $otherProduct->variants()->create([
+            'store_id' => $store->id,
+            'name' => 'Other Variant',
+            'sku' => 'OTHER-SKU-'.$store->id,
+            'is_active' => true,
+        ]);
+
+        $token = 'cart-integrity-token-000000000000000000000000000000000000';
+        $this->withHeader('X-Storefront-Cart-Token', $token)
+            ->post('http://'.$store->slug.'.localhost/cart/items', [
+                'product_variant_id' => $variant->id,
+                'quantity' => 1,
+            ])->assertRedirect();
+
+        $itemId = (int) DB::table('cart_items')->value('id');
+        DB::table('cart_items')->where('id', $itemId)->update(['product_id' => $otherProduct->id]);
+
+        $this->withHeader('X-Storefront-Cart-Token', $token)
+            ->patch('http://'.$store->slug.'.localhost/cart/items/'.$itemId, ['quantity' => 2])
+            ->assertNotFound();
+
+        $this->assertDatabaseHas('cart_items', [
+            'id' => $itemId,
+            'product_id' => $otherProduct->id,
+            'product_variant_id' => $variant->id,
+            'quantity' => 1,
+        ]);
+    }
+
     public function test_storefront_displays_the_authenticated_customer_identity(): void
     {
         [$store] = $this->activeStoreWithVariant();
