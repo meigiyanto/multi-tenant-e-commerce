@@ -1,5 +1,5 @@
 import { Link, router } from '@inertiajs/react';
-import { Headphones, Heart, LogOut, ShoppingCart, UserRound } from 'lucide-react';
+import { Headphones, Heart, LogOut, Search, ShoppingCart, UserRound } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 type Props = {
