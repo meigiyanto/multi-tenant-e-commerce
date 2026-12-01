@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { Headphones, Heart, Search, ShoppingCart, UserRound } from 'lucide-react';
+import { Headphones, Heart, ShoppingCart, UserRound } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 type Props = {
@@ -7,12 +7,11 @@ type Props = {
     storeName: string;
     currency?: string;
     cartCount?: number;
-    primaryColor?: string;
     logoUrl?: string | null;
     title?: string;
 };
 
-export default function StorefrontShell({ children, storeName, currency = 'IDR', cartCount = 0, primaryColor = '#fcb800', logoUrl, title }: Props) {
+export default function StorefrontShell({ children, storeName, currency = 'IDR', cartCount = 0, logoUrl, title }: Props) {
     return <>
         {title ? <Head title={title + ' - ' + storeName} /> : null}
         <div className="min-h-screen bg-[#f5f5f5] text-[#333]">
