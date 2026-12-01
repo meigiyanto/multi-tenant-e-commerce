@@ -1,4 +1,5 @@
-import { Head, router } from '@inertiajs/react';
+import { router } from '@inertiajs/react';
+import StorefrontShell from '@/layouts/storefront/storefront-shell';
 import { useEffect, useState } from 'react';
 import { ArrowLeft, Check, Minus, Plus, ShoppingBag, LoaderCircle } from 'lucide-react';
 
