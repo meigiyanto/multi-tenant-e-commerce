@@ -36,12 +36,6 @@ export default function StorefrontCart({ store, items, item_count, subtotal }: P
     };
 
     return <StorefrontShell storeName={store.name} currency={store.currency} cartCount={item_count} title="Shopping cart">
-            <header className="border-b border-black/5">
-                <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-5 sm:px-8">
-                    <a href="/" className="text-lg font-semibold tracking-tight">{store.name}</a>
-                    <a href="/" className="text-sm text-slate-600 hover:text-slate-950">Continue shopping</a>
-                </div>
-            </header>
             <main className="mx-auto max-w-6xl px-4 py-10 sm:px-8 sm:py-14">
                 <div className="flex items-end justify-between border-b border-black/10 pb-6">
                     <div><p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Your selection</p><h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Shopping cart</h1></div>
