@@ -15,7 +15,7 @@ export default function CustomerAccountLayout({ children, title, storeName }: Pr
     const page = usePage();
     const currentPath = page.url.split('?')[0];
 
-    return <StorefrontShell storeName={storeName} title={title}>
+    return <StorefrontShell storeName={storeName} title={title} showLogout>
             <div className="mx-auto grid max-w-7xl gap-8 px-4 py-8 sm:px-8 lg:grid-cols-[240px_minmax(0,1fr)] lg:py-10">
                 <aside>
                     <div className="mb-5"><p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">Customer account</p><h1 className="mt-1 text-xl font-semibold">My account</h1></div>
