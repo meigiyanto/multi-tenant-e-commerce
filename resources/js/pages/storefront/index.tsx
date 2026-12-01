@@ -46,23 +46,42 @@ export default function StorefrontIndex({ store, products, domain, cart_count }:
                 </div>
                 <nav aria-label="Store navigation" className="bg-[#222]"><div className="mx-auto flex max-w-[1320px] items-center gap-7 overflow-x-auto px-4 py-3.5 text-xs font-bold uppercase tracking-wide text-white sm:px-6"><a href="#collection" className="whitespace-nowrap border-r border-white/20 pr-6">☰ Shop by Department</a><a href="/" className="whitespace-nowrap">Home</a><a href="#collection" className="whitespace-nowrap">Shop</a>{store.navigation.map((item, i) => <a key={i} href={item.url} className="whitespace-nowrap">{item.label}</a>)}<a href="/account/orders" className="ml-auto whitespace-nowrap">Track your order</a></div></nav>
             </header>
+            
             <main>
                 <section className="mx-auto max-w-[1320px] px-4 pt-6 sm:px-6">
-                    <div className="grid gap-4 lg:grid-cols-[245px_minmax(0,1fr)_270px]">
-                        <aside className="hidden border border-[#e8e8e8] bg-white lg:block">
+                   {/* <div className="grid gap-4 lg:grid-cols-[245px_minmax(0,1fr)_270px]"> */}
+                        
+                        {/* <aside className="hidden border border-[#e8e8e8] bg-white lg:block">
                             <h2 className="flex h-12 items-center bg-[#fcb800] px-5 text-xs font-extrabold uppercase tracking-wide text-[#222]">Shop by department</h2>
                             <div className="divide-y divide-[#f0f0f0]">{categories.map(([item]) => <a key={item} href={`#category-${categories.findIndex(([name]) => name === item)}`} className="flex items-center justify-between px-5 py-3 text-[13px] text-[#555] transition hover:bg-[#fafafa] hover:text-[#222]"><span>{item}</span><span className="text-[#aaa]">›</span></a>)}{categories.length === 0 ? <p className="px-5 py-4 text-xs text-slate-500">No product categories available.</p> : null}</div>
-                        </aside>
+                        </aside> */}
+                        
                         <div className="relative isolate min-h-[310px] overflow-hidden bg-[#d8d8d8] sm:min-h-[390px]">
                             {store.banner_url ? <img src={store.banner_url} alt="" className="absolute inset-0 -z-20 h-full w-full object-cover" /> : <div className="absolute inset-0 -z-20 bg-gradient-to-br from-[#3c4547] via-[#697477] to-[#c1b7a3]" />}
                             <div className="absolute inset-0 -z-10 bg-gradient-to-r from-black/65 via-black/30 to-transparent" />
                             <div className="flex min-h-[310px] items-center px-7 py-10 sm:min-h-[390px] sm:px-12"><div className="max-w-xl text-white"><p className="inline-flex bg-[#fcb800] px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#222]">Welcome to {store.name}</p><h1 className="mt-5 text-3xl font-extrabold leading-[1.08] tracking-tight sm:text-5xl">{store.name}</h1><p className="mt-4 max-w-lg text-sm leading-6 text-white/90">{store.description || 'Discover products selected for your everyday needs.'}</p><a href="#collection" className="mt-7 inline-flex items-center bg-[#fcb800] px-6 py-3.5 text-xs font-extrabold uppercase tracking-wide text-[#222] transition hover:bg-[#edaa00]">Shop now <span className="ml-4 text-base">›</span></a></div></div>
                         </div>
-                        <div className="grid grid-cols-2 gap-4 lg:grid-cols-1">
-                            <a href="#collection" className="relative flex min-h-[145px] items-end overflow-hidden bg-[#e9e5df] p-5 sm:min-h-[185px]"><div className="absolute inset-0 bg-gradient-to-br from-[#d9d1c5] to-[#f3f0ea]" /><div className="relative"><p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#777]">Explore more</p><h2 className="mt-2 text-lg font-extrabold leading-tight text-[#292929] sm:text-xl">Find your<br/>next favorite</h2><span className="mt-3 inline-block border-b border-[#333] pb-1 text-[10px] font-bold uppercase tracking-wide">Shop collection</span></div></a>
-                            <a href="#collection" className="relative flex min-h-[145px] items-end overflow-hidden bg-[#e5e8e9] p-5 sm:min-h-[185px]"><div className="absolute inset-0 bg-gradient-to-br from-[#d6dfe0] to-[#f1f3f2]" /><div className="relative"><p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#777]">Store selection</p><h2 className="mt-2 text-lg font-extrabold leading-tight text-[#292929] sm:text-xl">Quality for<br/>every day</h2><span className="mt-3 inline-block border-b border-[#333] pb-1 text-[10px] font-bold uppercase tracking-wide">Discover now</span></div></a>
-                        </div>
+                        
+                    {/* </div> */}
+                    
+                    <div className="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-2">
+                        <a href="#collection" className="relative flex min-h-[145px] items-end overflow-hidden bg-[#e9e5df] p-5 sm:min-h-[185px]">
+                            <div className="absolute inset-0 bg-gradient-to-br from-[#d9d1c5] to-[#f3f0ea]" />
+                            <div className="relative">
+                                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#777]">Explore more</p>
+                                <h2 className="mt-2 text-lg font-extrabold leading-tight text-[#292929] sm:text-xl">Find your<br/>next favorite</h2>
+                                <span className="mt-3 inline-block border-b border-[#333] pb-1 text-[10px] font-bold uppercase tracking-wide">Shop collection</span>
+                            </div>
+                        </a>
+                        <a href="#collection" className="relative flex min-h-[145px] items-end overflow-hidden bg-[#e5e8e9] p-5 sm:min-h-[185px]">
+                            <div className="absolute inset-0 bg-gradient-to-br from-[#d6dfe0] to-[#f1f3f2]" /><div className="relative">
+                                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#777]">Store selection</p>
+                                <h2 className="mt-2 text-lg font-extrabold leading-tight text-[#292929] sm:text-xl">Quality for<br/>every day</h2>
+                                <span className="mt-3 inline-block border-b border-[#333] pb-1 text-[10px] font-bold uppercase tracking-wide">Discover now</span>
+                            </div>
+                        </a>
                     </div>
+                    
                     <div className="mt-5 grid grid-cols-2 border border-[#e8e8e8] bg-white sm:grid-cols-4">
                         {[['♧','Free delivery','On eligible orders'],['↻','Easy returns','Simple return process'],['♢','Secure payment','Protected checkout'],['♡','Customer support','Here when you need us']].map(([icon,title,desc]) => <div key={title} className="flex items-center gap-3 border-b border-r border-[#f0f0f0] px-4 py-4 last:border-r-0 sm:border-b-0"><span className="text-2xl text-[#d9a000]">{icon}</span><div><p className="text-xs font-bold text-[#333]">{title}</p><p className="mt-1 text-[10px] text-[#888]">{desc}</p></div></div>)}
                     </div>
