@@ -1,9 +1,6 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useMemo, useState } from 'react';
-<<<<<<< HEAD
-=======
 import { Heart, Mail, MapPin, Package, Phone, Search, ShoppingBag, Store, X, LoaderCircle, UserRound, LogOut, ClipboardList, Menu, Grid2X2 } from 'lucide-react';
->>>>>>> d0e8a6cbf1e6520ea4364e0eec328a7c6dd71cfa
 
 type Variant = { id: number; name: string; options: Record<string, string>; price: string; stock: number | null };
 type Product = { id: number; name: string; slug: string; description: string | null; category: string | null; price: string; compare_at_price: string | null; image_url: string | null; in_stock: boolean; variants: Variant[] };
