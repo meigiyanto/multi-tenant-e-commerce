@@ -36,7 +36,7 @@ if ($storefrontRootDomain !== '') {
     Route::domain('{storeSubdomain}.'.$storefrontRootDomain)
         ->middleware([ResolveStoreFromDomain::class, EnsureCustomerStoreContext::class])
         ->group(function (): void {
-            Route::get('/', StorefrontController::class)->name('storefront.home');
+            Route::get('/', StorefrontController::class)->name('storefront.home');\n            Route::get('/shop', ShopController::class)->name('storefront.shop');
             Route::get('/products/{slug}', [ProductController::class, 'show'])->name('storefront.products.show');
             Route::get('/cart', [CartController::class, 'show'])->name('storefront.cart.show');
             Route::post('/cart/items', [CartController::class, 'store'])->name('storefront.cart.items.store');
