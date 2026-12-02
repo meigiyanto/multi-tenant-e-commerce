@@ -114,11 +114,17 @@ export default function StorefrontIndex({ store, products, categories: storeCate
                     </div>
                 </div>
                 <nav aria-label="Store navigation" className="hidden bg-[#222] md:block">
-                    <div className="mx-auto flex max-w-[1320px] items-center gap-7 overflow-x-auto px-4 py-3.5 text-xs font-bold uppercase tracking-wide text-white sm:px-6">
-                        <a href="#collection" className="whitespace-nowrap border-r border-white/20 pr-6">☰ Shop by Department</a>
-                        <a href="/" className="whitespace-nowrap">Home</a>
-                        <a href="#collection" className="whitespace-nowrap">Shop</a>{store.navigation.map((item, i) => <a key={i} href={item.url} className="whitespace-nowrap">{item.label}</a>)}
-                        <a href="/account/orders" className="ml-auto whitespace-nowrap">Track your order</a>
+                    <div className="mx-auto flex max-w-[1320px] items-center gap-7 px-4 text-xs font-bold uppercase tracking-wide text-white sm:px-6">
+                        <div className="relative py-3.5" onMouseEnter={() => setDepartmentMenuOpen(true)} onMouseLeave={() => setDepartmentMenuOpen(false)}>
+                            <button type="button" aria-haspopup="true" aria-expanded={departmentMenuOpen} onClick={() => setDepartmentMenuOpen((open) => !open)} onFocus={() => setDepartmentMenuOpen(true)} className="flex items-center gap-2 whitespace-nowrap border-r border-white/20 pr-6">☰ Shop by Department <span aria-hidden="true" className="text-[10px]">▾</span></button>
+                            {departmentMenuOpen ? <div className="absolute left-0 top-full z-50 max-h-[70vh] w-[min(760px,90vw)] overflow-y-auto border border-[#e5e5e5] bg-white p-4 text-[#333] normal-case shadow-xl sm:p-5">
+                                <div className="mb-3 flex items-center justify-between border-b border-[#eee] pb-3"><h2 className="text-xs font-extrabold uppercase tracking-wider">Shop all departments</h2><span className="text-[10px] font-medium text-[#888]">{storeCategories.length} categories</span></div>
+                                {storeCategories.length ? <div className="grid grid-cols-2 gap-x-5 gap-y-1 sm:grid-cols-3">{storeCategories.map((category) => <Link key={category.id} href={'/?category=' + encodeURIComponent(category.slug)} onClick={() => setDepartmentMenuOpen(false)} className="flex items-center justify-between gap-2 px-2 py-2.5 text-xs font-semibold text-[#555] transition hover:bg-[#fff8e6] hover:text-[#222]"><span>{category.name}</span><span aria-hidden="true" className="text-[#aaa]">›</span></Link>)}</div> : <p className="py-5 text-sm text-[#888]">No product categories available.</p>}
+                            </div> : null}
+                        </div>
+                        <a href="/" className="whitespace-nowrap py-3.5">Home</a>
+                        <a href="#collection" className="whitespace-nowrap py-3.5">Shop</a>{store.navigation.map((item, i) => <a key={i} href={item.url} className="whitespace-nowrap py-3.5">{item.label}</a>)}
+                        <a href="/account/orders" className="ml-auto whitespace-nowrap py-3.5">Track your order</a>
                     </div>
                 </nav>
             </header>
