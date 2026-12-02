@@ -90,7 +90,9 @@ Route::middleware('guest')->get('/platform/login', function (Request $request) {
         'status' => $request->session()->get('status'),
     ]);
 })->name('platform.login');
+
 Route::inertia('/', 'welcome')->name('home');
+
 Route::prefix('{current_team}')->middleware(['auth', 'verified', EnsureTeamMembership::class, EnsureMerchantTeamContext::class])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
 });

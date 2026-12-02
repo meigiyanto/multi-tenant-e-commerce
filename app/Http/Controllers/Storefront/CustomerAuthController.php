@@ -7,6 +7,7 @@ use App\Models\Cart;
 use App\Models\Customer;
 use App\Services\Storefront\CartSessionService;
 use App\Support\Stores\StoreContext;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -14,7 +15,6 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Inertia\Response;
-use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 class CustomerAuthController extends Controller
 {
@@ -37,7 +37,7 @@ class CustomerAuthController extends Controller
         return Inertia::render('storefront/account/register', ['store' => ['name' => $store->name]]);
     }
 
-    public function login(Request $request, StoreContext $context, CartSessionService $cartSessions): HttpResponse
+    public function login(Request $request, StoreContext $context, CartSessionService $cartSessions): RedirectResponse
     {
         $store = $context->store();
         abort_if($store === null, 404);
@@ -58,7 +58,7 @@ class CustomerAuthController extends Controller
         Auth::guard('customer')->login($customer, (bool) ($credentials['remember'] ?? false));
         $request->session()->regenerate();
         $cartConflict = $this->linkActiveCart($store->id, $cartSessions->id($request), $customer);
-        $response = to_route('storefront.account.index', ['storeSubdomain' => $store->slug]);
+        $response = to_route('storefront.account.index', ['storeSubdomain' => $request->route('storeSubdomain')]);
 
         return $cartConflict ? $cartSessions->rotateAndAttach($response, $request) : $response;
     }
@@ -85,7 +85,7 @@ class CustomerAuthController extends Controller
         Auth::guard('customer')->login($customer);
         $request->session()->regenerate();
         $cartConflict = $this->linkActiveCart($store->id, $cartSessions->id($request), $customer);
-        $response = to_route('storefront.account.profile', ['storeSubdomain' => $store->slug])
+        $response = to_route('storefront.account.profile', ['storeSubdomain' => $request->route('storeSubdomain')])
             ->with('success', __('Your customer account has been created.'));
 
         return $cartConflict ? $cartSessions->rotateAndAttach($response, $request) : $response;
@@ -113,7 +113,7 @@ class CustomerAuthController extends Controller
         $request->session()->regenerateToken();
 
         $response = redirect()->route('storefront.home', [
-            'storeSubdomain' => $context->store()?->slug,
+            'storeSubdomain' => $request->route('storeSubdomain'),
         ]);
 
         return $cartSessions->rotateAndAttach($response, $request);
