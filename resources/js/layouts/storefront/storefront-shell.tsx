@@ -1,5 +1,5 @@
-import { Head, Link, router } from '@inertiajs/react';
-import { Headphones, Heart, LogOut, Search, ShoppingCart, UserRound } from 'lucide-react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import { ClipboardList, Headphones, Heart, LogOut, Search, ShoppingCart, UserRound } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 type Props = {
@@ -13,6 +13,9 @@ type Props = {
 };
 
 export default function StorefrontShell({ children, storeName = 'Store', currency = 'IDR', cartCount = 0, logoUrl, showLogout = false, title }: Props) {
+    const { auth } = usePage<{ auth?: { user?: { name: string; email: string } | null; isPlatformAdmin?: boolean } }>().props;
+    const user = auth?.user ?? null;
+
     return <>
         {title ? <Head title={title + ' - ' + storeName} /> : null}
         <div className="min-h-screen bg-[#f5f5f5] text-[#333]">
@@ -43,10 +46,28 @@ export default function StorefrontShell({ children, storeName = 'Store', currenc
                     </form>
                     
                     <div className="flex items-center justify-end gap-2 sm:gap-4">
-                        <Link href="/account" className="hidden items-center gap-2 text-[#222] sm:flex"><UserRound className="h-6 w-6" /><span className="hidden text-xs leading-4 lg:block">Hello, sign in<br/><b>My Account</b></span></Link>
-                        <Link href="/account" aria-label="My account" className="flex h-10 w-10 items-center justify-center text-[#222] sm:hidden"><UserRound className="h-5 w-5" /></Link>
+                        {user ? <details className="relative">
+                            <summary className="flex h-10 cursor-pointer list-none items-center gap-2 text-[#222]">
+                                <UserRound className="h-6 w-6" />
+                                <span className="hidden max-w-32 text-left text-xs leading-4 lg:block">Hello, {user.name.split(' ')[0]}<br/><b>My Account</b></span>
+                            </summary>
+                            <div className="absolute right-0 top-12 z-40 w-56 border border-[#e5e5e5] bg-white p-2 shadow-lg">
+                                <div className="border-b border-black/5 px-3 py-2">
+                                    <p className="truncate text-sm font-semibold">{user.name}</p>
+                                    <p className="truncate text-xs text-slate-500">{user.email}</p>
+                                </div>
+                                {auth?.isPlatformAdmin ? <Link href="/platform/admin/teams" className="flex items-center gap-2 px-3 py-2.5 text-sm hover:bg-slate-50">Platform management</Link> : <>
+                                    <Link href="/account" className="flex items-center gap-2 px-3 py-2.5 text-sm hover:bg-slate-50"><UserRound className="h-4 w-4" />My account</Link>
+                                    <Link href="/account/orders" className="flex items-center gap-2 px-3 py-2.5 text-sm hover:bg-slate-50"><ClipboardList className="h-4 w-4" />My orders</Link>
+                                </>}
+                                <button type="button" onClick={() => router.post('/account/logout')} className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm text-rose-700 hover:bg-rose-50"><LogOut className="h-4 w-4" />Log out</button>
+                            </div>
+                        </details> : <div className="flex items-center gap-2">
+                            <Link href="/account/login" className="hidden text-xs font-semibold text-[#333] sm:block">Sign in</Link>
+                            <Link href="/account/register" className="hidden border border-[#e5e5e5] px-3 py-2 text-xs font-semibold text-[#333] sm:block">Register</Link>
+                            <Link href="/account/login" aria-label="Sign in" className="flex h-10 w-10 items-center justify-center sm:hidden"><UserRound className="h-5 w-5" /></Link>
+                        </div>}
                         <Link href="/account/orders" aria-label="Wishlist" className="hidden h-10 w-10 items-center justify-center text-[#222] sm:flex"><Heart className="h-5 w-5" /></Link>
-                        {showLogout ? <button type="button" aria-label="Log out" onClick={() => router.post('/account/logout')} className="flex h-10 w-10 items-center justify-center text-[#222] sm:h-auto sm:w-auto sm:gap-1"><LogOut className="h-4 w-4" /><span className="hidden sm:inline">Log out</span></button> : null}
                         <Link href="/cart" className="relative flex h-10 items-center gap-2 text-[#222]" aria-label={'Shopping cart, ' + cartCount + ' items'}>
                             <ShoppingCart className="h-6 w-6" /><span className="hidden text-xs leading-4 lg:block">Your Cart<br/><b>{cartCount} item(s)</b></span>
                             {cartCount > 0 ? <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1 text-[10px] font-bold text-[#222]">{cartCount}</span> : null}
