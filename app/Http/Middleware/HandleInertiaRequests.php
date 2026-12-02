@@ -2,7 +2,9 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\StoreDomain;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -37,10 +39,15 @@ class HandleInertiaRequests extends Middleware
     {
         $platformUser = $request->user('web');
         $isStorefront = $request->routeIs('storefront.*');
-        $storeSubdomain = $request->route('storeSubdomain');
-        $customer = $isStorefront && is_string($storeSubdomain) ? $request->user('customer') : null;
-        if ($customer !== null && $customer->store?->slug !== $storeSubdomain) {
-            $customer = null;
+        $customer = null;
+        if ($isStorefront) {
+            $storeId = StoreDomain::query()
+                ->where('domain', Str::lower($request->getHost()))
+                ->value('store_id');
+            $authenticatedCustomer = $request->user('customer');
+            if ($authenticatedCustomer !== null && $storeId !== null && (int) $authenticatedCustomer->store_id === (int) $storeId) {
+                $customer = $authenticatedCustomer;
+            }
         }
         $user = $isStorefront ? $customer : $platformUser;
 
