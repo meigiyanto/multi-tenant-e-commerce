@@ -413,6 +413,23 @@ class StorefrontCartTest extends TestCase
         Notification::assertSentTo($customer, VerifyCustomerEmail::class);
     }
 
+    public function test_customer_login_redirects_to_the_active_store_domain_not_the_store_slug(): void
+    {
+        [$store] = $this->activeStoreWithVariant();
+        $store->domains()->where('is_primary', true)->update(['domain' => 'nuvora-1.localhost']);
+        $customer = $this->createCustomer($store, [
+            'email' => 'alias-customer@example.com',
+            'password' => 'TestPassword123!',
+        ]);
+
+        $this->post('http://nuvora-1.localhost/account/login', [
+            'email' => 'alias-customer@example.com',
+            'password' => 'TestPassword123!',
+        ])->assertRedirect('http://nuvora-1.localhost/account');
+
+        $this->assertAuthenticatedAs($customer, 'customer');
+    }
+
     private function createCustomer(Store $store, array $attributes = []): Customer
     {
         $data = array_merge([
