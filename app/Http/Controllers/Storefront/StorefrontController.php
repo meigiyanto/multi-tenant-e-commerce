@@ -22,8 +22,21 @@ class StorefrontController extends Controller
         abort_if($store === null, 404);
 
         $settings = $store->storefrontSettings();
-        $products = $store->products()
-            ->where('status', 'active')
+        $categories = $store->categories()
+            ->where('is_active', true)
+            ->whereHas('products', fn ($query) => $query->where('status', 'active'))
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get(['id', 'name', 'slug']);
+
+        $productsQuery = $store->products()
+            ->where('status', 'active');
+
+        if ($categorySlug = $request->query('category')) {
+            $productsQuery->whereHas('category', fn ($query) => $query->where('slug', $categorySlug));
+        }
+
+        $products = $productsQuery
             ->with([
                 'category:id,name',
                 'images:id,product_id,path,alt_text,is_primary,sort_order',
@@ -68,6 +81,7 @@ class StorefrontController extends Controller
                 'contact' => array_merge(['email' => '', 'phone' => '', 'address' => ''], $settings['contact'] ?? []),
             ],
             'products' => $products,
+            'categories' => $categories,
             'cart_count' => $carts->countForSession($store, $cartSessions->id($request)),
             'domain' => $context->domain()?->domain,
         ])->toResponse($request);
