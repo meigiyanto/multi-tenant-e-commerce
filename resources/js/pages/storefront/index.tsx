@@ -163,20 +163,20 @@ export default function StorefrontIndex({ store, products, domain, cart_count }:
                         </div>)
                         */}
                         
-                        {[[ Truck, 'Free Delivery', 'On eligible orders' ],
-                            [ Undo2, 'Easy Return', 'Simple return process' ],
-                            [ Headset, '24/7 Customer Support', 'Here when you need us' ],
-                            [ CreditCard, 'Secure Payment', 'Protected checkout' ]
-                        ].map(([icon,title,desc]) =>
-                                <div key={title} className="flex items-center gap-3 border-b border-r border-[#f0f0f0] px-4 py-4 last:border-r-0 sm:border-b-0">
-                                    <span className="text-2xl text-[#d9a000]">{icon}</span>
-                                    <div>
-                                        <p className="text-xs font-bold text-[#333]">{title}</p>
-                                        <p className="mt-1 text-[10px] text-[#888]">{desc}</p>
-                                    </div>
+                        {[
+                            { icon: Truck, title: 'Free Delivery', description: 'On eligible orders' },
+                            { icon: Undo2, title: 'Easy Return', description: 'Simple return process' },
+                            { icon: Headset, title: '24/7 Customer Support', description: 'Here when you need us' },
+                            { icon: CreditCard, title: 'Secure Payment', description: 'Protected checkout' },
+                        ].map(({ icon: Icon, title, description }) => (
+                            <div key={title} className="flex items-center gap-3 border-b border-r border-[#f0f0f0] px-4 py-4 last:border-r-0 sm:border-b-0">
+                                <Icon aria-hidden="true" className="h-6 w-6 shrink-0 text-[#d9a000]" />
+                                <div>
+                                    <p className="text-xs font-bold text-[#333]">{title}</p>
+                                    <p className="mt-1 text-[10px] text-[#888]">{description}</p>
                                 </div>
-                            )
-                        }
+                            </div>
+                        ))}
                     </div>
 
                 </section>
