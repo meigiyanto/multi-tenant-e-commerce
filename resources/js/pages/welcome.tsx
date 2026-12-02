@@ -22,7 +22,7 @@ const steps = [
 ];
 
 export default function Welcome() {
-    const { auth, currentTeam } = usePage<WelcomePageProps>().props;
+    const { auth, currentTeam } = usePage().props as unknown as WelcomePageProps;
     const dashboardUrl = currentTeam?.slug ? `/${currentTeam.slug}/dashboard` : '/merchant/application';
     const primaryHref = auth.user ? dashboardUrl : '/register';
 
@@ -32,9 +32,9 @@ export default function Welcome() {
             <div className="min-h-screen overflow-hidden bg-white text-slate-900">
                 <header className="relative z-10 border-b border-slate-100 bg-white/95">
                     <div className="mx-auto flex h-[76px] max-w-7xl items-center justify-between px-5 sm:px-8">
-                        <Link href="/" className="flex items-center gap-3" aria-label="Storebase home">
+                        <Link href="/" className="flex items-center gap-3" aria-label="Multi-tenant Commerce home">
                             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-lg shadow-indigo-200"><Store className="h-5 w-5" /></span>
-                            <span className="text-xl font-extrabold tracking-tight text-slate-950">Storebase</span>
+                            <span className="text-xl font-extrabold tracking-tight text-slate-950">Multi-tenant Commerce</span>
                         </Link>
                         <nav className="hidden items-center gap-8 text-sm font-semibold text-slate-600 md:flex">
                             <a href="#features" className="transition hover:text-indigo-600">Features</a>
@@ -77,12 +77,12 @@ export default function Welcome() {
                                 <div className="relative rounded-[1.8rem] border border-white bg-white p-3 shadow-[0_30px_90px_-30px_rgba(45,55,110,.35)] sm:p-5">
                                     <div className="flex items-center justify-between border-b border-slate-100 px-2 pb-4">
                                         <div className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-rose-400" /><span className="h-2.5 w-2.5 rounded-full bg-amber-400" /><span className="h-2.5 w-2.5 rounded-full bg-emerald-400" /></div>
-                                        <span className="text-xs font-bold text-slate-400">YOUR COMMERCE WORKSPACE</span>
+                                        <span className="text-xs font-bold text-slate-400">DASHBOARD PREVIEW</span>
                                         <span className="h-2 w-2 rounded-full bg-emerald-400" />
                                     </div>
                                     <div className="grid grid-cols-[116px_1fr] gap-4 pt-4 sm:grid-cols-[145px_1fr] sm:gap-5">
                                         <aside className="space-y-2 rounded-xl bg-slate-950 p-3 text-[10px] font-semibold text-slate-400 sm:p-4 sm:text-xs">
-                                            <div className="mb-5 flex items-center gap-2 text-white"><span className="flex h-6 w-6 items-center justify-center rounded-md bg-indigo-500"><Store className="h-3.5 w-3.5" /></span> Storebase</div>
+                                            <div className="mb-5 flex items-center gap-2 text-white"><span className="flex h-6 w-6 items-center justify-center rounded-md bg-indigo-500"><Store className="h-3.5 w-3.5" /></span> Multi-tenant Commerce</div>
                                             {['Overview', 'My stores', 'Products', 'Orders', 'Customers', 'Team'].map((item, index) => <div key={item} className={`rounded-lg px-2 py-2 ${index === 0 ? 'bg-indigo-500/20 text-indigo-200' : ''}`}>{item}</div>)}
                                         </aside>
                                         <div className="min-w-0">
@@ -92,7 +92,7 @@ export default function Welcome() {
                                             </div>
                                             <div className="mt-3 rounded-xl border border-slate-100 p-3 sm:p-4">
                                                 <div className="mb-3 flex items-center justify-between"><p className="text-xs font-extrabold text-slate-800 sm:text-sm">Your storefronts</p><span className="text-[10px] font-bold text-indigo-600 sm:text-xs">View all</span></div>
-                                                {['Nuvora', 'Urban Goods', 'Daily Supply'].map((name, index) => <div key={name} className="flex items-center gap-2.5 border-t border-slate-50 py-2.5 sm:gap-3 sm:py-3"><span className={`flex h-8 w-8 items-center justify-center rounded-lg text-xs font-black ${index === 0 ? 'bg-violet-100 text-violet-700' : index === 1 ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'}`}>{name.slice(0, 1)}</span><div className="min-w-0 flex-1"><p className="truncate text-[11px] font-bold text-slate-800 sm:text-xs">{name}</p><p className="text-[9px] text-slate-400 sm:text-[10px]">{name.toLowerCase().replaceAll(' ', '-')}.storebase.com</p></div><span className="rounded-full bg-emerald-50 px-2 py-1 text-[9px] font-bold text-emerald-600 sm:text-[10px]">Active</span></div>)}
+                                                {['Store One', 'Store Two', 'Store Three'].map((name, index) => <div key={name} className="flex items-center gap-2.5 border-t border-slate-50 py-2.5 sm:gap-3 sm:py-3"><span className={`flex h-8 w-8 items-center justify-center rounded-lg text-xs font-black ${index === 0 ? 'bg-violet-100 text-violet-700' : index === 1 ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'}`}>{name.slice(0, 1)}</span><div className="min-w-0 flex-1"><p className="truncate text-[11px] font-bold text-slate-800 sm:text-xs">{name}</p><p className="text-[9px] text-slate-400 sm:text-[10px]">{name.toLowerCase().replaceAll(' ', '-')}.storebase.com</p></div><span className="rounded-full bg-emerald-50 px-2 py-1 text-[9px] font-bold text-emerald-600 sm:text-[10px]">Active</span></div>)}
                                             </div>
                                             <div className="mt-3 flex items-center gap-2 rounded-xl bg-indigo-50/80 p-3 text-[10px] font-semibold text-indigo-700 sm:text-xs"><Globe2 className="h-4 w-4 shrink-0" /> Each store has its own storefront and customer space.</div>
                                         </div>
@@ -128,7 +128,7 @@ export default function Welcome() {
                 </main>
 
                 <footer className="border-t border-slate-100 bg-white">
-                    <div className="mx-auto flex max-w-7xl flex-col gap-4 px-5 py-8 text-sm text-slate-500 sm:px-8 md:flex-row md:items-center md:justify-between"><Link href="/" className="flex items-center gap-2 font-extrabold text-slate-900"><span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-600 text-white"><Store className="h-4 w-4" /></span>Storebase</Link><p>One platform for all your stores.</p><div className="flex gap-5 font-semibold"><Link href="/platform/login" className="transition hover:text-indigo-600">Sign in</Link><Link href="/register" className="transition hover:text-indigo-600">Create account</Link></div></div>
+                    <div className="mx-auto flex max-w-7xl flex-col gap-4 px-5 py-8 text-sm text-slate-500 sm:px-8 md:flex-row md:items-center md:justify-between"><Link href="/" className="flex items-center gap-2 font-extrabold text-slate-900"><span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-600 text-white"><Store className="h-4 w-4" /></span>Multi-tenant Commerce</Link><p>One platform for all your stores.</p><div className="flex gap-5 font-semibold"><Link href="/platform/login" className="transition hover:text-indigo-600">Sign in</Link><Link href="/register" className="transition hover:text-indigo-600">Create account</Link></div></div>
                 </footer>
             </div>
         </>
