@@ -12,7 +12,7 @@ type Props = {
     title?: string;
 };
 
-export default function StorefrontShell({ children, storeName = 'Store', currency = 'IDR', cartCount = 0, logoUrl, showLogout = false, title }: Props) {
+export default function StorefrontShell({ children, storeName = 'Store', currency = 'IDR', cartCount = 0, logoUrl, title }: Props) {
     const { auth } = usePage<{ auth?: { user?: { name: string; email: string } | null; isPlatformAdmin?: boolean } }>().props;
     const user = auth?.user ?? null;
 
