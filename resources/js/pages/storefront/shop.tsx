@@ -65,7 +65,7 @@ export default function Shop({ store, categories, products, filters, cart_count 
                         </aside>
                         <section className="min-w-0">
                             <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border border-[#e8e8e8] bg-white px-4 py-3">
-                                <p className="text-sm text-slate-500">Showing <b className="text-[#222]">{products.from ?? 0}–{products.to ?? 0}</b> of <b className="text-[#222]">{products.total}</b> products</p>
+                                <p className="text-sm text-slate-500">Showing <b className="text-[#222]">{products.from ?? 0} – {products.to ?? 0}</b> of <b className="text-[#222]">{products.total}</b> products</p>
                                 <label className="flex items-center gap-2 text-xs text-slate-500">Sort by
                                     <select value={values.sort} onChange={(e) => router.get('/shop', { ...values, sort: e.target.value }, { preserveScroll: true, replace: true })} className="border border-[#ddd] bg-white px-2 py-2 text-xs text-[#333]">
                                         <option value="latest">Newest</option>
