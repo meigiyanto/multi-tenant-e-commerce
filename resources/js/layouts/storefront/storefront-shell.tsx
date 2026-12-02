@@ -32,7 +32,7 @@ export default function StorefrontShell({ children, storeName = 'Store', currenc
                         {logoUrl ? <img src={logoUrl} alt={storeName + ' logo'} className="h-12 w-12 object-contain" /> : <span className="flex h-12 w-12 items-center justify-center bg-[#222] text-lg font-black text-[#fcb800]"><Store className="h-5 w-5" /></span>}
                         <span className="max-w-36 truncate text-lg font-extrabold tracking-tight text-[#222] sm:max-w-48 sm:text-2xl">{storeName}</span>
                     </Link>
-                    <form action="/" method="get" className="hidden h-12 min-w-0 overflow-hidden border-2 border-[#fcb800] bg-white md:flex">
+                    <form action="/shop" method="get" className="hidden h-12 min-w-0 overflow-hidden border-2 border-[#fcb800] bg-white md:flex">
                         <select aria-label="Search category" name="category" className="w-36 border-r border-[#e5e5e5] bg-[#f7f7f7] px-3 text-xs text-[#555] outline-none"><option value="">All categories</option></select>
                         <input name="q" placeholder="I'm shopping for..." className="min-w-0 flex-1 px-4 text-sm outline-none" />
                         <button type="submit" aria-label="Search" className="flex w-14 items-center justify-center bg-[#fcb800] text-[#222] hover:bg-[#edaa00]"><Search className="h-4 w-4" /></button>
@@ -65,9 +65,9 @@ export default function StorefrontShell({ children, storeName = 'Store', currenc
                 </div>
                 <nav aria-label="Store navigation" className="hidden bg-[#222] md:block">
                     <div className="mx-auto flex max-w-[1320px] items-center gap-7 overflow-x-auto px-4 py-3.5 text-xs font-bold uppercase tracking-wide text-white sm:px-6">
-                        <Link href="/#collection" className="whitespace-nowrap border-r border-white/20 pr-6">☰ Shop by Department</Link>
+                        <Link href="/shop" className="whitespace-nowrap border-r border-white/20 pr-6">☰ Shop by Department</Link>
                         <Link href="/" className="whitespace-nowrap">Home</Link>
-                        <Link href="/#collection" className="whitespace-nowrap">Shop</Link>
+                        <Link href="/shop" className="whitespace-nowrap">Shop</Link>
                         <Link href="/account/orders" className="whitespace-nowrap">Track your order</Link>
                         <Link href="/account" className="whitespace-nowrap">My Account</Link>
                         <span className="ml-auto flex items-center gap-2 whitespace-nowrap"><Headphones className="h-4 w-4" />Support</span>
