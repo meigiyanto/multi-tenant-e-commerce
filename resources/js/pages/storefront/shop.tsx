@@ -85,7 +85,22 @@ export default function Shop({ store, categories, products, filters, cart_count 
                                 </label>
                             </div>
                             {products.data.length ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">{products.data.map((product) => <article key={product.id} className="group border border-[#e8e8e8] bg-white p-2 transition hover:shadow-md"><Link href={'/products/' + product.slug} className="block"><div className="relative aspect-[4/5] overflow-hidden bg-[#f3f3f3]">{product.image_url ? <img src={product.image_url} alt={product.name} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" /> : <div className="flex h-full items-center justify-center text-slate-400"><Package className="h-9 w-9" /></div>}{!product.in_stock ? <span className="absolute left-2 top-2 bg-white/95 px-2 py-1 text-[9px] font-bold uppercase text-slate-600">Sold out</span> : null}</div><div className="px-1 pb-2 pt-3"><p className="min-h-4 text-[10px] uppercase tracking-wide text-slate-400">{product.category || 'General'}</p><h3 className="mt-1 line-clamp-2 min-h-10 text-xs font-semibold leading-5 text-[#444] sm:text-sm">{product.name}</h3><div className="mt-2 flex flex-wrap items-baseline gap-2"><span className="text-sm font-bold" style={{ color: store.accent_color }}>{money(product.price)}</span>{product.compare_at_price && Number(product.compare_at_price) > Number(product.price) ? <span className="text-[10px] text-slate-400 line-through">{money(product.compare_at_price)}</span> : null}</div></div></Link></article>)}</div> : <div className="border border-dashed border-[#ddd] bg-white px-6 py-20 text-center"><Package className="mx-auto mb-3 h-9 w-9 text-slate-400" /><h2 className="font-semibold text-[#333]">No products found</h2><p className="mt-1 text-sm text-slate-500">Try adjusting your filters or search terms.</p><button type="button" onClick={clear} className="mt-4 text-sm font-semibold underline">Clear filters</button></div>}
-                            {products.last_page > 1 ? <nav aria-label="Product pagination" className="mt-6 flex flex-wrap justify-center gap-2">{products.links.map((link, index) => <button key={index} type="button" disabled={!link.url} onClick={() => link.url && router.visit(link.url, { preserveScroll: true })}  className={'min-w-9 border px-3 py-2 text-sm ' + (link.active ? 'border-[#222] bg-[#222] text-white' : 'border-[#ddd] bg-white text-[#444]') + (!link.url ? ' opacity-40' : '')} />)}</nav> : null}
+                            {products.last_page > 1 ? (
+                                <nav aria-label="Product pagination" className="mt-7 flex flex-wrap items-center justify-center gap-1.5">
+                                    {products.links.map((link, index) => {
+                                        const label = link.label.replace(/<[^>]*>/g, '').replace(/&laquo;/g, '«').replace(/&raquo;/g, '»').replace(/&amp;/g, '&').trim();
+                                        const isPrevious = label.toLowerCase().includes('previous') || label === '«';
+                                        const isNext = label.toLowerCase().includes('next') || label === '»';
+                                        const displayLabel = isPrevious ? 'Previous' : isNext ? 'Next' : label;
+                                        const className = 'inline-flex min-h-10 min-w-10 items-center justify-center border px-3 text-sm font-medium transition ' + (link.active ? 'border-[#222] bg-[#222] text-white' : 'border-[#ddd] bg-white text-[#444] hover:border-[#222] hover:bg-[#f7f7f7]') + (!link.url ? ' cursor-not-allowed opacity-40' : '');
+                                        return link.url ? (
+                                            <Link key={index} href={link.url} preserveScroll preserveState aria-label={displayLabel} aria-current={link.active ? 'page' : undefined} className={className}>{displayLabel}</Link>
+                                        ) : (
+                                            <span key={index} aria-disabled="true" className={className}>{displayLabel}</span>
+                                        );
+                                    })}
+                                </nav>
+                            ) : null}
                         </section>
                     </div>
                 </main>
