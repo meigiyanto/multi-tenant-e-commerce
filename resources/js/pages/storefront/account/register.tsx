@@ -9,7 +9,7 @@ type Props = { store: { name: string } };
 
 export default function CustomerRegister({ store }: Props) {
     return (
-        <StorefrontShell>
+        <StorefrontShell storeName={store.name}>
             <Head title={`Create customer account - ${store.name}`} />
             <div className="mx-auto w-full max-w-md space-y-6 p-6">
                 <h1 className="text-2xl font-semibold">Create customer account</h1>
@@ -25,7 +25,7 @@ export default function CustomerRegister({ store }: Props) {
                         </>
                     )}
                 </Form>
-                <p className="text-sm">Sudah punya akun? <Link className="underline" href="/account/login">Login</Link></p>
+                <p className="text-sm">Already have an account? <Link className="underline" href="/account/login">Log in</Link></p>
             </div>
         </StorefrontShell>
     );
