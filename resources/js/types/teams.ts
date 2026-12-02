@@ -1,5 +1,7 @@
 export type TeamRole = 'owner' | 'admin' | 'member';
 
+export type RoleOption = { value: TeamRole; label: string };
+
 export type Team = {
     id: number;
     name: string;
