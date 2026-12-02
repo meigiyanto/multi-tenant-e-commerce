@@ -12,7 +12,7 @@ type Props = {
     title?: string;
 };
 
-export default function StorefrontShell({ children, storeName, currency = 'IDR', cartCount = 0, logoUrl, showLogout = false, title }: Props) {
+export default function StorefrontShell({ children, storeName = 'Store', currency = 'IDR', cartCount = 0, logoUrl, showLogout = false, title }: Props) {
     return <>
         {title ? <Head title={title + ' - ' + storeName} /> : null}
         <div className="min-h-screen bg-[#f5f5f5] text-[#333]">
