@@ -9,7 +9,7 @@ type Props = { store: { name: string }; status?: string };
 
 export default function CustomerLogin({ store, status }: Props) {
     return (
-        <StorefrontShell>
+        <StorefrontShell storeName={store.name}>
             <Head title={`Customer login - ${store.name}`} />
             <div className="mx-auto w-full max-w-md space-y-6 p-6">
                 <h1 className="text-2xl font-semibold">Customer login</h1>
@@ -34,10 +34,10 @@ export default function CustomerLogin({ store, status }: Props) {
                     )}
                 </Form>
                 <p className="text-sm">
-                    <Link className="underline" href="/account/forgot-password"> Lupa password?</Link>
+                    <Link className="underline" href="/account/forgot-password"> Forgot your password?</Link>
                 </p>
-                <p className="text-sm">Belum punya akun? 
-                    <Link className="underline" href="/account/register"> Daftar</Link>
+                <p className="text-sm">Don't have an account? 
+                    <Link className="underline" href="/account/register"> Register</Link>
                 </p>
             </div>
         </StorefrontShell>
