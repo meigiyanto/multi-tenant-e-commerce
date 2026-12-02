@@ -1,17 +1,17 @@
 <?php
 
-namespace App\\Http\\Controllers\\Storefront;
+namespace App\Http\Controllers\Storefront;
 
-use App\\Http\\Controllers\\Controller;
-use App\\Models\\Product;
-use App\\Models\\ProductVariant;
-use App\\Services\\Storefront\\CartService;
-use App\\Services\\Storefront\\CartSessionService;
-use App\\Support\\Stores\\StoreContext;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\Storage;
-use Inertia\\Inertia;
-use Symfony\\Component\\HttpFoundation\\Response as SymfonyResponse;
+use App\Http\Controllers\Controller;
+use App\Models\Product;
+use App\Models\ProductVariant;
+use App\Services\Storefront\CartService;
+use App\Services\Storefront\CartSessionService;
+use App\Support\Stores\StoreContext;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Inertia\Inertia;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 class ShopController extends Controller
 {
@@ -36,7 +36,7 @@ class ShopController extends Controller
             ->withCount(['products' => fn ($query) => $query->where('status', 'active')])
             ->orderBy('sort_order')
             ->orderBy('name')
-            ->get(['id', 'name', 'slug']);
+            ->get();
 
         $query = $store->products()->where('status', 'active')
             ->with([
