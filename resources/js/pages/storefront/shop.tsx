@@ -1,5 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { useEffect, useState } from 'react';\nimport type { FormEvent } from 'react';
+import { useEffect, useState } from 'react';
+import type { FormEvent } from 'react';
 import { Filter, Package, Search, SlidersHorizontal } from 'lucide-react';
 import StorefrontShell from '@/layouts/storefront/storefront-shell';
 
