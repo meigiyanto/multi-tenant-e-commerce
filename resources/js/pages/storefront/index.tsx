@@ -20,6 +20,7 @@ export default function StorefrontIndex({ store, products, domain, cart_count }:
     const [adding, setAdding] = useState(false);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+    const [accountMenuOpen, setAccountMenuOpen] = useState(false);
     useEffect(() => setCartCount(cart_count), [cart_count]);
     const categoryGroups = useMemo(() => Object.entries(products.reduce<Record<string, Product[]>>((groups, product) => {
         if (product.category) (groups[product.category] ??= []).push(product);
@@ -64,36 +65,31 @@ export default function StorefrontIndex({ store, products, domain, cart_count }:
                     <div className="flex items-center justify-end gap-2 sm:gap-4">
                         {
                             auth.user ? 
-                                <details className="relative">
-                                <summary className="flex h-10 cursor-pointer list-none items-center gap-2 text-[#333]">
+                                <div className="relative">
+                                <button type="button" aria-haspopup="menu" aria-expanded={accountMenuOpen} onClick={() => setAccountMenuOpen((open) => !open)} className="flex h-10 cursor-pointer items-center gap-2 text-[#333]">
                                     <UserRound className="h-6 w-6" />
                                     <span className="hidden max-w-28 text-left text-xs leading-4 lg:block">Hello, {auth.user.name.split(' ')[0]}<br/>
                                         <b>My Account</b>
                                     </span>
-                                </summary>
-                                <div className="absolute right-0 top-12 z-40 w-56 border border-[#e5e5e5] bg-white p-2 shadow-lg">
+                                </button>
+                                {accountMenuOpen ? <div role="menu" className="absolute right-0 top-12 z-40 w-56 border border-[#e5e5e5] bg-white p-2 shadow-lg">
                                     <div className="border-b border-black/5 px-3 py-2">
                                         <p className="truncate text-sm font-semibold">{auth.user.name}</p>
                                         <p className="truncate text-xs text-slate-500">{auth.user.email}</p>
                                     </div>
-                                    {
-                                        auth.isPlatformAdmin ? 
-                                            <Link href="/platform/admin/teams" className="flex items-center gap-2 px-3 py-2.5 text-sm hover:bg-slate-50">Platform management</Link>
-                                        : 
-                                            <>
-                                                <Link href="/account" className="flex items-center gap-2 px-3 py-2.5 text-sm hover:bg-slate-50">
-                                                    <UserRound className="h-4 w-4" />My account
-                                                </Link>
-                                                <Link href="/account/orders" className="flex items-center gap-2 px-3 py-2.5 text-sm hover:bg-slate-50">
-                                                    <ClipboardList className="h-4 w-4" />My orders
-                                                </Link>
-                                            </>
-                                    }
+                                    {auth.isPlatformAdmin ? <Link href="/platform/admin/teams" onClick={() => setAccountMenuOpen(false)} className="flex items-center gap-2 px-3 py-2.5 text-sm hover:bg-slate-50">Platform management</Link> : <>
+                                        <Link href="/account" onClick={() => setAccountMenuOpen(false)} className="flex items-center gap-2 px-3 py-2.5 text-sm hover:bg-slate-50">
+                                            <UserRound className="h-4 w-4" />My account
+                                        </Link>
+                                        <Link href="/account/orders" onClick={() => setAccountMenuOpen(false)} className="flex items-center gap-2 px-3 py-2.5 text-sm hover:bg-slate-50">
+                                            <ClipboardList className="h-4 w-4" />My orders
+                                        </Link>
+                                    </>}
                                     <button type="button" onClick={() => router.post('/account/logout')} className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm text-rose-700 hover:bg-rose-50">
                                         <LogOut className="h-4 w-4" />Log out
                                     </button>
-                                </div>
-                            </details>
+                                </div> : null}
+                            </div>
                         : 
                             <div className="flex items-center gap-2">
                                 <Link href="/account/login" className="hidden text-xs font-semibold text-[#333] sm:block">Sign in</Link>
