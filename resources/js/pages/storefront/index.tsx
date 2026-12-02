@@ -38,12 +38,30 @@ export default function StorefrontIndex({ store, products, domain, cart_count }:
         <Head title={store.name} />
         <div className="min-h-screen bg-[#f3f4f5] text-[#222]">
             <header className="sticky top-0 z-30 border-b border-[#e5e5e5] bg-white shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
-                <div className="hidden bg-[#f5f5f5] text-[11px] text-[#666] sm:block"><div className="mx-auto flex max-w-[1320px] items-center justify-between px-4 py-2"><span>Welcome to {store.name} — discover great products and everyday deals.</span><div className="flex items-center gap-5"><span>Customer service</span><span>Track your order</span><span>{store.currency}</span></div></div></div>
+                <div className="hidden bg-[#f5f5f5] text-[11px] text-[#666] sm:block">
+                    <div className="mx-auto flex max-w-[1320px] items-center justify-between px-4 py-2">
+                        <span>Welcome to {store.name} — discover great products and everyday deals.</span>
+                        <div className="flex items-center gap-5">
+                            <span>Customer service</span>
+                            <span>Track your order</span>
+                            <span>{store.currency}</span>
+                        </div>
+                    </div>
+                </div>
                 <div className="mx-auto grid max-w-[1320px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 px-4 py-5 sm:px-6 lg:gap-8">
-                    <Link href="/" className="flex min-w-0 items-center gap-2.5">{store.logo_url ? <img src={store.logo_url} alt={store.name + ' logo'} className="h-12 w-12 object-contain" /> : <span className="flex h-12 w-12 items-center justify-center bg-[#222] text-lg font-black text-[#fcb800]"><Store className="h-5 w-5" /></span>}<span className="max-w-36 truncate text-lg font-extrabold tracking-tight text-[#222] sm:max-w-48 sm:text-2xl">{store.name}</span></Link>
-                    <form action="/" method="get" className="hidden h-12 min-w-0 overflow-hidden border-2 border-[#fcb800] bg-white md:flex"><select aria-label="Search category" name="category" className="w-36 border-r border-[#e5e5e5] bg-[#f7f7f7] px-3 text-xs text-[#555] outline-none"><option value="">All categories</option>{categories.map(([item]) => <option key={item} value={item}>{item}</option>)}</select><input name="q" placeholder="I'm shopping for..." className="min-w-0 flex-1 px-4 text-sm outline-none" /><button type="submit" aria-label="Search" className="flex w-14 items-center justify-center bg-[#fcb800] text-[#222] hover:bg-[#edaa00]"><Search className="h-4 w-4" /></button></form>
+                    <Link href="/" className="flex min-w-0 items-center gap-2.5">{store.logo_url ? <img src={store.logo_url} alt={store.name + ' logo'} className="h-12 w-12 object-contain" /> : <span className="flex h-12 w-12 items-center justify-center bg-[#222] text-lg font-black text-[#fcb800]"><Store className="h-5 w-5" /></span>}
+                        <span className="max-w-36 truncate text-lg font-extrabold tracking-tight text-[#222] sm:max-w-48 sm:text-2xl">{store.name}</span>
+                    </Link>
+                    <form action="/" method="get" className="hidden h-12 min-w-0 overflow-hidden border-2 border-[#fcb800] bg-white md:flex">
+                        <select aria-label="Search category" name="category" className="w-36 border-r border-[#e5e5e5] bg-[#f7f7f7] px-3 text-xs text-[#555] outline-none">
+                            <option value="">All categories</option>{categories.map(([item]) => <option key={item} value={item}>{item}</option>)}
+                        </select>
+                        <input name="q" placeholder="I'm shopping for..." className="min-w-0 flex-1 px-4 text-sm outline-none" />
+                        <button type="submit" aria-label="Search" className="flex w-14 items-center justify-center bg-[#fcb800] text-[#222] hover:bg-[#edaa00]">
+                            <Search className="h-4 w-4" />
+                        </button>
+                    </form>
                     <div className="flex items-center justify-end gap-2 sm:gap-4">
-
                         {
                             auth.user ? 
                                 <details className="relative">
@@ -96,7 +114,14 @@ export default function StorefrontIndex({ store, products, domain, cart_count }:
                         </Link>
                     </div>
                 </div>
-                <nav aria-label="Store navigation" className="hidden bg-[#222] md:block"><div className="mx-auto flex max-w-[1320px] items-center gap-7 overflow-x-auto px-4 py-3.5 text-xs font-bold uppercase tracking-wide text-white sm:px-6"><a href="#collection" className="whitespace-nowrap border-r border-white/20 pr-6">☰ Shop by Department</a><a href="/" className="whitespace-nowrap">Home</a><a href="#collection" className="whitespace-nowrap">Shop</a>{store.navigation.map((item, i) => <a key={i} href={item.url} className="whitespace-nowrap">{item.label}</a>)}<a href="/account/orders" className="ml-auto whitespace-nowrap">Track your order</a></div></nav>
+                <nav aria-label="Store navigation" className="hidden bg-[#222] md:block">
+                    <div className="mx-auto flex max-w-[1320px] items-center gap-7 overflow-x-auto px-4 py-3.5 text-xs font-bold uppercase tracking-wide text-white sm:px-6">
+                        <a href="#collection" className="whitespace-nowrap border-r border-white/20 pr-6">☰ Shop by Department</a>
+                        <a href="/" className="whitespace-nowrap">Home</a>
+                        <a href="#collection" className="whitespace-nowrap">Shop</a>{store.navigation.map((item, i) => <a key={i} href={item.url} className="whitespace-nowrap">{item.label}</a>)}
+                        <a href="/account/orders" className="ml-auto whitespace-nowrap">Track your order</a>
+                    </div>
+                </nav>
             </header>
             
             <main className="pb-20 md:pb-0">
