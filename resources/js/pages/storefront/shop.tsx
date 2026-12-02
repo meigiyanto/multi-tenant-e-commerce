@@ -17,29 +17,79 @@ export default function Shop({ store, categories, products, filters, cart_count 
     const submit = (event: FormEvent) => { event.preventDefault(); router.get('/shop', values, { preserveState: true, preserveScroll: true, replace: true }); };
     const clear = () => router.get('/shop', {}, { preserveState: true, preserveScroll: true });
     const update = (key: keyof Filters, value: string) => setValues((current) => ({ ...current, [key]: value }));
-    return <>
-        <Head title={'Shop - ' + store.name} />
-        <StorefrontShell storeName={store.name} currency={store.currency} logoUrl={store.logo_url} cartCount={cart_count}>
-            <main className="mx-auto max-w-[1320px] px-4 py-7 pb-16 sm:px-6">
-                <div className="mb-6 border-b border-[#e5e5e5] pb-5"><p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">Discover our collection</p><h1 className="mt-1 text-2xl font-extrabold uppercase tracking-tight sm:text-3xl">Shop</h1><p className="mt-2 text-sm text-slate-500">Browse and find the products you are looking for.</p></div>
-                <div className="grid items-start gap-6 lg:grid-cols-[250px_minmax(0,1fr)]">
-                    <aside className="border border-[#e8e8e8] bg-white p-4 sm:p-5">
-                        <div className="mb-4 flex items-center justify-between"><h2 className="flex items-center gap-2 text-sm font-extrabold uppercase"><Filter className="h-4 w-4" />Filters</h2><button type="button" onClick={clear} className="text-xs font-semibold text-slate-500 underline">Clear all</button></div>
-                        <form onSubmit={submit} className="grid gap-5">
-                            <label className="grid gap-2 text-xs font-bold text-[#444]">Search products<div className="flex border border-[#ddd]"><input value={values.q} onChange={(e) => update('q', e.target.value)} placeholder="Product name..." className="min-w-0 flex-1 px-3 py-2.5 text-sm font-normal outline-none" /><Search className="mr-3 h-4 w-4 self-center text-slate-400" /></div></label>
-                            <fieldset className="grid gap-2"><legend className="mb-1 text-xs font-bold text-[#444]">Categories</legend><label className="flex items-center gap-2 text-sm text-slate-600"><input type="radio" name="category" checked={!values.category} onChange={() => update('category', '')} />All categories</label>{categories.map((category) => <label key={category.id} className="flex items-center justify-between gap-2 text-sm text-slate-600"><span className="flex min-w-0 items-center gap-2"><input type="radio" name="category" checked={values.category === category.slug} onChange={() => update('category', category.slug)} /><span className="truncate">{category.name}</span></span><span className="text-xs text-slate-400">{category.products_count}</span></label>)}</fieldset>
-                            <fieldset className="grid grid-cols-2 gap-2"><legend className="mb-2 text-xs font-bold text-[#444]">Price range</legend><input type="number" min="0" value={values.min_price} onChange={(e) => update('min_price', e.target.value)} placeholder="Min" className="w-full border border-[#ddd] px-3 py-2.5 text-sm outline-none" /><input type="number" min="0" value={values.max_price} onChange={(e) => update('max_price', e.target.value)} placeholder="Max" className="w-full border border-[#ddd] px-3 py-2.5 text-sm outline-none" /></fieldset>
-                            <label className="flex items-center gap-2 text-sm text-slate-600"><input type="checkbox" checked={values.availability === 'in_stock'} onChange={(e) => update('availability', e.target.checked ? 'in_stock' : '')} />In-stock products only</label>
-                            <button type="submit" className="flex items-center justify-center gap-2 bg-[#222] px-4 py-3 text-xs font-bold uppercase tracking-wide text-white hover:bg-[#444]"><SlidersHorizontal className="h-4 w-4" />Apply filters</button>
-                        </form>
-                    </aside>
-                    <section className="min-w-0">
-                        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border border-[#e8e8e8] bg-white px-4 py-3"><p className="text-sm text-slate-500">Showing <b className="text-[#222]">{products.from ?? 0}–{products.to ?? 0}</b> of <b className="text-[#222]">{products.total}</b> products</p><label className="flex items-center gap-2 text-xs text-slate-500">Sort by<select value={values.sort} onChange={(e) => router.get('/shop', { ...values, sort: e.target.value }, { preserveScroll: true, replace: true })} className="border border-[#ddd] bg-white px-2 py-2 text-xs text-[#333]"><option value="latest">Newest</option><option value="oldest">Oldest</option><option value="price_asc">Price: low to high</option><option value="price_desc">Price: high to low</option><option value="name_asc">Name: A–Z</option><option value="name_desc">Name: Z–A</option></select></label><label className="flex items-center gap-2 text-xs text-slate-500">Show<select value={values.per_page} onChange={(e) => router.get('/shop', { ...values, per_page: e.target.value }, { preserveScroll: true, replace: true })} className="border border-[#ddd] bg-white px-2 py-2 text-xs text-[#333]"><option value="12">12</option><option value="24">24</option><option value="48">48</option></select></label></div>
-                        {products.data.length ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">{products.data.map((product) => <article key={product.id} className="group border border-[#e8e8e8] bg-white p-2 transition hover:shadow-md"><Link href={'/products/' + product.slug} className="block"><div className="relative aspect-[4/5] overflow-hidden bg-[#f3f3f3]">{product.image_url ? <img src={product.image_url} alt={product.name} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" /> : <div className="flex h-full items-center justify-center text-slate-400"><Package className="h-9 w-9" /></div>}{!product.in_stock ? <span className="absolute left-2 top-2 bg-white/95 px-2 py-1 text-[9px] font-bold uppercase text-slate-600">Sold out</span> : null}</div><div className="px-1 pb-2 pt-3"><p className="min-h-4 text-[10px] uppercase tracking-wide text-slate-400">{product.category || 'General'}</p><h3 className="mt-1 line-clamp-2 min-h-10 text-xs font-semibold leading-5 text-[#444] sm:text-sm">{product.name}</h3><div className="mt-2 flex flex-wrap items-baseline gap-2"><span className="text-sm font-bold" style={{ color: store.accent_color }}>{money(product.price)}</span>{product.compare_at_price && Number(product.compare_at_price) > Number(product.price) ? <span className="text-[10px] text-slate-400 line-through">{money(product.compare_at_price)}</span> : null}</div></div></Link></article>)}</div> : <div className="border border-dashed border-[#ddd] bg-white px-6 py-20 text-center"><Package className="mx-auto mb-3 h-9 w-9 text-slate-400" /><h2 className="font-semibold text-[#333]">No products found</h2><p className="mt-1 text-sm text-slate-500">Try adjusting your filters or search terms.</p><button type="button" onClick={clear} className="mt-4 text-sm font-semibold underline">Clear filters</button></div>}
-                        {products.last_page > 1 ? <nav aria-label="Product pagination" className="mt-6 flex flex-wrap justify-center gap-2">{products.links.map((link, index) => <button key={index} type="button" disabled={!link.url} onClick={() => link.url && router.visit(link.url, { preserveScroll: true })}  className={'min-w-9 border px-3 py-2 text-sm ' + (link.active ? 'border-[#222] bg-[#222] text-white' : 'border-[#ddd] bg-white text-[#444]') + (!link.url ? ' opacity-40' : '')} />)}</nav> : null}
-                    </section>
-                </div>
-            </main>
-        </StorefrontShell>
-    </>;
+    
+    return (
+        <>
+            <Head title={'Shop - ' + store.name} />
+            <StorefrontShell storeName={store.name} currency={store.currency} logoUrl={store.logo_url} cartCount={cart_count}>
+                <main className="mx-auto max-w-[1320px] px-4 py-5 pb-16 sm:px-6">
+                    <div className="mb-6 border-b border-[#e5e5e5] pb-3">
+                        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">Discover our collection</p>
+                        <h1 className="mt-1 text-2xl font-extrabold uppercase tracking-tight sm:text-3xl">Shop</h1>
+                        <p className="mt-2 text-sm text-slate-500">Browse and find the products you are looking for.</p>
+                    </div>
+                    <div className="grid items-start gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
+                        <aside className="border border-[#e8e8e8] bg-white sm:p-5">
+                            <div className="mb-4 flex items-center justify-between">
+                                <h2 className="flex items-center gap-2 text-sm font-extrabold uppercase">
+                                    <Filter className="h-4 w-4" />Filters
+                                </h2>
+                                <button type="button" onClick={clear} className="text-xs font-semibold text-slate-500 underline">Clear all</button>
+                            </div>
+                            <form onSubmit={submit} className="grid gap-5">
+                                <label className="grid gap-2 text-xs font-bold text-[#444]">Search products<div className="flex border border-[#ddd]"><input value={values.q} onChange={(e) => update('q', e.target.value)} placeholder="Product name..." className="min-w-0 flex-1 px-3 py-2.5 text-sm font-normal outline-none" /><Search className="mr-3 h-4 w-4 self-center text-slate-400" /></div></label>
+                                <fieldset className="grid gap-2">
+                                    <legend className="mb-1 text-xs font-bold text-[#444]">Categories</legend>
+                                    <label className="flex items-center gap-2 text-sm text-slate-600">
+                                        <input type="radio" name="category" checked={!values.category} onChange={() => update('category', '')} />All categories</label>
+                                        {categories.map((category) => 
+                                            <label key={category.id} className="flex items-center justify-between gap-2 text-sm text-slate-600">
+                                                <span className="flex min-w-0 items-center gap-2">
+                                                    <input type="radio" name="category" checked={values.category === category.slug} onChange={() => update('category', category.slug)} />
+                                                    <span className="truncate">{category.name}</span>
+                                                </span>
+                                                <span className="text-xs text-slate-400">{category.products_count}</span>
+                                            </label>
+                                       )}
+                                </fieldset>
+                                <fieldset className="grid grid-cols-2 gap-2">
+                                    <legend className="mb-2 text-xs font-bold text-[#444]">Price range</legend>
+                                    <input type="number" min="0" value={values.min_price} onChange={(e) => update('min_price', e.target.value)} placeholder="Min" className="w-full border border-[#ddd] px-3 py-2.5 text-sm outline-none" />
+                                    <input type="number" min="0" value={values.max_price} onChange={(e) => update('max_price', e.target.value)} placeholder="Max" className="w-full border border-[#ddd] px-3 py-2.5 text-sm outline-none" />
+                                </fieldset>
+                                <label className="flex items-center gap-2 text-sm text-slate-600"><input type="checkbox" checked={values.availability === 'in_stock'} onChange={(e) => update('availability', e.target.checked ? 'in_stock' : '')} />In-stock products only</label>
+                                <button type="submit" className="flex items-center justify-center gap-2 bg-[#222] px-4 py-3 text-xs font-bold uppercase tracking-wide text-white hover:bg-[#444]">
+                                    <SlidersHorizontal className="h-4 w-4" />Apply filters
+                                </button>
+                            </form>
+                        </aside>
+                        <section className="min-w-0">
+                            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border border-[#e8e8e8] bg-white px-4 py-3">
+                                <p className="text-sm text-slate-500">Showing <b className="text-[#222]">{products.from ?? 0}–{products.to ?? 0}</b> of <b className="text-[#222]">{products.total}</b> products</p>
+                                <label className="flex items-center gap-2 text-xs text-slate-500">Sort by
+                                    <select value={values.sort} onChange={(e) => router.get('/shop', { ...values, sort: e.target.value }, { preserveScroll: true, replace: true })} className="border border-[#ddd] bg-white px-2 py-2 text-xs text-[#333]">
+                                        <option value="latest">Newest</option>
+                                        <option value="oldest">Oldest</option>
+                                        <option value="price_asc">Price: low to high</option>
+                                        <option value="price_desc">Price: high to low</option>
+                                        <option value="name_asc">Name: A–Z</option>
+                                        <option value="name_desc">Name: Z–A</option>
+                                    </select>
+                                </label>
+                                <label className="flex items-center gap-2 text-xs text-slate-500">Show
+                                    <select value={values.per_page} onChange={(e) => router.get('/shop', { ...values, per_page: e.target.value }, { preserveScroll: true, replace: true })} className="border border-[#ddd] bg-white px-2 py-2 text-xs text-[#333]">
+                                        <option value="12">12</option>
+                                        <option value="24">24</option>
+                                        <option value="48">48</option>
+                                    </select>
+                                </label>
+                            </div>
+                            {products.data.length ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">{products.data.map((product) => <article key={product.id} className="group border border-[#e8e8e8] bg-white p-2 transition hover:shadow-md"><Link href={'/products/' + product.slug} className="block"><div className="relative aspect-[4/5] overflow-hidden bg-[#f3f3f3]">{product.image_url ? <img src={product.image_url} alt={product.name} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" /> : <div className="flex h-full items-center justify-center text-slate-400"><Package className="h-9 w-9" /></div>}{!product.in_stock ? <span className="absolute left-2 top-2 bg-white/95 px-2 py-1 text-[9px] font-bold uppercase text-slate-600">Sold out</span> : null}</div><div className="px-1 pb-2 pt-3"><p className="min-h-4 text-[10px] uppercase tracking-wide text-slate-400">{product.category || 'General'}</p><h3 className="mt-1 line-clamp-2 min-h-10 text-xs font-semibold leading-5 text-[#444] sm:text-sm">{product.name}</h3><div className="mt-2 flex flex-wrap items-baseline gap-2"><span className="text-sm font-bold" style={{ color: store.accent_color }}>{money(product.price)}</span>{product.compare_at_price && Number(product.compare_at_price) > Number(product.price) ? <span className="text-[10px] text-slate-400 line-through">{money(product.compare_at_price)}</span> : null}</div></div></Link></article>)}</div> : <div className="border border-dashed border-[#ddd] bg-white px-6 py-20 text-center"><Package className="mx-auto mb-3 h-9 w-9 text-slate-400" /><h2 className="font-semibold text-[#333]">No products found</h2><p className="mt-1 text-sm text-slate-500">Try adjusting your filters or search terms.</p><button type="button" onClick={clear} className="mt-4 text-sm font-semibold underline">Clear filters</button></div>}
+                            {products.last_page > 1 ? <nav aria-label="Product pagination" className="mt-6 flex flex-wrap justify-center gap-2">{products.links.map((link, index) => <button key={index} type="button" disabled={!link.url} onClick={() => link.url && router.visit(link.url, { preserveScroll: true })}  className={'min-w-9 border px-3 py-2 text-sm ' + (link.active ? 'border-[#222] bg-[#222] text-white' : 'border-[#ddd] bg-white text-[#444]') + (!link.url ? ' opacity-40' : '')} />)}</nav> : null}
+                        </section>
+                    </div>
+                </main>
+            </StorefrontShell>
+        </>
+    );
 }
