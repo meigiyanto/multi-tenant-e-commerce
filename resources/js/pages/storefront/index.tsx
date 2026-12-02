@@ -58,7 +58,7 @@ export default function StorefrontIndex({ store, products, categories: storeCate
                     </Link>
                     <form action="/" method="get" className="hidden h-12 min-w-0 overflow-hidden border-2 border-[#fcb800] bg-white md:flex">
                         <select aria-label="Search category" name="category" className="w-36 border-r border-[#e5e5e5] bg-[#f7f7f7] px-3 text-xs text-[#555] outline-none">
-                            <option value="">All categories</option>{categories.map(([item]) => <option key={item} value={item}>{item}</option>)}
+                            <option value="">All categories</option>{storeCategories.map((item) => <option key={item.id} value={item.slug}>{item.name}</option>)}
                         </select>
                         <input name="q" placeholder="I'm shopping for..." className="min-w-0 flex-1 px-4 text-sm outline-none" />
                         <button type="submit" aria-label="Search" className="flex w-14 items-center justify-center bg-[#fcb800] text-[#222] hover:bg-[#edaa00]">
