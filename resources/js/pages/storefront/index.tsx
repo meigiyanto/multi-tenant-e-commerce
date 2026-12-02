@@ -3,16 +3,18 @@ import { useEffect, useMemo, useState } from 'react';
 import { CreditCard, Headset, Heart, Mail, MapPin, Package, Undo2, Phone, Search, ShoppingBag, Store, Truck, X, LoaderCircle, UserRound, LogOut, ClipboardList, Menu, Grid2X2 } from 'lucide-react';
 
 type Variant = { id: number; name: string; options: Record<string, string>; price: string; stock: number | null };
+type StoreCategory = { id: number; name: string; slug: string };
 type Product = { id: number; name: string; slug: string; description: string | null; category: string | null; price: string; compare_at_price: string | null; image_url: string | null; in_stock: boolean; variants: Variant[] };
 type Props = {
     auth: { user: { id: number; name: string; email: string } | null; isPlatformAdmin: boolean };
     store: { name: string; slug: string; currency: string; description: string; logo_url: string | null; banner_url: string | null; primary_color: string; accent_color: string; navigation: { label: string; url: string }[]; contact: { email: string; phone: string; address: string } };
     products: Product[];
+    categories: StoreCategory[];
     domain: string | null;
     cart_count: number;
 };
 
-export default function StorefrontIndex({ store, products, domain, cart_count }: Props) {
+export default function StorefrontIndex({ store, products, categories: storeCategories, domain, cart_count }: Props) {
     const { auth } = usePage<Props>().props;
     const [active, setActive] = useState<Product | null>(null);
     const [variantId, setVariantId] = useState<number | null>(null);
@@ -21,6 +23,7 @@ export default function StorefrontIndex({ store, products, domain, cart_count }:
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
     const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+    const [departmentMenuOpen, setDepartmentMenuOpen] = useState(false);
     useEffect(() => setCartCount(cart_count), [cart_count]);
     const categoryGroups = useMemo(() => Object.entries(products.reduce<Record<string, Product[]>>((groups, product) => {
         if (product.category) (groups[product.category] ??= []).push(product);
