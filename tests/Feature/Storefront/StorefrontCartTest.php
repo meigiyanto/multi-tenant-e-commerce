@@ -130,13 +130,14 @@ class StorefrontCartTest extends TestCase
         ]);
     }
 
-    public function test_storefront_displays_the_authenticated_customer_identity(): void
+    public function test_storefront_displays_the_authenticated_customer_identity_on_a_custom_domain(): void
     {
         [$store] = $this->activeStoreWithVariant();
+        $store->domains()->where('is_primary', true)->update(['domain' => 'nuvora-1.localhost']);
         $customer = $this->createCustomer($store, ['name' => 'Storefront Customer', 'email' => 'customer@example.com']);
 
         $this->actingAs($customer, 'customer')
-            ->get('http://'.$store->slug.'.localhost/')
+            ->get('http://nuvora-1.localhost/')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('storefront/index')
