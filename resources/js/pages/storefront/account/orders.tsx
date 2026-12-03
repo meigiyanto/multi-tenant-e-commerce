@@ -23,20 +23,21 @@ type Order = {
     can_request_refund: boolean;
     refund_request: RefundRequest;
 };
-type OrderedProduct = {
-    product_id: number;
+type OrderItem = {
+    product_id: number | null;
     name: string;
     image_url: string | null;
     product_url: string | null;
+    variant_name: string | null;
+    sku: string | null;
+    options: Record<string, string> | null;
     quantity: number;
-    orders_count: number;
-    last_ordered_at: string | null;
     unit_price: string;
-    currency: string;
+    line_total: string;
 };
 type Props = { store: { name: string; currency: string }; orders: Order[]; ordered_products: OrderedProduct[] };
 
-export default function CustomerOrders({ store, orders, ordered_products }: Props) {
+export default function CustomerOrders({ store, orders }: Props) {
     const money = (amount: string, currency: string) =>
         new Intl.NumberFormat('en-US', {
             style: 'currency',
@@ -45,45 +46,6 @@ export default function CustomerOrders({ store, orders, ordered_products }: Prop
         }).format(Number(amount));
     return (
         <CustomerAccountLayout title="My orders" storeName={store.name}>
-            {ordered_products.length ? (
-                <section className="mb-6 rounded-lg border border-black/10 bg-white p-5">
-                    <div className="mb-4">
-                        <h2 className="text-base font-bold">Previously Ordered Products</h2>
-                        <p className="mt-1 text-sm text-slate-500">Products you have purchased from this store.</p>
-                    </div>
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                        {ordered_products.map((product) => {
-                            const content = (
-                                <>
-                                    <div className="h-20 w-20 shrink-0 overflow-hidden rounded-md bg-slate-100">
-                                        {product.image_url ? (
-                                            <img src={product.image_url} alt={product.name} loading="lazy" className="h-full w-full object-cover" />
-                                        ) : (
-                                            <div className="flex h-full items-center justify-center text-slate-400">
-                                                <Package className="h-7 w-7" />
-                                            </div>
-                                        )}
-                                    </div>
-                                    <div className="min-w-0 flex-1">
-                                        <h3 className="line-clamp-2 text-sm font-semibold">{product.name}</h3>
-                                        <p className="mt-1 text-xs text-slate-500">Purchased {product.quantity} {product.quantity === 1 ? 'time' : 'times'} · {product.orders_count} {product.orders_count === 1 ? 'order' : 'orders'}</p>
-                                        <p className="mt-1 text-xs text-slate-500">Last ordered: {product.last_ordered_at ? new Date(product.last_ordered_at).toLocaleDateString('en-US') : 'Date unavailable'}</p>
-                                    </div>
-                                </>
-                            );
-                            return product.product_url ? (
-                                <Link key={product.product_id} href={product.product_url} className="flex min-w-0 gap-3 rounded-md border border-black/10 p-3 transition hover:border-black/30">
-                                    {content}
-                                </Link>
-                            ) : (
-                                <div key={product.product_id} className="flex min-w-0 gap-3 rounded-md border border-black/10 p-3">
-                                    {content}
-                                </div>
-                            );
-                        })}
-                    </div>
-                </section>
-            ) : null}
             {orders.length ? (
                 <div className="space-y-4">
                     {orders.map((order) => (
@@ -105,6 +67,40 @@ export default function CustomerOrders({ store, orders, ordered_products }: Prop
                                     <p className="mt-1 text-xs capitalize text-slate-500">{order.payment_status.replaceAll('_', ' ')}</p>
                                 </div>
                             </div>
+                            {order.items.length ? (
+                                <div className="mt-4 border-t border-black/5 pt-4">
+                                    <h3 className="mb-3 text-sm font-semibold">Order items</h3>
+                                    <div className="space-y-3">
+                                        {order.items.map((item, index) => (
+                                            <div key={`${item.product_id ?? 'item'}-${index}`} className="flex flex-col gap-3 rounded-md border border-black/10 p-3 sm:flex-row sm:items-center">
+                                                <div className="h-20 w-20 shrink-0 overflow-hidden rounded-md bg-slate-100">
+                                                    {item.image_url ? (
+                                                        <img src={item.image_url} alt={item.name} loading="lazy" className="h-full w-full object-cover" />
+                                                    ) : (
+                                                        <div className="flex h-full items-center justify-center text-slate-400">
+                                                            <Package className="h-7 w-7" />
+                                                        </div>
+                                                    )}
+                                                </div>
+                                                <div className="min-w-0 flex-1">
+                                                    {item.product_url ? (
+                                                        <Link href={item.product_url} className="text-sm font-semibold hover:underline">{item.name}</Link>
+                                                    ) : (
+                                                        <p className="text-sm font-semibold">{item.name}</p>
+                                                    )}
+                                                    {item.variant_name ? <p className="mt-1 text-xs text-slate-500">Variant: {item.variant_name}</p> : null}
+                                                    {item.sku ? <p className="mt-1 text-xs text-slate-500">SKU: {item.sku}</p> : null}
+                                                    {item.options && Object.keys(item.options).length ? (
+                                                        <p className="mt-1 text-xs text-slate-500">{Object.entries(item.options).map(([key, value]) => `${key}: ${value}`).join(' · ')}</p>
+                                                    ) : null}
+                                                    <p className="mt-1 text-xs text-slate-500">Qty: {item.quantity} × {money(item.unit_price, order.currency)}</p>
+                                                </div>
+                                                <p className="shrink-0 text-sm font-semibold sm:text-right">{money(item.line_total, order.currency)}</p>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            ) : null}
                             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-black/5 pt-4">
                                 <div className="flex items-center gap-2 text-sm text-slate-600">
                                     <Package className="h-4 w-4" />
