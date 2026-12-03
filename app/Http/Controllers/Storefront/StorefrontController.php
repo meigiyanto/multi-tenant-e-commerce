@@ -24,7 +24,6 @@ class StorefrontController extends Controller
         $settings = $store->storefrontSettings();
         $categories = $store->categories()
             ->where('is_active', true)
-            ->whereHas('products', fn ($query) => $query->where('status', 'active'))
             ->orderBy('sort_order')
             ->orderBy('name')
             ->get(['id', 'name', 'slug']);
