@@ -2,10 +2,10 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Store;
 use App\Models\StoreDomain;
 use App\Services\Storefront\CartService;
 use App\Services\Storefront\CartSessionService;
-use App\Support\Stores\StoreContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -56,7 +56,7 @@ class HandleInertiaRequests extends Middleware
         $user = $isStorefront ? $customer : $platformUser;
         $storefrontHeader = null;
         if ($isStorefront) {
-            $store = app(StoreContext::class)->store();
+            $store = $storeId !== null ? Store::query()->find($storeId) : null;
             if ($store !== null) {
                 $settings = $store->storefrontSettings();
                 $storefrontHeader = [
