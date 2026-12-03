@@ -1,6 +1,7 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useMemo, useState } from 'react';
-import { CreditCard, Headset, Heart, Mail, MapPin, Package, Undo2, Phone, Search, ShoppingBag, Store, Truck, X, LoaderCircle, UserRound, LogOut, ClipboardList, Menu, Grid2X2 } from 'lucide-react';
+import StorefrontCartLink from '@/components/storefront/storefront-cart-link';
+import { CreditCard, Headset, Heart, Mail, MapPin, Package, Undo2, Phone, Search, Store, Truck, X, LoaderCircle, UserRound, LogOut, ClipboardList, Menu, Grid2X2 } from 'lucide-react';
 
 type Variant = { id: number; name: string; options: Record<string, string>; price: string; stock: number | null };
 type StoreCategory = { id: number; name: string; slug: string };
@@ -114,12 +115,12 @@ export default function StorefrontIndex({ store, products, categories: storeCate
                                 <Heart className="h-5 w-5" />
                             </span>
                         </Link>
-                        <Link href="/cart" aria-label={`Shopping cart, ${cartCount} items`} className="relative flex h-10 items-center gap-2 text-[#333]">
-                            <ShoppingBag className="h-6 w-6" />
-                            {/*<span className="hidden text-xs leading-4 lg:block">Your Cart<br/><b>{cartCount} item(s)</b></span>{cartCount > 0 ? <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#fcb800] px-1 text-[10px] font-bold text-[#222]">{cartCount}</span> : null}*/}
-                        </Link>
+
+                        <StorefrontCartLink count={cartCount} />
+
                     </div>
                 </div>
+                
                 <nav aria-label="Store navigation" className="hidden bg-[#222] md:block">
                     <div className="mx-auto flex max-w-[1320px] items-center gap-7 px-4 text-xs font-bold uppercase tracking-wide text-white sm:px-6">
                         <div className="relative py-3.5" onMouseEnter={() => setDepartmentMenuOpen(true)} onMouseLeave={() => setDepartmentMenuOpen(false)}>
