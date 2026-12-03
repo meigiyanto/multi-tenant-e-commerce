@@ -1,5 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { ClipboardList, GitCompare, Headphones, Heart, LogOut, Search, Store, UserRound } from 'lucide-react';
+import { ArrowRight, ClipboardList, GitCompare, Headphones, Heart, LogOut, Search, Store, UserRound } from 'lucide-react';
 import { useState } from 'react';
 import StorefrontCartLink from '@/components/storefront/storefront-cart-link';
 
@@ -176,7 +176,7 @@ export default function StorefrontHeader({ storeName, currency = 'IDR', logoUrl,
                                                 className="flex items-center justify-between gap-2 px-2 py-2.5 text-xs font-semibold text-[#555] transition hover:bg-[#fff8e6] hover:text-[#222]">
                                                 <span>{category.name}</span>
                                                 <span aria-hidden="true" className="text-[#aaa]">
-                                                    ›
+                                                    <ArrowRight className="h-12 w-12" />
                                                 </span>
                                             </Link>
                                         ))}
