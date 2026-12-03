@@ -3,7 +3,11 @@
 namespace App\Http\Middleware;
 
 use App\Models\StoreDomain;
+use App\Services\Storefront\CartService;
+use App\Services\Storefront\CartSessionService;
+use App\Support\Stores\StoreContext;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Middleware;
 
@@ -50,10 +54,22 @@ class HandleInertiaRequests extends Middleware
             }
         }
         $user = $isStorefront ? $customer : $platformUser;
+        $storefrontHeader = null;
+        if ($isStorefront) {
+            $store = app(StoreContext::class)->store();
+            if ($store !== null) {
+                $settings = $store->storefrontSettings();
+                $storefrontHeader = [
+                    'logo_url' => filled($settings['logo_path'] ?? null) ? Storage::disk('public')->url($settings['logo_path']) : null,
+                    'cart_count' => app(CartService::class)->countForSession($store, app(CartSessionService::class)->id($request)),
+                ];
+            }
+        }
 
         return [
             ...parent::share($request),
             'name' => config('app.name'),
+            'storefrontHeader' => $storefrontHeader,
             'auth' => [
                 'user' => $user,
                 'isPlatformAdmin' => ! $isStorefront && ($platformUser?->isPlatformAdmin() ?? false),
