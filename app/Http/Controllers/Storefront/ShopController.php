@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Storefront;
 
 use App\Http\Controllers\Controller;
+use App\Models\CustomerWishlist;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Services\Storefront\CartService;
@@ -72,6 +73,11 @@ class ShopController extends Controller
             default => $query->latest(),
         };
 
+        $customer = $request->user('customer');
+        $wishlistedProductIds = $customer !== null && (int) $customer->store_id === (int) $store->id
+            ? CustomerWishlist::query()->where('store_id', $store->id)->where('customer_id', $customer->id)->pluck('product_id')->all()
+            : [];
+
         $products = $query->paginate((int) ($filters['per_page'] ?? 12))->withQueryString()->through(
             fn (Product $product): array => [
                 'id' => $product->id,
@@ -83,6 +89,7 @@ class ShopController extends Controller
                 'compare_at_price' => $product->compare_at_price,
                 'rating' => round((float) ($product->reviews_avg_rating ?? 0), 1),
                 'reviews_count' => (int) ($product->reviews_count ?? 0),
+                'is_wishlisted' => in_array($product->id, $wishlistedProductIds, true),
                 'image_url' => ($image = $product->images->firstWhere('is_primary', true) ?? $product->images->first())
                     ? Storage::disk('public')->url($image->path) : null,
                 'in_stock' => ! $product->track_inventory || $product->variants->contains(
