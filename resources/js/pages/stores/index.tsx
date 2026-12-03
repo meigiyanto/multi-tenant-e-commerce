@@ -33,11 +33,14 @@ export default function StoresIndex({ team, canManageStores, stores }: Props) {
                     <div className="m-2">
                         <Button asChild variant="outline" size="sm" className="mb-2">
                             <Link href={`/settings/teams/${team.slug}`}>
-                                <ArrowLeft /> Go back</Link>
+                                <ArrowLeft /> Go back
+                            </Link>
                         </Button>
                         <Heading variant="small" title="Stores" description={`Manage storefronts owned by ${team.name}.`} />
                     </div>
-                    <Badge className="mr-2" variant="secondary">{stores.length} {stores.length === 1 ? 'store' : 'stores'}</Badge>
+                    <Badge className="mr-2" variant="secondary">
+                        {stores.length} {stores.length === 1 ? 'store' : 'stores'}
+                    </Badge>
                 </div>
 
                 {canManageStores ? (
@@ -87,7 +90,7 @@ export default function StoresIndex({ team, canManageStores, stores }: Props) {
                         <p className="mt-1 text-sm text-muted-foreground">Store activation and storefront availability may be restricted until this Team becomes active.</p>
                     </div>
                 ) : null}
-                
+
                 <section className="space-y-6 m-2">
                     <h2 className="font-semibold">Your stores</h2>
                     {stores.length > 0 ? (
@@ -95,15 +98,25 @@ export default function StoresIndex({ team, canManageStores, stores }: Props) {
                             {stores.map((store) => (
                                 <article key={store.id} className="flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between">
                                     <div className="flex items-center gap-3">
-                                        <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-muted"><StoreIcon className="h-5 w-5 text-muted-foreground" /></div>
+                                        <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-muted">
+                                            <StoreIcon className="h-5 w-5 text-muted-foreground" />
+                                        </div>
                                         <div>
-                                            <h3 className="font-medium"><Link className="hover:underline" href={`/settings/teams/${team.slug}/stores/${store.id}`}>{store.name}</Link></h3>
-                                            <p className="text-sm text-muted-foreground">/{store.slug} · {store.timezone} · {store.currency}</p>
+                                            <h3 className="font-medium">
+                                                <Link className="hover:underline" href={`/settings/teams/${team.slug}/stores/${store.id}`}>
+                                                    {store.name}
+                                                </Link>
+                                            </h3>
+                                            <p className="text-sm text-muted-foreground">
+                                                /{store.slug} · {store.timezone} · {store.currency}
+                                            </p>
                                         </div>
                                     </div>
                                     <div className="flex items-center gap-3">
                                         <Badge variant={store.status === 'active' ? 'default' : 'secondary'}>{store.status}</Badge>
-                                        <span className="flex items-center gap-1 text-sm text-muted-foreground"><Globe2 className="h-4 w-4" /> {store.custom_domains_count} custom domains</span>
+                                        <span className="flex items-center gap-1 text-sm text-muted-foreground">
+                                            <Globe2 className="h-4 w-4" /> {store.custom_domains_count} custom domains
+                                        </span>
                                     </div>
                                 </article>
                             ))}

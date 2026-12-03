@@ -2,7 +2,12 @@ import { Form, Head } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 
 type Props = {
-    invitation: { code?: string; teamName: string; email: string; role?: string };
+    invitation: {
+        code?: string;
+        teamName: string;
+        email: string;
+        role?: string;
+    };
     status: 'pending' | 'accepted' | 'expired';
     authenticatedEmail?: string | null;
     emailMatches: boolean;
@@ -32,7 +37,9 @@ export default function ShowInvitation({ invitation, status, authenticatedEmail,
                                 You are currently signed in as <strong>{authenticatedEmail}</strong>. This invitation belongs to <strong>{invitation.email}</strong>. You must switch accounts before accepting it.
                             </div>
                             <Form action={`${base}/switch-account`} method="post">
-                                <Button type="submit" className="w-full">Sign out and continue with invited account</Button>
+                                <Button type="submit" className="w-full">
+                                    Sign out and continue with invited account
+                                </Button>
                             </Form>
                         </div>
                     )}
@@ -40,10 +47,14 @@ export default function ShowInvitation({ invitation, status, authenticatedEmail,
                         <div className="space-y-3">
                             <p className="rounded-md bg-muted p-4 text-sm">You are signed in with the invited email address. You can now accept or decline this invitation.</p>
                             <Form action={`${base}/accept`} method="post">
-                                <Button type="submit" className="w-full">Accept invitation</Button>
+                                <Button type="submit" className="w-full">
+                                    Accept invitation
+                                </Button>
                             </Form>
                             <Form action={base} method="delete">
-                                <Button type="submit" variant="outline" className="w-full">Decline invitation</Button>
+                                <Button type="submit" variant="outline" className="w-full">
+                                    Decline invitation
+                                </Button>
                             </Form>
                         </div>
                     )}

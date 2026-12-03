@@ -17,15 +17,38 @@ export default function CustomerRegister({ store }: Props) {
                 <Form action="/account/register" method="post" className="space-y-4">
                     {({ errors, processing }) => (
                         <>
-                            <div className="space-y-2"><Label htmlFor="name">Name</Label><Input id="name" name="name" required autoComplete="name" /><InputError message={errors.name} /></div>
-                            <div className="space-y-2"><Label htmlFor="email">Email</Label><Input id="email" name="email" type="email" required autoComplete="email" /><InputError message={errors.email} /></div>
-                            <div className="space-y-2"><Label htmlFor="password">Password</Label><Input id="password" name="password" type="password" required autoComplete="new-password" /><InputError message={errors.password} /></div>
-                            <div className="space-y-2"><Label htmlFor="password_confirmation">Confirm password</Label><Input id="password_confirmation" name="password_confirmation" type="password" required autoComplete="new-password" /><InputError message={errors.password_confirmation} /></div>
-                            <Button type="submit" disabled={processing} className="w-full">Create account</Button>
+                            <div className="space-y-2">
+                                <Label htmlFor="name">Name</Label>
+                                <Input id="name" name="name" required autoComplete="name" />
+                                <InputError message={errors.name} />
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="email">Email</Label>
+                                <Input id="email" name="email" type="email" required autoComplete="email" />
+                                <InputError message={errors.email} />
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="password">Password</Label>
+                                <Input id="password" name="password" type="password" required autoComplete="new-password" />
+                                <InputError message={errors.password} />
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="password_confirmation">Confirm password</Label>
+                                <Input id="password_confirmation" name="password_confirmation" type="password" required autoComplete="new-password" />
+                                <InputError message={errors.password_confirmation} />
+                            </div>
+                            <Button type="submit" disabled={processing} className="w-full">
+                                Create account
+                            </Button>
                         </>
                     )}
                 </Form>
-                <p className="text-sm">Already have an account? <Link className="underline" href="/account/login">Log in</Link></p>
+                <p className="text-sm">
+                    Already have an account?{' '}
+                    <Link className="underline" href="/account/login">
+                        Log in
+                    </Link>
+                </p>
             </div>
         </StorefrontShell>
     );

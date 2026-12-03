@@ -5,15 +5,7 @@ import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
 import { TeamSwitcher } from '@/components/team-switcher';
-import {
-    Sidebar,
-    SidebarContent,
-    SidebarFooter,
-    SidebarHeader,
-    SidebarMenu,
-    SidebarMenuButton,
-    SidebarMenuItem,
-} from '@/components/ui/sidebar';
+import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
 import type { NavItem } from '@/types';
 
@@ -24,20 +16,30 @@ export function AppSidebar() {
 
     const mainNavItems: NavItem[] = [
         ...(currentTeam ? [{ title: 'Dashboard', href: dashboardUrl, icon: LayoutGrid }] : []),
-        { title: 'Merchant application', href: '/merchant/application', icon: Building2 },
-        ...(auth.isPlatformAdmin ? [{
-            title: 'Platform Teams',
-            href: '/platform/admin/teams',
-            icon: ShieldCheck,
-        }, {
-            title: 'Notifications' + (platformNotifications?.unread_count ? ` (${platformNotifications.unread_count})` : ''),
-            href: '/platform/admin/notifications',
-            icon: Bell,
-        }, {
-            title: 'Refund Requests',
-            href: '/platform/admin/refunds',
-            icon: ReceiptText,
-        }] : []),
+        {
+            title: 'Merchant application',
+            href: '/merchant/application',
+            icon: Building2,
+        },
+        ...(auth.isPlatformAdmin
+            ? [
+                  {
+                      title: 'Platform Teams',
+                      href: '/platform/admin/teams',
+                      icon: ShieldCheck,
+                  },
+                  {
+                      title: 'Notifications' + (platformNotifications?.unread_count ? ` (${platformNotifications.unread_count})` : ''),
+                      href: '/platform/admin/notifications',
+                      icon: Bell,
+                  },
+                  {
+                      title: 'Refund Requests',
+                      href: '/platform/admin/refunds',
+                      icon: ReceiptText,
+                  },
+              ]
+            : []),
     ];
 
     const footerNavItems: NavItem[] = [

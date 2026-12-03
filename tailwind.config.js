@@ -1,30 +1,15 @@
 import animate from 'tailwindcss-animate';
 import plugin from 'tailwindcss/plugin';
 
-const color = (name) =>
-    `hsl(var(--${name}) / <alpha-value>)`;
+const color = (name) => `hsl(var(--${name}) / <alpha-value>)`;
 
 export default {
     darkMode: ['class'],
-    content: [
-        './resources/**/*.blade.php',
-        './resources/**/*.{js,ts,jsx,tsx}',
-        './app/**/*.php',
-        './vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php',
-    ],
+    content: ['./resources/**/*.blade.php', './resources/**/*.{js,ts,jsx,tsx}', './app/**/*.php', './vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php'],
     theme: {
         extend: {
             fontFamily: {
-                sans: [
-                    'Instrument Sans',
-                    'ui-sans-serif',
-                    'system-ui',
-                    'sans-serif',
-                    'Apple Color Emoji',
-                    'Segoe UI Emoji',
-                    'Segoe UI Symbol',
-                    'Noto Color Emoji',
-                ],
+                sans: ['Instrument Sans', 'ui-sans-serif', 'system-ui', 'sans-serif', 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji'],
             },
             borderRadius: {
                 xs: '2px',
