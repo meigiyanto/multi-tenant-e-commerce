@@ -14,8 +14,9 @@ type Props = {
 };
 
 export default function StorefrontShell({ children, storeName = 'Store', currency = 'IDR', cartCount = 0, logoUrl, title }: Props) {
-    const { storefrontHeader, categories: pageCategories } = usePage<{
+    const { storefrontHeader, storefrontCategories, categories: pageCategories } = usePage<{
         categories?: { id: number; name: string; slug: string }[];
+        storefrontCategories?: { id: number; name: string; slug: string }[];
         storefrontHeader?: { logo_url?: string | null; cart_count?: number } | null;
     }>().props;
     const effectiveLogoUrl = logoUrl ?? storefrontHeader?.logo_url ?? null;
@@ -24,7 +25,7 @@ export default function StorefrontShell({ children, storeName = 'Store', currenc
     return <>
         {title ? <Head title={title + ' - ' + storeName} /> : null}
         <div className="min-h-screen bg-[#f3f4f5] text-[#222]">
-            <StorefrontHeader storeName={storeName} currency={currency} logoUrl={effectiveLogoUrl} cartCount={effectiveCartCount} categories={pageCategories} />
+            <StorefrontHeader storeName={storeName} currency={currency} logoUrl={effectiveLogoUrl} cartCount={effectiveCartCount} categories={storefrontCategories?.length ? storefrontCategories : pageCategories} />
             
             <StorefrontBreadcrumb />
             {children}
