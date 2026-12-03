@@ -104,8 +104,7 @@ export default function StorefrontHeader({ storeName, currency = 'IDR', logoUrl,
                         </div>
                     }
                 
-                    <Link href="/account/orders" aria-label="Wishlist" className="hidden h-10 w-10 items-center justify-center text-[#333] sm:flex"><Heart className="h-5 w-5" />
-                    </Link>
+                    <Link href={user ? "/account/wishlist" : "/account/login"} aria-label="Wishlist" title="Wishlist" className="hidden h-10 w-10 items-center justify-center text-[#333] sm:flex"><Heart className="h-5 w-5" /></Link>
                         <StorefrontCartLink count={effectiveCartCount} />
                 </div>
             </div>
@@ -147,6 +146,7 @@ export default function StorefrontHeader({ storeName, currency = 'IDR', logoUrl,
                     
                     <Link href="/" className="whitespace-nowrap">Home</Link>
                     <Link href="/shop" className="whitespace-nowrap">Shop</Link>
+                    <Link href="/compare" className="whitespace-nowrap">Compare</Link>
                     <Link href="/account" className="whitespace-nowrap">My Account</Link>
                     
                     {
