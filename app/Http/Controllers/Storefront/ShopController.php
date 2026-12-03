@@ -38,7 +38,7 @@ class ShopController extends Controller
             ->orderBy('name')
             ->get();
 
-        $query = $store->products()->where('status', 'active')
+        $query = $store->products()->where('status', 'active')->withAvg('reviews', 'rating')->withCount('reviews')
             ->with([
                 'category:id,name,slug',
                 'images:id,product_id,path,alt_text,is_primary,sort_order',
@@ -81,6 +81,8 @@ class ShopController extends Controller
                 'category' => $product->category?->name,
                 'price' => $product->price,
                 'compare_at_price' => $product->compare_at_price,
+                'rating' => round((float) ($product->reviews_avg_rating ?? 0), 1),
+                'reviews_count' => (int) ($product->reviews_count ?? 0),
                 'image_url' => ($image = $product->images->firstWhere('is_primary', true) ?? $product->images->first())
                     ? Storage::disk('public')->url($image->path) : null,
                 'in_stock' => ! $product->track_inventory || $product->variants->contains(
