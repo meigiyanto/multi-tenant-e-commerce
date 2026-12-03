@@ -1,5 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { ClipboardList, Headphones, Heart, LogOut, Search, Store, UserRound } from 'lucide-react';
+import { ClipboardList, GitCompare, Headphones, Heart, LogOut, Search, Store, UserRound } from 'lucide-react';
 import { useState } from 'react';
 import StorefrontCartLink from '@/components/storefront/storefront-cart-link';
 type Category = { id: number; name: string; slug: string };
@@ -104,8 +104,9 @@ export default function StorefrontHeader({ storeName, currency = 'IDR', logoUrl,
                         </div>
                     }
                 
-                    <Link href={user ? "/account/wishlist" : "/account/login"} aria-label="Wishlist" title="Wishlist" className="hidden h-10 w-10 items-center justify-center text-[#333] sm:flex"><Heart className="h-5 w-5" /></Link>
-                        <StorefrontCartLink count={effectiveCartCount} />
+                    <Link href={user ? "/account/wishlist" : "/account/login"} aria-label="Wishlist" title="Wishlist" className="flex h-10 w-9 items-center justify-center text-[#333]"><Heart className="h-5 w-5" /></Link>
+                        <Link href="/compare" aria-label="Compare products" title="Compare products" className="flex h-10 w-9 items-center justify-center text-[#333]"><GitCompare className="h-5 w-5" /></Link>
+                    <StorefrontCartLink count={effectiveCartCount} />
                 </div>
             </div>
             
