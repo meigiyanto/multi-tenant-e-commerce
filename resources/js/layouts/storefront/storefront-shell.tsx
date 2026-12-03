@@ -13,7 +13,12 @@ type Props = {
 };
 
 export default function StorefrontShell({ children, storeName = 'Store', currency = 'IDR', cartCount = 0, logoUrl, title }: Props) {
-    const { auth } = usePage<{ auth?: { user?: { name: string; email: string } | null; isPlatformAdmin?: boolean } }>().props;
+    const { auth, storefrontHeader } = usePage<{
+        auth?: { user?: { name: string; email: string } | null; isPlatformAdmin?: boolean };
+        storefrontHeader?: { logo_url?: string | null; cart_count?: number } | null;
+    }>().props;
+    const effectiveLogoUrl = logoUrl ?? storefrontHeader?.logo_url ?? null;
+    const effectiveCartCount = storefrontHeader?.cart_count ?? cartCount;
     const user = auth?.user ?? null;
     const [accountMenuOpen, setAccountMenuOpen] = useState(false);
 
@@ -34,7 +39,7 @@ export default function StorefrontShell({ children, storeName = 'Store', currenc
                 
                 <div className="mx-auto grid max-w-[1320px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 px-4 py-5 sm:px-6 lg:gap-8">
                     
-                    <Link href="/" className="flex min-w-0 items-center gap-2.5">{logoUrl ? <img src={logoUrl} alt={storeName + ' logo'} className="h-12 w-12 object-contain" /> : <span className="flex h-12 w-12 items-center justify-center bg-[#222] text-lg font-black text-[#fcb800]"><Store className="h-5 w-5" /></span>}
+                    <Link href="/" className="flex min-w-0 items-center gap-2.5">{effectiveLogoUrl ? <img src={effectiveLogoUrl} alt={storeName + ' logo'} className="h-12 w-12 object-contain" /> : <span className="flex h-12 w-12 items-center justify-center bg-[#222] text-lg font-black text-[#fcb800]"><Store className="h-5 w-5" /></span>}
                         <span className="max-w-36 truncate text-lg font-extrabold tracking-tight text-[#222] sm:max-w-48 sm:text-2xl">{storeName}</span>
                     </Link>
                     
@@ -72,10 +77,10 @@ export default function StorefrontShell({ children, storeName = 'Store', currenc
                         <Link href="/account/orders" aria-label="Wishlist" className="hidden h-10 w-10 items-center justify-center text-[#333] sm:flex">
                             <Heart className="h-5 w-5" />
                         </Link>
-                        <Link href="/cart" aria-label={'Shopping cart, ' + cartCount + ' items'} className="relative flex h-10 items-center gap-2 text-[#333]">
+                        <Link href="/cart" aria-label={'Shopping cart, ' + effectiveCartCount + ' items'} className="relative flex h-10 items-center gap-2 text-[#333]">
                             <ShoppingBag className="h-6 w-6" />
-                            <span className="hidden text-xs leading-4 lg:block">Your Cart<br /><b>{cartCount} item(s)</b></span>
-                            {cartCount > 0 ? <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#fcb800] px-1 text-[10px] font-bold text-[#222]">{cartCount}</span> : null}
+                            <span className="hidden text-xs leading-4 lg:block">Your Cart<br /><b>{effectiveCartCount} item(s)</b></span>
+                            {effectiveCartCount > 0 ? <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#fcb800] px-1 text-[10px] font-bold text-[#222]">{effectiveCartCount}</span> : null}
                         </Link>
                     </div>
                 </div>
