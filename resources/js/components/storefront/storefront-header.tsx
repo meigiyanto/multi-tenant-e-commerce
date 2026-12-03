@@ -29,7 +29,7 @@ export default function StorefrontHeader({ storeName, currency = 'IDR', logoUrl,
             <div className="mx-auto grid max-w-[1320px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 px-4 py-5 sm:px-6 lg:gap-8">
                 <Link href="/" className="flex min-w-0 items-center gap-2.5">
                     {
-                        effectiveLogoUrl ? <img src={effectiveLogoUrl} alt={storeName + ' logo'} className="h-12 w-12 object-contain" /> 
+                        effectiveLogoUrl ? <img src={effectiveLogoUrl} alt={storeName + ' logo'} className="h-12 w-12 object-contain rounded-full" /> 
                         : 
                             <span className="flex h-12 w-12 items-center justify-center bg-[#222] text-lg font-black text-[#fcb800]">
                             <Store className="h-5 w-5" />
@@ -106,8 +106,7 @@ export default function StorefrontHeader({ storeName, currency = 'IDR', logoUrl,
                     }
                 
                     <Link href={user ? "/account/wishlist" : "/account/login"} aria-label={"Wishlist, " + effectiveWishlistCount + " items"} title="Wishlist" className="relative flex h-10 w-9 items-center justify-center text-[#333]"><Heart className="h-5 w-5" />{effectiveWishlistCount > 0 ? <span className="absolute right-0 top-0 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#fcb800] px-1 text-[10px] font-bold text-[#222]">{effectiveWishlistCount}</span> : null}</Link>
-                        <Link href="/compare" aria-label="Compare products" title="Compare products" className="flex h-10 w-9 items-center justify-center text-[#333]"><GitCompare className="h-5 w-5" /></Link>
-                    <StorefrontCartLink count={effectiveCartCount} />
+                        <StorefrontCartLink count={effectiveCartCount} />
                 </div>
             </div>
             
