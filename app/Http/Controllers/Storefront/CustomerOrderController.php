@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Storefront;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use Illuminate\Support\Facades\Storage;
 use App\Support\Stores\StoreContext;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -19,11 +20,38 @@ class CustomerOrderController extends Controller
         $orderRecords = Order::query()
             ->where('store_id', $store->id)
             ->where('customer_id', $request->user('customer')->id)
-            ->with(['store:id,name', 'refundRequests:id,order_id,status,reason,refund_reference,result_notes,created_at'])
+            ->with(['store:id,name', 'items.product.images', 'refundRequests:id,order_id,status,reason,refund_reference,result_notes,created_at'])
             ->withCount('items')
             ->latest('placed_at')
             ->latest('id')
             ->get();
+
+        $orderedProducts = $orderRecords
+            ->flatMap(fn (Order $order) => $order->items->map(fn ($item) => [
+                'item' => $item,
+                'order' => $order,
+            ]))
+            ->groupBy(fn (array $entry): int => $entry['item']->product_id)
+            ->map(function ($entries): array {
+                $latestEntry = $entries->sortByDesc(fn (array $entry) => $entry['order']->placed_at)->first();
+                $item = $latestEntry['item'];
+                $product = $item->product;
+                $image = $product?->images->firstWhere('is_primary', true) ?? $product?->images->first();
+
+                return [
+                    'product_id' => $item->product_id,
+                    'name' => $item->product_name,
+                    'image_url' => $image ? Storage::disk('public')->url($image->path) : null,
+                    'product_url' => $product && $product->status === 'active' ? '/products/'.$product->slug : null,
+                    'quantity' => $entries->sum(fn (array $entry): int => (int) $entry['item']->quantity),
+                    'orders_count' => $entries->pluck('order.id')->unique()->count(),
+                    'last_ordered_at' => $latestEntry['order']->placed_at?->toISOString(),
+                    'unit_price' => $item->unit_price,
+                    'currency' => $latestEntry['order']->currency,
+                ];
+            })
+            ->sortByDesc('last_ordered_at')
+            ->values();
 
         $orders = $orderRecords->map(fn (Order $order): array => [
             'order_number' => $order->order_number,
@@ -49,6 +77,7 @@ class CustomerOrderController extends Controller
         return Inertia::render('storefront/account/orders', [
             'store' => ['name' => $store->name, 'currency' => $store->currency],
             'orders' => $orders,
+            'ordered_products' => $orderedProducts,
         ]);
     }
 }
