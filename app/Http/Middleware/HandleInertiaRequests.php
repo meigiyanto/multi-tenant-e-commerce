@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\Store;
 use App\Models\StoreDomain;
+use App\Models\Category;
 use App\Models\CustomerWishlist;
 use App\Services\Storefront\CartService;
 use App\Services\Storefront\CartSessionService;
@@ -61,11 +62,24 @@ class HandleInertiaRequests extends Middleware
         if ($isStorefront) {
             $store ??= $storeId !== null ? Store::query()->find($storeId) : null;
             if ($store !== null) {
-                $storefrontCategories = $store->categories()
+                $storefrontCategories = Category::query()
+                    ->where('store_id', $store->id)
                     ->where('is_active', true)
                     ->orderBy('sort_order')
                     ->orderBy('name')
                     ->get(['id', 'name', 'slug']);
+
+                if ($storefrontCategories->isEmpty()) {
+                    $storefrontCategories = $store->products()
+                        ->where('status', 'active')
+                        ->whereNotNull('category_id')
+                        ->with('category:id,name,slug')
+                        ->get()
+                        ->pluck('category')
+                        ->filter()
+                        ->unique('id')
+                        ->values();
+                }
                 $settings = $store->storefrontSettings();
                 $storefrontHeader = [
                     'logo_url' => filled($settings['logo_path'] ?? null) ? Storage::disk('public')->url($settings['logo_path']) : null,
