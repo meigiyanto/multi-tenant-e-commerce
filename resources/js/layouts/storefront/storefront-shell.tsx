@@ -1,7 +1,8 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { ClipboardList, Headphones, Heart, LogOut, Search, ShoppingBag, Store, UserRound } from 'lucide-react';
+import { ClipboardList, Headphones, Heart, LogOut, Search, Store, UserRound } from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
+import StorefrontCartLink from '@/components/storefront/storefront-cart-link';
 
 type Props = {
     children: ReactNode;
@@ -77,11 +78,7 @@ export default function StorefrontShell({ children, storeName = 'Store', currenc
                         <Link href="/account/orders" aria-label="Wishlist" className="hidden h-10 w-10 items-center justify-center text-[#333] sm:flex">
                             <Heart className="h-5 w-5" />
                         </Link>
-                        <Link href="/cart" aria-label={'Shopping cart, ' + effectiveCartCount + ' items'} className="relative flex h-10 items-center gap-2 text-[#333]">
-                            <ShoppingBag className="h-6 w-6" />
-                            <span className="hidden text-xs leading-4 lg:block">Your Cart<br /><b>{effectiveCartCount} item(s)</b></span>
-                            {effectiveCartCount > 0 ? <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#fcb800] px-1 text-[10px] font-bold text-[#222]">{effectiveCartCount}</span> : null}
-                        </Link>
+                        <StorefrontCartLink count={effectiveCartCount} />
                     </div>
                 </div>
                 <form action="/shop" method="get" className="flex border-t border-[#eee] bg-white px-4 py-3 md:hidden">
