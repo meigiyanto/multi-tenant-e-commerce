@@ -2,7 +2,7 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useMemo, useState } from 'react';
 import StorefrontHeader from '@/components/storefront/storefront-header';
 import StorefrontFooter from '@/components/storefront/storefront-footer';
-import { CreditCard, Headset, Heart, Mail, MapPin, Package, Undo2, Phone, Search, Store, Truck, X, LoaderCircle, UserRound, LogOut, ClipboardList, Menu, Grid2X2 } from 'lucide-react';
+import { CreditCard, Headset, Heart, Package, Undo2, Search, Truck, X, LoaderCircle, LogOut, Menu, Grid2X2 } from 'lucide-react';
 
 type Variant = { id: number; name: string; options: Record<string, string>; price: string; stock: number | null };
 type StoreCategory = { id: number; name: string; slug: string };
