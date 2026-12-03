@@ -3,7 +3,7 @@ import StorefrontShell from '@/layouts/storefront/storefront-shell';
 import { useEffect, useState } from 'react';
 import { ArrowLeft, Check, Minus, Plus, ShoppingBag, LoaderCircle, Heart, GitCompare } from 'lucide-react';
 
-type Variant = { id: number; name: string; options: Record<string, string>; price: string; stock: number | null };
+type Variant = { id: number; name: string; sku: string; options: Record<string, string>; price: string; stock: number | null };
 type Product = {
     id: number;
     name: string;
@@ -12,6 +12,7 @@ type Product = {
     category: string | null;
     price: string;
     compare_at_price: string | null;
+    weight_grams: number;
     images: { url: string; alt_text: string; is_primary: boolean }[];
     variants: Variant[];
     rating: number;
@@ -71,6 +72,7 @@ export default function StorefrontProduct({ store, product, related_products, ca
                         <div className="mt-5 flex flex-wrap items-baseline gap-3"><p className="text-xl font-semibold" style={{ color: store.accent_color }}>{money(selected?.price ?? product.price)}</p>{product.compare_at_price && Number(product.compare_at_price) > Number(selected?.price ?? product.price) ? <p className="text-sm text-slate-400 line-through">{money(product.compare_at_price)}</p> : null}</div>
                         <div className="my-7 border-t border-black/10" />
                         <p className="whitespace-pre-line text-sm leading-7 text-slate-600">{product.description || 'A considered piece, selected for your everyday collection.'}</p>
+                        <section className="mt-7 border-t border-black/10 pt-5"><h2 className="text-sm font-semibold">Product specifications</h2><dl className="mt-3 divide-y divide-black/5 border-y border-black/5 text-sm">{product.category ? <div className="flex justify-between gap-4 py-3"><dt className="text-slate-500">Category</dt><dd className="text-right font-medium">{product.category}</dd></div> : null}<div className="flex justify-between gap-4 py-3"><dt className="text-slate-500">Product weight</dt><dd className="text-right font-medium">{product.weight_grams >= 1000 ? (product.weight_grams / 1000).toLocaleString('id-ID', { maximumFractionDigits: 2 }) + ' kg' : product.weight_grams + ' g'}</dd></div>{selected?.sku ? <div className="flex justify-between gap-4 py-3"><dt className="text-slate-500">SKU</dt><dd className="text-right font-medium">{selected.sku}</dd></div> : null}{selected?.name ? <div className="flex justify-between gap-4 py-3"><dt className="text-slate-500">Selected variant</dt><dd className="text-right font-medium">{selected.name}</dd></div> : null}{selected && Object.entries(selected.options).map(([key, value]) => <div key={key} className="flex justify-between gap-4 py-3"><dt className="capitalize text-slate-500">{key.replace(/[_-]/g, ' ')}</dt><dd className="text-right font-medium">{value}</dd></div>)}</dl></section>
                         {product.variants.length ? <div className="mt-8"><div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-semibold">Choose your option</h2>{selected ? <span className="text-xs text-slate-500">{selected.name}</span> : null}</div><div className="flex flex-wrap gap-2">{product.variants.map((variant) => <button key={variant.id} type="button" disabled={variant.stock !== null && variant.stock < 1} onClick={() => { setVariantId(variant.id); setQuantity(1); }} className={'rounded-md border px-4 py-2.5 text-sm transition disabled:cursor-not-allowed disabled:opacity-35 ' + (variantId === variant.id ? 'border-slate-900 bg-slate-900 text-white' : 'border-black/15 bg-white text-slate-700 hover:border-black/40')}>{variant.name || Object.values(variant.options).join(' / ')}{variantId === variant.id ? <Check className="ml-2 inline h-3.5 w-3.5" /> : null}</button>)}</div></div> : <p className="mt-7 text-sm text-rose-600">This product is not available for purchase yet.</p>}
                         {selected ? <div className="mt-5 flex items-center justify-between text-xs text-slate-500"><span>{selected.stock === null ? 'Available' : selected.stock > 0 ? selected.stock + ' in stock' : 'Out of stock'}</span>{Object.keys(selected.options).length ? <span>{Object.entries(selected.options).map(([key, value]) => key + ': ' + value).join(' · ')}</span> : null}</div> : null}
                         <div className="mt-8 flex gap-3">
