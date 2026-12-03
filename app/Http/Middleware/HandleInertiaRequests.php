@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\Store;
 use App\Models\StoreDomain;
+use App\Models\CustomerWishlist;
 use App\Services\Storefront\CartService;
 use App\Services\Storefront\CartSessionService;
 use Illuminate\Http\Request;
