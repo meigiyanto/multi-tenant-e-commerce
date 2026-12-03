@@ -22,6 +22,7 @@ type Order = {
     tracking_url: string;
     can_request_refund: boolean;
     refund_request: RefundRequest;
+    items: OrderItem[];
 };
 type OrderItem = {
     product_id: number | null;
@@ -35,7 +36,7 @@ type OrderItem = {
     unit_price: string;
     line_total: string;
 };
-type Props = { store: { name: string; currency: string }; orders: Order[]; ordered_products: OrderedProduct[] };
+type Props = { store: { name: string; currency: string }; orders: Order[] };
 
 export default function CustomerOrders({ store, orders }: Props) {
     const money = (amount: string, currency: string) =>
