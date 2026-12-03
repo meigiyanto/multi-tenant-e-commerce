@@ -1,7 +1,7 @@
 import { router, usePage, Link } from '@inertiajs/react';
 import StorefrontShell from '@/layouts/storefront/storefront-shell';
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Check, Minus, Plus, ShoppingBag, LoaderCircle, Heart, GitCompare, Star } from 'lucide-react';
+import { ArrowLeft, Check, Minus, Plus, ShoppingBag, LoaderCircle, Heart, GitCompare } from 'lucide-react';
 
 type Variant = { id: number; name: string; options: Record<string, string>; price: string; stock: number | null };
 type Product = {
