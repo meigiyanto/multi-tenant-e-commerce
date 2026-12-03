@@ -155,7 +155,7 @@ export default function StorefrontHeader({ storeName, currency = 'IDR', logoUrl,
             </form>
 
             <nav aria-label="Store navigation" className="hidden bg-[#222] md:block">
-                <div className="mx-auto flex max-w-[1320px] items-center gap-7 overflow-x-auto px-4 py-3.5 text-xs font-bold uppercase tracking-wide text-white sm:px-6">
+                <div className="mx-auto flex max-w-[1320px] flex-wrap items-center gap-x-7 gap-y-3 overflow-visible px-4 py-3.5 text-xs font-bold uppercase tracking-wide text-white sm:px-6">
                     <div className="relative" onMouseEnter={() => setDepartmentMenuOpen(true)} onMouseLeave={() => setDepartmentMenuOpen(false)}>
                         <button type="button" aria-haspopup="true" aria-expanded={departmentMenuOpen} onClick={() => setDepartmentMenuOpen((open) => !open)} className="whitespace-nowrap border-r border-white/20 pr-6">
                             Shop by Department
