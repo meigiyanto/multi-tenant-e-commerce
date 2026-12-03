@@ -69,6 +69,7 @@ class HandleInertiaRequests extends Middleware
                 $storefrontHeader = [
                     'logo_url' => filled($settings['logo_path'] ?? null) ? Storage::disk('public')->url($settings['logo_path']) : null,
                     'cart_count' => app(CartService::class)->countForSession($store, app(CartSessionService::class)->id($request)),
+                    'wishlist_count' => $customer !== null ? CustomerWishlist::query()->where('store_id', $store->id)->where('customer_id', $customer->id)->count() : 0,
                 ];
             }
         }
