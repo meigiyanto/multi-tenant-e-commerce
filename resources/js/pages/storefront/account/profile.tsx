@@ -47,7 +47,7 @@ export default function CustomerProfile({ store, profile, avatar_url, addresses 
     });
     const submitProfile = (event: FormEvent) => {
         event.preventDefault();
-        profileForm.patch('/account/profile', {
+        profileForm.transform((data) => ({ ...data, _method: 'patch' })).post('/account/profile', {
             forceFormData: true,
             preserveScroll: true,
         });
