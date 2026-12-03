@@ -38,12 +38,6 @@ export default function StorefrontShell({ children, storeName = 'Store', currenc
                         <span className="max-w-36 truncate text-lg font-extrabold tracking-tight text-[#222] sm:max-w-48 sm:text-2xl">{storeName}</span>
                     </Link>
                     
-                    {/*
-                    <Link href="/" className="flex min-w-0 items-center gap-2.5">
-                        {logoUrl ? <img src={logoUrl} alt={storeName + ' logo'} className="h-12 w-12 object-contain" /> : <span className="flex h-12 w-12 items-center justify-center bg-[#222] text-lg font-black text-[#fcb800]"><Store className="h-5 w-5" /></span>}
-                        <span className="max-w-36 truncate text-lg font-extrabold tracking-tight text-[#222] sm:max-w-48 sm:text-2xl">{storeName}</span>
-                    </Link>
-                    */}
                     <form action="/shop" method="get" className="hidden h-12 min-w-0 overflow-hidden border-2 border-[#fcb800] bg-white md:flex">
                         <select aria-label="Search category" name="category" className="w-36 border-r border-[#e5e5e5] bg-[#f7f7f7] px-3 text-xs text-[#555] outline-none">
                             <option value="">All categories</option>
@@ -80,15 +74,15 @@ export default function StorefrontShell({ children, storeName = 'Store', currenc
                         </Link>
                         <Link href="/cart" aria-label={'Shopping cart, ' + cartCount + ' items'} className="relative flex h-10 items-center gap-2 text-[#333]">
                             <ShoppingBag className="h-6 w-6" />
-                            {/*
-                            <span className="hidden text-xs leading-4 lg:block">Your Cart<br/><b>{cartCount} item(s)</b>
-                            </span>
-                            */}
-                            {/*
-                            cartCount > 0 ? <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#fcb800] px-1 text-[10px] font-bold text-[#222]">{cartCount}</span> : null*/}
+                            <span className="hidden text-xs leading-4 lg:block">Your Cart<br /><b>{cartCount} item(s)</b></span>
+                            {cartCount > 0 ? <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#fcb800] px-1 text-[10px] font-bold text-[#222]">{cartCount}</span> : null}
                         </Link>
                     </div>
                 </div>
+                <form action="/shop" method="get" className="flex border-t border-[#eee] bg-white px-4 py-3 md:hidden">
+                    <input name="q" placeholder="I'm shopping for..." aria-label="Search products" className="min-w-0 flex-1 border border-[#ddd] px-3 py-2.5 text-sm outline-none focus:border-[#fcb800]" />
+                    <button type="submit" aria-label="Search" className="flex w-12 items-center justify-center bg-[#fcb800] text-[#222]"><Search className="h-4 w-4" /></button>
+                </form>
                 <nav aria-label="Store navigation" className="hidden bg-[#222] md:block">
                     <div className="mx-auto flex max-w-[1320px] items-center gap-7 overflow-x-auto px-4 py-3.5 text-xs font-bold uppercase tracking-wide text-white sm:px-6">
                         <Link href="/shop" className="whitespace-nowrap border-r border-white/20 pr-6">☰ Shop by Department</Link>
