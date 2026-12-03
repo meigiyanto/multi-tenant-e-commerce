@@ -45,7 +45,8 @@ class HandleInertiaRequests extends Middleware
         $isStorefront = $request->routeIs('storefront.*');
         $customer = null;
         if ($isStorefront) {
-            $storeId = StoreDomain::query()
+            $store = $request->attributes->get('store');
+            $storeId = $store?->id ?? StoreDomain::query()
                 ->where('domain', Str::lower($request->getHost()))
                 ->value('store_id');
             $authenticatedCustomer = $request->user('customer');
@@ -57,11 +58,10 @@ class HandleInertiaRequests extends Middleware
         $storefrontHeader = null;
         $storefrontCategories = [];
         if ($isStorefront) {
-            $store = $storeId !== null ? Store::query()->find($storeId) : null;
+            $store ??= $storeId !== null ? Store::query()->find($storeId) : null;
             if ($store !== null) {
                 $storefrontCategories = $store->categories()
                     ->where('is_active', true)
-                    ->whereHas('products', fn ($query) => $query->where('status', 'active'))
                     ->orderBy('sort_order')
                     ->orderBy('name')
                     ->get(['id', 'name', 'slug']);
