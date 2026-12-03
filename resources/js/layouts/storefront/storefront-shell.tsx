@@ -33,10 +33,17 @@ export default function StorefrontShell({ children, storeName = 'Store', currenc
                 </div>
                 
                 <div className="mx-auto grid max-w-[1320px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 px-4 py-5 sm:px-6 lg:gap-8">
+                    
+                    <Link href="/" className="flex min-w-0 items-center gap-2.5">{logoUrl ? <img src={logoUrl} alt={storeName + ' logo'} className="h-12 w-12 object-contain" /> : <span className="flex h-12 w-12 items-center justify-center bg-[#222] text-lg font-black text-[#fcb800]"><Store className="h-5 w-5" /></span>}
+                        <span className="max-w-36 truncate text-lg font-extrabold tracking-tight text-[#222] sm:max-w-48 sm:text-2xl">{storeName}</span>
+                    </Link>
+                    
+                    {/*
                     <Link href="/" className="flex min-w-0 items-center gap-2.5">
                         {logoUrl ? <img src={logoUrl} alt={storeName + ' logo'} className="h-12 w-12 object-contain" /> : <span className="flex h-12 w-12 items-center justify-center bg-[#222] text-lg font-black text-[#fcb800]"><Store className="h-5 w-5" /></span>}
                         <span className="max-w-36 truncate text-lg font-extrabold tracking-tight text-[#222] sm:max-w-48 sm:text-2xl">{storeName}</span>
                     </Link>
+                    */}
                     <form action="/shop" method="get" className="hidden h-12 min-w-0 overflow-hidden border-2 border-[#fcb800] bg-white md:flex">
                         <select aria-label="Search category" name="category" className="w-36 border-r border-[#e5e5e5] bg-[#f7f7f7] px-3 text-xs text-[#555] outline-none">
                             <option value="">All categories</option>
@@ -92,7 +99,9 @@ export default function StorefrontShell({ children, storeName = 'Store', currenc
                     </div>
                 </nav>
             </header>
+            
             {children}
+            
             <footer className="mt-12 bg-[#222] text-white">
                 <div className="mx-auto grid max-w-[1280px] gap-8 px-4 py-12 sm:grid-cols-2 lg:grid-cols-4">
                     <div>
