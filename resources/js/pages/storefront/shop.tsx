@@ -83,7 +83,7 @@ export default function Shop({ store, categories, products, filters, cart_count 
             <Head title={'Shop - ' + store.name} />
             <StorefrontShell storeName={store.name} currency={store.currency} logoUrl={store.logo_url} cartCount={cart_count}>
                 <main className="mx-auto max-w-[1320px] px-4 py-5 pb-16 sm:px-6">
-                    <div className="mb-6 border-b border-[#e5e5e5] pb-3">
+                    <div className="mb-6 border-b border-[#e5e5e5] pb-3 my-5">
                         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">Discover our collection</p>
                         <h1 className="mt-1 text-2xl font-extrabold uppercase tracking-tight sm:text-3xl">Shop</h1>
                         <p className="mt-2 text-sm text-slate-500">Browse and find the products you are looking for.</p>

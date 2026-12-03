@@ -468,15 +468,17 @@ export default function StorefrontProduct({ store, product, related_products, ca
                     {related_products.length ? (
                         <section className="mt-20 border-t border-black/10 pt-10">
                             <h2 className="text-2xl font-semibold tracking-tight">You may also like</h2>
-                            <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4 sm:gap-6">
+                            <div className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-6">
                                 {related_products.map((item) => (
-                                    <a key={item.id} href={'/products/' + item.slug} className="group min-w-0">
-                                        <div className="aspect-[4/5] overflow-hidden rounded-md bg-[#eeece7]">
-                                            {item.image_url ? <img src={item.image_url} alt={item.name} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" /> : null}
-                                        </div>
-                                        <h3 className="mt-3 text-sm font-medium">{item.name}</h3>
-                                        <p className="mt-1 text-sm font-semibold">{money(item.price)}</p>
-                                    </a>
+                                    <div className="bg-white p-4 m-2">
+                                        <a key={item.id} href={'/products/' + item.slug} className="group min-w-0">
+                                            <div className="aspect-[4/5] overflow-hidden rounded-md bg-[#eeece7]">
+                                                {item.image_url ? <img src={item.image_url} alt={item.name} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" /> : null}
+                                            </div>
+                                            <h3 className="mt-3 text-sm font-medium">{item.name}</h3>
+                                            <p className="mt-1 text-sm font-semibold">{money(item.price)}</p>
+                                        </a>
+                                    </div>
                                 ))}
                             </div>
                         </section>

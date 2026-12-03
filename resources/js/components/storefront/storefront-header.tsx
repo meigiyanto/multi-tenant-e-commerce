@@ -51,7 +51,7 @@ export default function StorefrontHeader({ storeName, currency = 'IDR', logoUrl,
             <div className="mx-auto grid max-w-[1320px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 px-4 py-5 sm:px-6 lg:gap-8">
                 <Link href="/" className="flex min-w-0 items-center gap-2.5">
                     {effectiveLogoUrl ? (
-                        <img src={effectiveLogoUrl} alt={storeName + ' logo'} className="h-12 w-12 object-contain rounded-full" />
+                        <img src={effectiveLogoUrl} alt={storeName + ' logo'} className="h-12 w-12 object-contain" />
                     ) : (
                         <span className="flex h-12 w-12 items-center justify-center bg-[#222] text-lg font-black text-[#fcb800]">
                             <Store className="h-5 w-5" />
@@ -120,7 +120,7 @@ export default function StorefrontHeader({ storeName, currency = 'IDR', logoUrl,
                     ) : (
                         <div className="flex items-center gap-2">
                             <Link href="/account/login" className="hidden text-xs font-semibold text-[#333] sm:block">
-                                Sign input
+                                Sign in
                             </Link>
 
                             <Link href="/account/register" className="hidden border border-[#e5e5e5] px-3 py-2 text-xs font-semibold text-[#333] sm:block">
