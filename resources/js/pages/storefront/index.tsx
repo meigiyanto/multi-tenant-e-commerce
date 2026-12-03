@@ -56,6 +56,13 @@ export default function StorefrontIndex({ store, products, categories: storeCate
                     <Link href="/" className="flex min-w-0 items-center gap-2.5">{store.logo_url ? <img src={store.logo_url} alt={store.name + ' logo'} className="h-12 w-12 object-contain" /> : <span className="flex h-12 w-12 items-center justify-center bg-[#222] text-lg font-black text-[#fcb800]"><Store className="h-5 w-5" /></span>}
                         <span className="max-w-36 truncate text-lg font-extrabold tracking-tight text-[#222] sm:max-w-48 sm:text-2xl">{store.name}</span>
                     </Link>
+                    
+                    {/*
+                    <Link href="/" className="flex min-w-0 items-center gap-2.5">
+                        {logoUrl ? <img src={logoUrl} alt={store.name + ' logo'} className="h-12 w-12 object-contain" /> : <span className="flex h-12 w-12 items-center justify-center bg-[#222] text-lg font-black text-[#fcb800]"><Store className="h-5 w-5" /></span>}
+                        <span className="max-w-36 truncate text-lg font-extrabold tracking-tight text-[#222] sm:max-w-48 sm:text-2xl">{store.name}</span>
+                    </Link>
+                    */}
                     <form action="/shop" method="get" className="hidden h-12 min-w-0 overflow-hidden border-2 border-[#fcb800] bg-white md:flex">
                         <select aria-label="Search category" name="category" className="w-36 border-r border-[#e5e5e5] bg-[#f7f7f7] px-3 text-xs text-[#555] outline-none">
                             <option value="">All categories</option>{storeCategories.map((item) => <option key={item.id} value={item.slug}>{item.name}</option>)}
@@ -109,7 +116,7 @@ export default function StorefrontIndex({ store, products, categories: storeCate
                         </Link>
                         <Link href="/cart" aria-label={`Shopping cart, ${cartCount} items`} className="relative flex h-10 items-center gap-2 text-[#333]">
                             <ShoppingBag className="h-6 w-6" />
-                            <span className="hidden text-xs leading-4 lg:block">Your Cart<br/><b>{cartCount} item(s)</b></span>{cartCount > 0 ? <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#fcb800] px-1 text-[10px] font-bold text-[#222]">{cartCount}</span> : null}
+                            {/*<span className="hidden text-xs leading-4 lg:block">Your Cart<br/><b>{cartCount} item(s)</b></span>{cartCount > 0 ? <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#fcb800] px-1 text-[10px] font-bold text-[#222]">{cartCount}</span> : null}*/}
                         </Link>
                     </div>
                 </div>
@@ -156,25 +163,14 @@ export default function StorefrontIndex({ store, products, categories: storeCate
                         </a>
                     </div>
                     
-                    <div className="mt-5 grid grid-cols-2 border border-[#e8e8e8] bg-white sm:grid-cols-4">
-                        {/*
-                        [['♧','Free delivery','On eligible orders'],['↻','Easy returns','Simple return process'],['♢','Secure payment','Protected checkout'],['♡','Customer support','Here when you need us']].map(([icon,title,desc]) => 
-                            <div key={title} className="flex items-center gap-3 border-b border-r border-[#f0f0f0] px-4 py-4 last:border-r-0 sm:border-b-0">
-                                <span className="text-2xl text-[#d9a000]">{icon}</span>
-                            <div>
-                            <p className="text-xs font-bold text-[#333]">{title}</p>
-                            <p className="mt-1 text-[10px] text-[#888]">{desc}</p>
-                            </div>
-                        </div>)
-                        */}
-                        
+                    <div className="mt-6 grid grid-cols-2 border border-[#e8e8e8] bg-white sm:grid-cols-4">
                         {[
                             { icon: Truck, title: 'Free Delivery', description: 'On eligible orders' },
                             { icon: Undo2, title: 'Easy Return', description: 'Simple return process' },
                             { icon: Headset, title: '24/7 Customer Support', description: 'Here when you need us' },
                             { icon: CreditCard, title: 'Secure Payment', description: 'Protected checkout' },
                         ].map(({ icon: Icon, title, description }) => (
-                            <div key={title} className="flex items-center gap-3 border-b border-r border-[#f0f0f0] px-4 py-4 last:border-r-0 sm:border-b-0">
+                            <div key={title} className="flex items-center gap-3 border-b border-r border-[#f0f0f0] p-6 last:border-r-0 sm:border-b-0">
                                 <Icon aria-hidden="true" className="h-6 w-6 shrink-0 text-[#d9a000]" />
                                 <div>
                                     <p className="text-xs font-bold text-[#333]">{title}</p>
@@ -203,7 +199,36 @@ export default function StorefrontIndex({ store, products, categories: storeCate
                     </section>) : <div className="border border-dashed border-[#ddd] bg-white px-6 py-16 text-center"><Package className="mx-auto mb-3 h-8 w-8 text-slate-400" /><h3 className="font-semibold text-[#333]">No products available yet</h3><p className="mt-1 text-sm text-slate-500">Products will appear here when they are added to your store.</p></div>}
                 </section>
             </main>
-            <footer className="border-t border-black/10 bg-[#202326] text-white"><div className="mx-auto grid max-w-[1280px] gap-8 px-4 py-12 sm:grid-cols-2 sm:px-6"><div><h2 className="font-bold text-white">{store.name}</h2>{store.description ? <p className="mt-2 max-w-md text-sm leading-6 text-white/60">{store.description}</p> : null}{domain ? <p className="mt-3 text-xs text-slate-500">{domain}</p> : null}</div><div className="space-y-3 text-sm text-white/65 sm:justify-self-end">{store.contact.email ? <a href={'mailto:' + store.contact.email} className="flex items-center gap-2"><Mail className="h-4 w-4" />{store.contact.email}</a> : null}{store.contact.phone ? <a href={'tel:' + store.contact.phone} className="flex items-center gap-2"><Phone className="h-4 w-4" />{store.contact.phone}</a> : null}{store.contact.address ? <p className="flex items-start gap-2"><MapPin className="mt-0.5 h-4 w-4 shrink-0" /><span>{store.contact.address}</span></p> : null}</div></div><div className="border-t border-white/10 px-4 py-4 text-center text-xs text-white/50">© {new Date().getFullYear()} {store.name}. All rights reserved.</div></footer>
+            
+            <footer className="mt-12 bg-[#222] text-white">
+                <div className="mx-auto grid max-w-[1280px] gap-8 px-4 py-12 sm:grid-cols-2 lg:grid-cols-4">
+                    <div>
+                        <h2 className="text-xl font-extrabold">{store.name}</h2>
+                        <p className="mt-3 max-w-xs text-sm leading-6 text-white/60">Shop your favorite products with a simple and secure shopping experience.</p>
+                    </div>
+                    <div>
+                        <h3 className="text-sm font-bold uppercase tracking-wide">Customer service</h3>
+                        <div className="mt-4 grid gap-2 text-sm text-white/65">
+                            <Link href="/account/orders">Order tracking</Link>
+                            <Link href="/account">My account</Link>
+                            <Link href="/cart">Shopping cart</Link></div>
+                        </div>
+                    <div>
+                        <h3 className="text-sm font-bold uppercase tracking-wide">Information</h3>
+                        <div className="mt-4 grid gap-2 text-sm text-white/65">
+                            <Link href="/">About {store.name}</Link>
+                            <Link href="/">Privacy policy</Link>
+                            <Link href="/">Terms & conditions</Link>
+                        </div>
+                    </div>
+                    <div>
+                        <h3 className="text-sm font-bold uppercase tracking-wide">Need help?</h3>
+                        <p className="mt-4 text-sm leading-6 text-white/65">Contact the store team for product, order, and delivery assistance.</p>
+                    </div>
+                </div>
+                <div className="border-t border-white/10 py-4 text-center text-xs text-white/50">© {new Date().getFullYear()} {store.name}. All rights reserved.</div>
+            </footer>
+
         </div>
 
         <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#e5e5e5] bg-white shadow-[0_-3px_12px_rgba(0,0,0,0.08)] md:hidden">
