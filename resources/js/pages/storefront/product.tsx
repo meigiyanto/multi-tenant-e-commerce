@@ -1,7 +1,7 @@
 import { router, usePage, Link } from '@inertiajs/react';
 import StorefrontShell from '@/layouts/storefront/storefront-shell';
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Check, Minus, Plus, ShoppingBag, LoaderCircle, Heart, GitCompare, Star } from 'lucide-react';
+import { ArrowLeft, Check, Minus, Plus, ShoppingBag, LoaderCircle, Heart, GitCompare, Star, Share2 } from 'lucide-react';
 
 type Variant = {
     id: number;
@@ -74,6 +74,7 @@ export default function StorefrontProduct({ store, product, related_products, ca
     );
     const [adding, setAdding] = useState(false);
     const [cartCount, setCartCount] = useState(cart_count);
+    const [shareMessage, setShareMessage] = useState('');
     useEffect(() => setCartCount(cart_count), [cart_count]);
     const selected = product.variants.find((variant) => variant.id === variantId);
     const money = (amount: string | number) =>
@@ -84,6 +85,31 @@ export default function StorefrontProduct({ store, product, related_products, ca
         }).format(Number(amount));
     const availableStock = selected?.stock ?? null;
     const canAdd = Boolean(selected && (availableStock === null || availableStock > 0) && quantity <= (availableStock ?? 99));
+
+    const shareProduct = async () => {
+        const shareUrl = window.location.href;
+        const shareData = { title: product.name, text: 'Check out ' + product.name, url: shareUrl };
+
+        try {
+            if (navigator.share) {
+                await navigator.share(shareData);
+                setShareMessage('Product shared successfully.');
+                return;
+            }
+
+            await navigator.clipboard.writeText(shareUrl);
+            setShareMessage('Product link copied to clipboard.');
+        } catch (error) {
+            if (error instanceof Error && error.name === 'AbortError') return;
+
+            try {
+                await navigator.clipboard.writeText(shareUrl);
+                setShareMessage('Product link copied to clipboard.');
+            } catch {
+                setShareMessage('Unable to share this product. Please copy the page URL from your browser.');
+            }
+        }
+    };
 
     const addToCart = () => {
         if (!selected || !canAdd) return;
@@ -263,7 +289,12 @@ export default function StorefrontProduct({ store, product, related_products, ca
                                 <Link href="/compare" className="self-center text-xs underline">
                                     View comparison
                                 </Link>
+                                <button type="button" onClick={shareProduct} className="inline-flex items-center gap-2 border border-black/15 bg-white px-4 py-2.5 text-xs font-semibold">
+                                    <Share2 className="h-4 w-4" />
+                                    Share
+                                </button>
                             </div>
+                            {shareMessage ? <p role="status" aria-live="polite" className="mt-2 text-xs text-slate-500">{shareMessage}</p> : null}
                             <p className="mt-4 text-xs leading-5 text-slate-500">Secure checkout and delivery options are available at checkout.</p>
                         </section>
                     </div>
