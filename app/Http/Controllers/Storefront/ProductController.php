@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Storefront;
 use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Models\CustomerWishlist;
+use App\Models\ProductReview;
 use App\Services\Storefront\CartService;
 use App\Services\Storefront\CartSessionService;
 use App\Support\Stores\StoreContext;
@@ -32,6 +34,9 @@ class ProductController extends Controller
             ->firstOrFail();
 
         $storefrontSettings = $store->storefrontSettings();
+        $reviews = ProductReview::query()->where('store_id', $store->id)->where('product_id', $product->id)->with('customer:id,name')->latest()->get();
+        $customer = $request->user('customer');
+        $isWishlisted = $customer ? CustomerWishlist::query()->where('store_id', $store->id)->where('customer_id', $customer->id)->where('product_id', $product->id)->exists() : false;
 
         $relatedProducts = $store->products()
             ->where('status', 'active')
@@ -61,6 +66,10 @@ class ProductController extends Controller
                 'category' => $product->category?->name,
                 'price' => $product->price,
                 'compare_at_price' => $product->compare_at_price,
+                'rating' => round((float) $reviews->avg('rating'), 1),
+                'reviews_count' => $reviews->count(),
+                'is_wishlisted' => $isWishlisted,
+                'reviews' => $reviews->map(fn ($review) => ['id' => $review->id, 'customer_name' => $review->customer?->name ?? 'Customer', 'rating' => $review->rating, 'title' => $review->title, 'body' => $review->body, 'created_at' => $review->created_at?->toDateString()])->values(),
                 'images' => $product->images->map(fn ($image): array => [
                     'url' => Storage::disk('public')->url($image->path),
                     'alt_text' => $image->alt_text ?: $product->name,

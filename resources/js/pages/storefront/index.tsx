@@ -1,18 +1,22 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useMemo, useState } from 'react';
-import { Heart, Mail, MapPin, Package, Phone, Search, ShoppingBag, Store, X, LoaderCircle, UserRound, LogOut, ClipboardList, Menu, Grid2X2 } from 'lucide-react';
+import StorefrontHeader from '@/components/storefront/storefront-header';
+import StorefrontFooter from '@/components/storefront/storefront-footer';
+import { CreditCard, Headset, Heart, Package, Undo2, Search, Truck, X, LoaderCircle, LogOut, Menu, Grid2X2 } from 'lucide-react';
 
 type Variant = { id: number; name: string; options: Record<string, string>; price: string; stock: number | null };
+type StoreCategory = { id: number; name: string; slug: string };
 type Product = { id: number; name: string; slug: string; description: string | null; category: string | null; price: string; compare_at_price: string | null; image_url: string | null; in_stock: boolean; variants: Variant[] };
 type Props = {
     auth: { user: { id: number; name: string; email: string } | null; isPlatformAdmin: boolean };
     store: { name: string; slug: string; currency: string; description: string; logo_url: string | null; banner_url: string | null; primary_color: string; accent_color: string; navigation: { label: string; url: string }[]; contact: { email: string; phone: string; address: string } };
     products: Product[];
+    categories: StoreCategory[];
     domain: string | null;
     cart_count: number;
 };
 
-export default function StorefrontIndex({ store, products, domain, cart_count }: Props) {
+export default function StorefrontIndex({ store, products, categories: storeCategories, domain, cart_count }: Props) {
     const { auth } = usePage<Props>().props;
     const [active, setActive] = useState<Product | null>(null);
     const [variantId, setVariantId] = useState<number | null>(null);
@@ -20,6 +24,8 @@ export default function StorefrontIndex({ store, products, domain, cart_count }:
     const [adding, setAdding] = useState(false);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+    const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+    const [departmentMenuOpen, setDepartmentMenuOpen] = useState(false);
     useEffect(() => setCartCount(cart_count), [cart_count]);
     const categoryGroups = useMemo(() => Object.entries(products.reduce<Record<string, Product[]>>((groups, product) => {
         if (product.category) (groups[product.category] ??= []).push(product);
@@ -37,109 +43,15 @@ export default function StorefrontIndex({ store, products, domain, cart_count }:
     return <>
         <Head title={store.name} />
         <div className="min-h-screen bg-[#f3f4f5] text-[#222]">
-            <header className="sticky top-0 z-30 border-b border-[#e5e5e5] bg-white shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
-                <div className="hidden bg-[#f5f5f5] text-[11px] text-[#666] sm:block">
-                    <div className="mx-auto flex max-w-[1320px] items-center justify-between px-4 py-2">
-                        <span>Welcome to {store.name} — discover great products and everyday deals.</span>
-                        <div className="flex items-center gap-5">
-                            <span>Customer service</span>
-                            <span>Track your order</span>
-                            <span>{store.currency}</span>
-                        </div>
-                    </div>
-                </div>
-                <div className="mx-auto grid max-w-[1320px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 px-4 py-5 sm:px-6 lg:gap-8">
-                    <Link href="/" className="flex min-w-0 items-center gap-2.5">{store.logo_url ? <img src={store.logo_url} alt={store.name + ' logo'} className="h-12 w-12 object-contain" /> : <span className="flex h-12 w-12 items-center justify-center bg-[#222] text-lg font-black text-[#fcb800]"><Store className="h-5 w-5" /></span>}
-                        <span className="max-w-36 truncate text-lg font-extrabold tracking-tight text-[#222] sm:max-w-48 sm:text-2xl">{store.name}</span>
-                    </Link>
-                    <form action="/" method="get" className="hidden h-12 min-w-0 overflow-hidden border-2 border-[#fcb800] bg-white md:flex">
-                        <select aria-label="Search category" name="category" className="w-36 border-r border-[#e5e5e5] bg-[#f7f7f7] px-3 text-xs text-[#555] outline-none">
-                            <option value="">All categories</option>{categories.map(([item]) => <option key={item} value={item}>{item}</option>)}
-                        </select>
-                        <input name="q" placeholder="I'm shopping for..." className="min-w-0 flex-1 px-4 text-sm outline-none" />
-                        <button type="submit" aria-label="Search" className="flex w-14 items-center justify-center bg-[#fcb800] text-[#222] hover:bg-[#edaa00]">
-                            <Search className="h-4 w-4" />
-                        </button>
-                    </form>
-                    <div className="flex items-center justify-end gap-2 sm:gap-4">
-                        {
-                            auth.user ? 
-                                <details className="relative">
-                                <summary className="flex h-10 cursor-pointer list-none items-center gap-2 text-[#333]">
-                                    <UserRound className="h-6 w-6" />
-                                    <span className="hidden max-w-28 text-left text-xs leading-4 lg:block">Hello, {auth.user.name.split(' ')[0]}<br/>
-                                        <b>My Account</b>
-                                    </span>
-                                </summary>
-                                <div className="absolute right-0 top-12 z-40 w-56 border border-[#e5e5e5] bg-white p-2 shadow-lg">
-                                    <div className="border-b border-black/5 px-3 py-2">
-                                        <p className="truncate text-sm font-semibold">{auth.user.name}</p>
-                                        <p className="truncate text-xs text-slate-500">{auth.user.email}</p>
-                                    </div>
-                                    {
-                                        auth.isPlatformAdmin ? 
-                                            <Link href="/platform/admin/teams" className="flex items-center gap-2 px-3 py-2.5 text-sm hover:bg-slate-50">Platform management</Link>
-                                        : 
-                                            <>
-                                                <Link href="/account" className="flex items-center gap-2 px-3 py-2.5 text-sm hover:bg-slate-50">
-                                                    <UserRound className="h-4 w-4" />My account
-                                                </Link>
-                                                <Link href="/account/orders" className="flex items-center gap-2 px-3 py-2.5 text-sm hover:bg-slate-50">
-                                                    <ClipboardList className="h-4 w-4" />My orders
-                                                </Link>
-                                            </>
-                                    }
-                                    <button type="button" onClick={() => router.post('/account/logout')} className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm text-rose-700 hover:bg-rose-50">
-                                        <LogOut className="h-4 w-4" />Log out
-                                    </button>
-                                </div>
-                            </details>
-                        : 
-                            <div className="flex items-center gap-2">
-                                <Link href="/account/login" className="hidden text-xs font-semibold text-[#333] sm:block">Sign in</Link>
-                                <Link href="/account/register" className="hidden border border-[#e5e5e5] px-3 py-2 text-xs font-semibold text-[#333] sm:block">Register</Link>
-                                <Link href="/account/login" aria-label="Sign in" className="flex h-10 w-10 items-center justify-center sm:hidden">
-                                    <UserRound className="h-5 w-5" />
-                                </Link>
-                            </div>
-                        }
-                        <Link href="/account/orders" aria-label="Wishlist" className="hidden h-10 w-10 items-center justify-center text-[#333] sm:flex">
-                            <span className="relative">
-                                <Heart className="h-5 w-5" />
-                            </span>
-                        </Link>
-                        <Link href="/cart" aria-label={`Shopping cart, ${cartCount} items`} className="relative flex h-10 items-center gap-2 text-[#333]">
-                            <ShoppingBag className="h-6 w-6" />
-                            <span className="hidden text-xs leading-4 lg:block">Your Cart<br/><b>{cartCount} item(s)</b></span>{cartCount > 0 ? <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#fcb800] px-1 text-[10px] font-bold text-[#222]">{cartCount}</span> : null}
-                        </Link>
-                    </div>
-                </div>
-                <nav aria-label="Store navigation" className="hidden bg-[#222] md:block">
-                    <div className="mx-auto flex max-w-[1320px] items-center gap-7 overflow-x-auto px-4 py-3.5 text-xs font-bold uppercase tracking-wide text-white sm:px-6">
-                        <a href="#collection" className="whitespace-nowrap border-r border-white/20 pr-6">☰ Shop by Department</a>
-                        <a href="/" className="whitespace-nowrap">Home</a>
-                        <a href="#collection" className="whitespace-nowrap">Shop</a>{store.navigation.map((item, i) => <a key={i} href={item.url} className="whitespace-nowrap">{item.label}</a>)}
-                        <a href="/account/orders" className="ml-auto whitespace-nowrap">Track your order</a>
-                    </div>
-                </nav>
-            </header>
+            <StorefrontHeader storeName={store.name} currency={store.currency} logoUrl={store.logo_url} cartCount={cartCount} categories={storeCategories} navigation={store.navigation} />
             
             <main className="pb-20 md:pb-0">
                 <section className="mx-auto max-w-[1320px] px-4 pt-6 sm:px-6">
-                   {/* <div className="grid gap-4 lg:grid-cols-[245px_minmax(0,1fr)_270px]"> */}
-                        
-                        {/* <aside className="hidden border border-[#e8e8e8] bg-white lg:block">
-                            <h2 className="flex h-12 items-center bg-[#fcb800] px-5 text-xs font-extrabold uppercase tracking-wide text-[#222]">Shop by department</h2>
-                            <div className="divide-y divide-[#f0f0f0]">{categories.map(([item]) => <a key={item} href={`#category-${categories.findIndex(([name]) => name === item)}`} className="flex items-center justify-between px-5 py-3 text-[13px] text-[#555] transition hover:bg-[#fafafa] hover:text-[#222]"><span>{item}</span><span className="text-[#aaa]">›</span></a>)}{categories.length === 0 ? <p className="px-5 py-4 text-xs text-slate-500">No product categories available.</p> : null}</div>
-                        </aside> */}
-                        
-                        <div className="relative isolate min-h-[310px] overflow-hidden bg-[#d8d8d8] sm:min-h-[390px]">
-                            {store.banner_url ? <img src={store.banner_url} alt="" className="absolute inset-0 -z-20 h-full w-full object-cover" /> : <div className="absolute inset-0 -z-20 bg-gradient-to-br from-[#3c4547] via-[#697477] to-[#c1b7a3]" />}
-                            <div className="absolute inset-0 -z-10 bg-gradient-to-r from-black/65 via-black/30 to-transparent" />
-                            <div className="flex min-h-[310px] items-center px-7 py-10 sm:min-h-[390px] sm:px-12"><div className="max-w-xl text-white"><p className="inline-flex bg-[#fcb800] px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#222]">Welcome to {store.name}</p><h1 className="mt-5 text-3xl font-extrabold leading-[1.08] tracking-tight sm:text-5xl">{store.name}</h1><p className="mt-4 max-w-lg text-sm leading-6 text-white/90">{store.description || 'Discover products selected for your everyday needs.'}</p><a href="#collection" className="mt-7 inline-flex items-center bg-[#fcb800] px-6 py-3.5 text-xs font-extrabold uppercase tracking-wide text-[#222] transition hover:bg-[#edaa00]">Shop now <span className="ml-4 text-base">›</span></a></div></div>
-                        </div>
-                        
-                    {/* </div> */}
+                    <div className="relative isolate min-h-[310px] overflow-hidden bg-[#d8d8d8] sm:min-h-[390px]">
+                        {store.banner_url ? <img src={store.banner_url} alt="" className="absolute inset-0 -z-20 h-full w-full object-cover" /> : <div className="absolute inset-0 -z-20 bg-gradient-to-br from-[#3c4547] via-[#697477] to-[#c1b7a3]" />}
+                        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-black/65 via-black/30 to-transparent" />
+                        <div className="flex min-h-[310px] items-center px-7 py-10 sm:min-h-[390px] sm:px-12"><div className="max-w-xl text-white"><p className="inline-flex bg-[#fcb800] px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#222]">Welcome to {store.name}</p><h1 className="mt-5 text-3xl font-extrabold leading-[1.08] tracking-tight sm:text-5xl">{store.name}</h1><p className="mt-4 max-w-lg text-sm leading-6 text-white/90">{store.description || 'Discover products selected for your everyday needs.'}</p><a href="/shop" className="mt-7 inline-flex items-center bg-[#fcb800] px-6 py-3.5 text-xs font-extrabold uppercase tracking-wide text-[#222] transition hover:bg-[#edaa00]">Shop now <span className="ml-4 text-base">›</span></a></div></div>
+                    </div>
                     
                     <div className="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-2">
                         <a href="#collection" className="relative flex min-h-[145px] items-end overflow-hidden bg-[#e9e5df] p-5 sm:min-h-[185px]">
@@ -151,7 +63,8 @@ export default function StorefrontIndex({ store, products, domain, cart_count }:
                             </div>
                         </a>
                         <a href="#collection" className="relative flex min-h-[145px] items-end overflow-hidden bg-[#e5e8e9] p-5 sm:min-h-[185px]">
-                            <div className="absolute inset-0 bg-gradient-to-br from-[#d6dfe0] to-[#f1f3f2]" /><div className="relative">
+                            <div className="absolute inset-0 bg-gradient-to-br from-[#d6dfe0] to-[#f1f3f2]" />
+                            <div className="relative">
                                 <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#777]">Store selection</p>
                                 <h2 className="mt-2 text-lg font-extrabold leading-tight text-[#292929] sm:text-xl">Quality for<br/>every day</h2>
                                 <span className="mt-3 inline-block border-b border-[#333] pb-1 text-[10px] font-bold uppercase tracking-wide">Discover now</span>
@@ -159,29 +72,50 @@ export default function StorefrontIndex({ store, products, domain, cart_count }:
                         </a>
                     </div>
                     
-                    <div className="mt-5 grid grid-cols-2 border border-[#e8e8e8] bg-white sm:grid-cols-4">
-                        {[['♧','Free delivery','On eligible orders'],['↻','Easy returns','Simple return process'],['♢','Secure payment','Protected checkout'],['♡','Customer support','Here when you need us']].map(([icon,title,desc]) => <div key={title} className="flex items-center gap-3 border-b border-r border-[#f0f0f0] px-4 py-4 last:border-r-0 sm:border-b-0"><span className="text-2xl text-[#d9a000]">{icon}</span><div><p className="text-xs font-bold text-[#333]">{title}</p><p className="mt-1 text-[10px] text-[#888]">{desc}</p></div></div>)}
+                    <div className="mt-6 grid grid-cols-2 border border-[#e8e8e8] bg-white sm:grid-cols-4">
+                        {[
+                            { icon: Truck, title: 'Free Delivery', description: 'On eligible orders' },
+                            { icon: Undo2, title: 'Easy Return', description: 'Simple return process' },
+                            { icon: Headset, title: '24/7 Customer Support', description: 'Here when you need us' },
+                            { icon: CreditCard, title: 'Secure Payment', description: 'Protected checkout' },
+                        ].map(({ icon: Icon, title, description }) => (
+                            <div key={title} className="flex items-center gap-3 border-b border-r border-[#f0f0f0] p-6 last:border-r-0 sm:border-b-0">
+                                <Icon aria-hidden="true" className="h-6 w-6 shrink-0 text-[#d9a000]" />
+                                <div>
+                                    <p className="text-xs font-bold text-[#333]">{title}</p>
+                                    <p className="mt-1 text-[10px] text-[#888]">{description}</p>
+                                </div>
+                            </div>
+                        ))}
                     </div>
 
                 </section>
                 <section aria-labelledby="category-directory-title" className="mx-auto max-w-[1320px] px-4 pt-10 sm:px-6">
-                    <div className="mb-4 flex items-end justify-between border-b border-[#e5e5e5] pb-3"><div><p className="text-[11px] font-bold uppercase tracking-[0.18em]" style={{ color: store.primary_color }}>Explore the store</p><h2 id="category-directory-title" className="mt-1 text-lg font-extrabold uppercase tracking-tight text-[#333]">Categories</h2></div><span className="text-xs text-[#888]">{directoryCategories.length} categories</span></div>
-                    {directoryCategories.length ? <div className="grid grid-cols-5 gap-2">{directoryCategories.map(([categoryName], index) => <a key={categoryName} href={`#category-${categories.findIndex(([name]) => name === categoryName)}`} onClick={(event) => { if (categories.findIndex(([name]) => name === categoryName) < 0) { event.preventDefault(); router.get('/', { category: categoryName }); } }} className="flex min-h-16 min-w-0 items-center justify-center border border-[#e8e8e8] bg-white px-1.5 py-3 text-center text-[10px] font-semibold leading-tight text-[#444] transition hover:border-[#fcb800] hover:bg-[#fffaf0] sm:px-2 sm:text-xs">{categoryName}</a>)}</div> : <p className="border border-dashed border-[#ddd] bg-white px-4 py-6 text-center text-sm text-slate-500">No categories available.</p>}
+                    <div className="mb-4 flex items-end justify-between border-b border-[#e5e5e5] pb-3">
+                        <div>
+                            <p className="text-[11px] font-bold uppercase tracking-[0.18em]" style={{ color: store.primary_color }}>Explore the store</p>
+                            <h2 id="category-directory-title" className="mt-1 text-lg font-extrabold uppercase tracking-tight text-[#333]">Categories</h2>
+                        </div>
+                        <span className="text-xs text-[#888]">{directoryCategories.length} categories</span>
+                    </div>
+                    {directoryCategories.length ? <div className="grid grid-cols-5 gap-2">{directoryCategories.map(([categoryName], index) => <a key={categoryName} href={`#category-${categories.findIndex(([name]) => name === categoryName)}`} onClick={(event) => { if (categories.findIndex(([name]) => name === categoryName) < 0) { event.preventDefault(); router.get('/shop', { category: categoryName }); } }} className="flex min-h-16 min-w-0 items-center justify-center border border-[#e8e8e8] bg-white px-1.5 py-3 text-center text-[10px] font-semibold leading-tight text-[#444] transition hover:border-[#fcb800] hover:bg-[#fffaf0] sm:px-2 sm:text-xs">{categoryName}</a>)}</div> : <p className="border border-dashed border-[#ddd] bg-white px-4 py-6 text-center text-sm text-slate-500">No categories available.</p>}
                 </section>
                 <section id="collection" className="mx-auto max-w-[1320px] scroll-mt-24 px-4 pb-16 pt-8 sm:px-6">
                     <div className="mb-7 flex items-end justify-between border-b border-[#e5e5e5] pb-4"><div><p className="text-[11px] font-bold uppercase tracking-[0.18em]" style={{ color: store.primary_color }}>Browse by department</p><h2 className="mt-1 text-xl font-extrabold uppercase tracking-tight text-[#333] sm:text-2xl">Top categories</h2></div><span className="text-xs text-[#888]">Showing {categories.length} categories</span></div>
                     {categories.length ? categories.map(([categoryName, categoryProducts], index) => <section key={categoryName} id={`category-${index}`} className="mb-10 scroll-mt-28 border border-[#e8e8e8] bg-white">
-                        <div className="flex items-center justify-between border-b border-[#ededed] px-4 py-4 sm:px-5"><div><h2 className="text-base font-extrabold uppercase tracking-wide text-[#333] sm:text-lg">{categoryName}</h2><p className="mt-1 text-[11px] text-[#888]">{categoryProducts.length} products</p></div><a href={`/?category=${encodeURIComponent(categoryName)}`} className="text-[11px] font-bold uppercase tracking-wide text-[#777] transition hover:text-[#222]">View category <span aria-hidden="true">›</span></a></div>
+                        <div className="flex items-center justify-between border-b border-[#ededed] px-4 py-4 sm:px-5"><div><h2 className="text-base font-extrabold uppercase tracking-wide text-[#333] sm:text-lg">{categoryName}</h2><p className="mt-1 text-[11px] text-[#888]">{categoryProducts.length} products</p></div><a href={`/shop?category=${encodeURIComponent(categoryName)}`} className="text-[11px] font-bold uppercase tracking-wide text-[#777] transition hover:text-[#222]">View category <span aria-hidden="true">›</span></a></div>
                         <div className="flex gap-3 overflow-x-auto p-3 sm:gap-4 sm:p-4">{categoryProducts.slice(0, 6).map((product) => <article key={product.id} className="group w-[155px] shrink-0 border border-[#ededed] bg-white p-2 transition hover:shadow-md sm:w-[190px]"><button type="button" onClick={() => openProduct(product)} className="block w-full text-left"><div className="relative aspect-[4/5] overflow-hidden bg-[#f3f3f3]">{product.image_url ? <img src={product.image_url} alt={product.name} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" /> : <div className="flex h-full items-center justify-center text-slate-400"><Package className="h-9 w-9" /></div>}{!product.in_stock ? <span className="absolute left-2 top-2 bg-white/95 px-2 py-1 text-[9px] font-semibold uppercase tracking-wide text-slate-600">Sold out</span> : null}</div><div className="pt-3"><h3 className="line-clamp-2 min-h-10 text-xs font-medium leading-5 text-[#444] sm:text-sm">{product.name}</h3><div className="mt-2 flex flex-wrap items-baseline gap-1.5"><span className="text-xs font-bold sm:text-sm" style={{ color: store.accent_color }}>{money(product.price)}</span>{product.compare_at_price && Number(product.compare_at_price) > Number(product.price) ? <span className="text-[10px] text-slate-400 line-through">{money(product.compare_at_price)}</span> : null}</div></div></button></article>)}</div>
                     </section>) : <div className="border border-dashed border-[#ddd] bg-white px-6 py-16 text-center"><Package className="mx-auto mb-3 h-8 w-8 text-slate-400" /><h3 className="font-semibold text-[#333]">No products available yet</h3><p className="mt-1 text-sm text-slate-500">Products will appear here when they are added to your store.</p></div>}
                 </section>
             </main>
-            <footer className="border-t border-black/10 bg-[#202326] text-white"><div className="mx-auto grid max-w-[1280px] gap-8 px-4 py-12 sm:grid-cols-2 sm:px-6"><div><h2 className="font-bold text-white">{store.name}</h2>{store.description ? <p className="mt-2 max-w-md text-sm leading-6 text-white/60">{store.description}</p> : null}{domain ? <p className="mt-3 text-xs text-slate-500">{domain}</p> : null}</div><div className="space-y-3 text-sm text-white/65 sm:justify-self-end">{store.contact.email ? <a href={'mailto:' + store.contact.email} className="flex items-center gap-2"><Mail className="h-4 w-4" />{store.contact.email}</a> : null}{store.contact.phone ? <a href={'tel:' + store.contact.phone} className="flex items-center gap-2"><Phone className="h-4 w-4" />{store.contact.phone}</a> : null}{store.contact.address ? <p className="flex items-start gap-2"><MapPin className="mt-0.5 h-4 w-4 shrink-0" /><span>{store.contact.address}</span></p> : null}</div></div><div className="border-t border-white/10 px-4 py-4 text-center text-xs text-white/50">© {new Date().getFullYear()} {store.name}. All rights reserved.</div></footer>
+            
+            <StorefrontFooter storeName={store.name} />
+
         </div>
 
         <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#e5e5e5] bg-white shadow-[0_-3px_12px_rgba(0,0,0,0.08)] md:hidden">
             {mobileMenuOpen ? <div className="absolute bottom-full left-0 right-0 max-h-[60vh] overflow-y-auto border-t border-[#e5e5e5] bg-white p-3 shadow-lg"><div className="grid gap-1"><a href="/" onClick={() => setMobileMenuOpen(false)} className="px-3 py-3 text-sm font-semibold text-[#333] hover:bg-[#f7f7f7]">Home</a><a href="#collection" onClick={() => setMobileMenuOpen(false)} className="px-3 py-3 text-sm font-semibold text-[#333] hover:bg-[#f7f7f7]">Shop</a>{store.navigation.map((item, i) => <a key={i} href={item.url} onClick={() => setMobileMenuOpen(false)} className="px-3 py-3 text-sm font-semibold text-[#333] hover:bg-[#f7f7f7]">{item.label}</a>)}<Link href="/account/orders" onClick={() => setMobileMenuOpen(false)} className="px-3 py-3 text-sm font-semibold text-[#333] hover:bg-[#f7f7f7]">Track your order</Link></div></div> : null}
-            {mobileSearchOpen ? <form action="/" method="get" className="absolute bottom-full left-0 right-0 flex gap-2 border-t border-[#e5e5e5] bg-white p-3 shadow-lg"><input name="q" placeholder="I'm shopping for..." autoFocus className="min-w-0 flex-1 border border-[#ddd] px-3 py-2.5 text-sm outline-none focus:border-[#fcb800]" /><button type="submit" aria-label="Search" className="flex items-center justify-center bg-[#fcb800] px-4 text-[#222]"><Search className="h-5 w-5" /></button></form> : null}
+            {mobileSearchOpen ? <form action="/shop" method="get" className="absolute bottom-full left-0 right-0 flex gap-2 border-t border-[#e5e5e5] bg-white p-3 shadow-lg"><input name="q" placeholder="I'm shopping for..." autoFocus className="min-w-0 flex-1 border border-[#ddd] px-3 py-2.5 text-sm outline-none focus:border-[#fcb800]" /><button type="submit" aria-label="Search" className="flex items-center justify-center bg-[#fcb800] px-4 text-[#222]"><Search className="h-5 w-5" /></button></form> : null}
             <div className={'grid ' + (auth.user ? 'grid-cols-5' : 'grid-cols-4')}>
                 <button type="button" onClick={() => { setMobileMenuOpen((open) => !open); setMobileSearchOpen(false); }} aria-expanded={mobileMenuOpen} className={'flex flex-col items-center gap-1 py-2.5 text-[10px] font-semibold ' + (mobileMenuOpen ? 'text-[#b88600]' : 'text-[#555]')}><Menu className="h-5 w-5" />Menu</button>
                 <a href="#category-directory-title" onClick={() => { setMobileMenuOpen(false); setMobileSearchOpen(false); }} className="flex flex-col items-center gap-1 py-2.5 text-[10px] font-semibold text-[#555]"><Grid2X2 className="h-5 w-5" />Categories</a>

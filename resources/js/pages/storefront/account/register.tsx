@@ -11,7 +11,7 @@ export default function CustomerRegister({ store }: Props) {
     return (
         <StorefrontShell storeName={store.name}>
             <Head title={`Create customer account - ${store.name}`} />
-            <div className="mx-auto w-full max-w-md space-y-6 p-6">
+            <div className="mx-auto flex min-h-[65vh] w-full max-w-md flex-col justify-center space-y-6 px-6 py-20 sm:py-28">
                 <h1 className="text-2xl font-semibold">Create customer account</h1>
                 <p className="text-sm text-muted-foreground">{store.name}</p>
                 <Form action="/account/register" method="post" className="space-y-4">

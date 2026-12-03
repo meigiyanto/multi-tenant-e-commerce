@@ -2,7 +2,13 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Store;
+use App\Models\StoreDomain;
+use App\Services\Storefront\CartService;
+use App\Services\Storefront\CartSessionService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -37,16 +43,41 @@ class HandleInertiaRequests extends Middleware
     {
         $platformUser = $request->user('web');
         $isStorefront = $request->routeIs('storefront.*');
-        $storeSubdomain = $request->route('storeSubdomain');
-        $customer = $isStorefront && is_string($storeSubdomain) ? $request->user('customer') : null;
-        if ($customer !== null && $customer->store?->slug !== $storeSubdomain) {
-            $customer = null;
+        $customer = null;
+        if ($isStorefront) {
+            $store = $request->attributes->get('store');
+            $storeId = $store?->id ?? StoreDomain::query()
+                ->where('domain', Str::lower($request->getHost()))
+                ->value('store_id');
+            $authenticatedCustomer = $request->user('customer');
+            if ($authenticatedCustomer !== null && $storeId !== null && (int) $authenticatedCustomer->store_id === (int) $storeId) {
+                $customer = $authenticatedCustomer;
+            }
         }
         $user = $isStorefront ? $customer : $platformUser;
+        $storefrontHeader = null;
+        $storefrontCategories = [];
+        if ($isStorefront) {
+            $store ??= $storeId !== null ? Store::query()->find($storeId) : null;
+            if ($store !== null) {
+                $storefrontCategories = $store->categories()
+                    ->where('is_active', true)
+                    ->orderBy('sort_order')
+                    ->orderBy('name')
+                    ->get(['id', 'name', 'slug']);
+                $settings = $store->storefrontSettings();
+                $storefrontHeader = [
+                    'logo_url' => filled($settings['logo_path'] ?? null) ? Storage::disk('public')->url($settings['logo_path']) : null,
+                    'cart_count' => app(CartService::class)->countForSession($store, app(CartSessionService::class)->id($request)),
+                ];
+            }
+        }
 
         return [
             ...parent::share($request),
             'name' => config('app.name'),
+            'storefrontHeader' => $storefrontHeader,
+            'storefrontCategories' => $storefrontCategories,
             'auth' => [
                 'user' => $user,
                 'isPlatformAdmin' => ! $isStorefront && ($platformUser?->isPlatformAdmin() ?? false),

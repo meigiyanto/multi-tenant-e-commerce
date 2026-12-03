@@ -1,7 +1,7 @@
-import { router } from '@inertiajs/react';
+import { router, usePage, Link } from '@inertiajs/react';
 import StorefrontShell from '@/layouts/storefront/storefront-shell';
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Check, Minus, Plus, ShoppingBag, LoaderCircle } from 'lucide-react';
+import { ArrowLeft, Check, Minus, Plus, ShoppingBag, LoaderCircle, Heart, GitCompare } from 'lucide-react';
 
 type Variant = { id: number; name: string; options: Record<string, string>; price: string; stock: number | null };
 type Product = {
@@ -14,6 +14,10 @@ type Product = {
     compare_at_price: string | null;
     images: { url: string; alt_text: string; is_primary: boolean }[];
     variants: Variant[];
+    rating: number;
+    reviews_count: number;
+    is_wishlisted: boolean;
+    reviews: { id: number; customer_name: string; rating: number; title: string | null; body: string; created_at: string }[];
 };
 type RelatedProduct = { id: number; name: string; slug: string; price: string; image_url: string | null; in_stock: boolean };
 type Props = {
@@ -24,6 +28,10 @@ type Props = {
 };
 
 export default function StorefrontProduct({ store, product, related_products, cart_count }: Props) {
+    const { auth } = usePage<{ auth?: { user?: { id: number } | null } }>().props;
+    const [rating, setRating] = useState(5);
+    const [reviewTitle, setReviewTitle] = useState('');
+    const [reviewBody, setReviewBody] = useState('');
     const availableVariant = product.variants.find((variant) => variant.stock === null || variant.stock > 0);
     const [variantId, setVariantId] = useState<number | null>(availableVariant?.id ?? product.variants[0]?.id ?? null);
     const [quantity, setQuantity] = useState(1);
@@ -59,6 +67,7 @@ export default function StorefrontProduct({ store, product, related_products, ca
                     <section className="lg:py-6">
                         {product.category ? <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">{product.category}</p> : null}
                         <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">{product.name}</h1>
+                        <div className="mt-3 flex items-center gap-2 text-sm text-amber-500"><span aria-label={product.rating + ' out of 5 stars'}>{'★'.repeat(Math.round(product.rating))}{'☆'.repeat(5 - Math.round(product.rating))}</span><span className="text-xs text-slate-500">{product.rating.toFixed(1)} ({product.reviews_count} reviews)</span></div>
                         <div className="mt-5 flex flex-wrap items-baseline gap-3"><p className="text-xl font-semibold" style={{ color: store.accent_color }}>{money(selected?.price ?? product.price)}</p>{product.compare_at_price && Number(product.compare_at_price) > Number(selected?.price ?? product.price) ? <p className="text-sm text-slate-400 line-through">{money(product.compare_at_price)}</p> : null}</div>
                         <div className="my-7 border-t border-black/10" />
                         <p className="whitespace-pre-line text-sm leading-7 text-slate-600">{product.description || 'A considered piece, selected for your everyday collection.'}</p>
@@ -68,9 +77,11 @@ export default function StorefrontProduct({ store, product, related_products, ca
                             <div className="flex h-12 shrink-0 items-center rounded-sm border border-black/10 bg-white"><button type="button" aria-label="Decrease quantity" disabled={quantity <= 1} onClick={() => setQuantity((value) => Math.max(1, value - 1))} className="flex h-12 w-10 items-center justify-center disabled:opacity-30"><Minus className="h-4 w-4" /></button><span className="w-8 text-center text-sm tabular-nums">{quantity}</span><button type="button" aria-label="Increase quantity" disabled={quantity >= Math.min(99, availableStock ?? 99)} onClick={() => setQuantity((value) => Math.min(99, availableStock ?? 99, value + 1))} className="flex h-12 w-10 items-center justify-center disabled:opacity-30"><Plus className="h-4 w-4" /></button></div>
                             <button type="button" disabled={!canAdd || adding} onClick={addToCart} className="flex min-w-0 flex-1 items-center justify-center gap-2 rounded-sm px-5 py-3 text-sm font-bold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40" style={{ backgroundColor: store.primary_color }}>{adding ? <><LoaderCircle className="h-4 w-4 animate-spin" /> Processing...</> : 'Add to cart'}</button>
                         </div>
+                        <div className="mt-4 flex flex-wrap gap-2"><button type="button" onClick={() => auth?.user ? (product.is_wishlisted ? router.delete('/account/wishlist/' + product.id, { preserveScroll: true }) : router.post('/account/wishlist/' + product.slug, {}, { preserveScroll: true })) : router.visit('/account/login')} className="inline-flex items-center gap-2 border border-black/15 bg-white px-4 py-2.5 text-xs font-semibold"><Heart className={'h-4 w-4 ' + (product.is_wishlisted ? 'fill-rose-500 text-rose-500' : '')} />{product.is_wishlisted ? 'Saved to wishlist' : 'Add to wishlist'}</button><button type="button" onClick={() => router.post('/compare/' + product.slug, {}, { preserveScroll: true })} className="inline-flex items-center gap-2 border border-black/15 bg-white px-4 py-2.5 text-xs font-semibold"><GitCompare className="h-4 w-4" />Compare</button><Link href="/compare" className="self-center text-xs underline">View comparison</Link></div>
                         <p className="mt-4 text-xs leading-5 text-slate-500">Secure checkout and delivery options are available at checkout.</p>
                     </section>
                 </div>
+                <section className="mt-16 border-t border-black/10 pt-10"><h2 className="text-2xl font-semibold">Customer reviews</h2><p className="mt-1 text-sm text-slate-500">Average rating: {product.rating.toFixed(1)} out of 5 · {product.reviews_count} reviews</p>{auth?.user ? <form onSubmit={(event) => { event.preventDefault(); router.post('/products/' + product.slug + '/reviews', { rating, title: reviewTitle, body: reviewBody }, { preserveScroll: true, onSuccess: () => { setReviewTitle(''); setReviewBody(''); } }); }} className="mt-6 grid max-w-2xl gap-3 border bg-white p-5"><h3 className="font-semibold">Write a review</h3><p className="text-xs text-slate-500">Reviews are available to customers with a successfully paid order containing this product.</p><label className="text-sm">Your rating<select value={rating} onChange={(e) => setRating(Number(e.target.value))} className="mt-1 block w-full border p-2"><option value={5}>5 - Excellent</option><option value={4}>4 - Very good</option><option value={3}>3 - Good</option><option value={2}>2 - Fair</option><option value={1}>1 - Poor</option></select></label><input value={reviewTitle} onChange={(e) => setReviewTitle(e.target.value)} placeholder="Review title (optional)" className="border p-2 text-sm" /><textarea required minLength={10} maxLength={3000} value={reviewBody} onChange={(e) => setReviewBody(e.target.value)} placeholder="Share your experience..." className="min-h-28 border p-2 text-sm" /><button className="w-fit bg-[#222] px-5 py-3 text-sm font-semibold text-white">Submit review</button></form> : <p className="mt-5 text-sm text-slate-600"><Link href="/account/login" className="font-semibold underline">Sign in</Link> to write a review after purchasing this product.</p>}{product.reviews.length ? <div className="mt-7 grid max-w-3xl gap-4">{product.reviews.map(review => <article key={review.id} className="border-b border-black/10 pb-4"><div className="flex items-center justify-between"><strong className="text-sm">{review.customer_name}</strong><span className="text-xs text-amber-500">{'★'.repeat(review.rating)}{'☆'.repeat(5-review.rating)}</span></div>{review.title ? <h3 className="mt-2 text-sm font-semibold">{review.title}</h3> : null}<p className="mt-1 whitespace-pre-line text-sm leading-6 text-slate-600">{review.body}</p><time className="mt-2 block text-xs text-slate-400">{review.created_at}</time></article>)}</div> : <p className="mt-5 text-sm text-slate-500">No reviews yet.</p>}</section>
                 {related_products.length ? <section className="mt-20 border-t border-black/10 pt-10"><h2 className="text-2xl font-semibold tracking-tight">You may also like</h2><div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4 sm:gap-6">{related_products.map((item) => <a key={item.id} href={'/products/' + item.slug} className="group min-w-0"><div className="aspect-[4/5] overflow-hidden rounded-md bg-[#eeece7]">{item.image_url ? <img src={item.image_url} alt={item.name} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" /> : null}</div><h3 className="mt-3 text-sm font-medium">{item.name}</h3><p className="mt-1 text-sm font-semibold">{money(item.price)}</p></a>)}</div></section> : null}
             </main>
         </div>
