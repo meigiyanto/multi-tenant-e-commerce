@@ -55,9 +55,16 @@ class HandleInertiaRequests extends Middleware
         }
         $user = $isStorefront ? $customer : $platformUser;
         $storefrontHeader = null;
+        $storefrontCategories = [];
         if ($isStorefront) {
             $store = $storeId !== null ? Store::query()->find($storeId) : null;
             if ($store !== null) {
+                $storefrontCategories = $store->categories()
+                    ->where('is_active', true)
+                    ->whereHas('products', fn ($query) => $query->where('status', 'active'))
+                    ->orderBy('sort_order')
+                    ->orderBy('name')
+                    ->get(['id', 'name', 'slug']);
                 $settings = $store->storefrontSettings();
                 $storefrontHeader = [
                     'logo_url' => filled($settings['logo_path'] ?? null) ? Storage::disk('public')->url($settings['logo_path']) : null,
@@ -70,6 +77,7 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'name' => config('app.name'),
             'storefrontHeader' => $storefrontHeader,
+            'storefrontCategories' => $storefrontCategories,
             'auth' => [
                 'user' => $user,
                 'isPlatformAdmin' => ! $isStorefront && ($platformUser?->isPlatformAdmin() ?? false),
