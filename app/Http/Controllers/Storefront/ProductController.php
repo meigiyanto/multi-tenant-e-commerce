@@ -66,6 +66,7 @@ class ProductController extends Controller
                 'category' => $product->category?->name,
                 'price' => $product->price,
                 'compare_at_price' => $product->compare_at_price,
+                'weight_grams' => $product->weight_grams,
                 'rating' => round((float) $reviews->avg('rating'), 1),
                 'reviews_count' => $reviews->count(),
                 'is_wishlisted' => $isWishlisted,
@@ -78,6 +79,7 @@ class ProductController extends Controller
                 'variants' => $product->variants->map(fn (ProductVariant $variant): array => [
                     'id' => $variant->id,
                     'name' => $variant->name,
+                    'sku' => $variant->sku,
                     'options' => $variant->options ?? [],
                     'price' => $variant->price ?? $product->price,
                     'stock' => $product->track_inventory
