@@ -5,7 +5,7 @@ import StorefrontCartLink from '@/components/storefront/storefront-cart-link';
 type Category = { id: number; name: string; slug: string };
 type Props = { storeName: string; currency?: string; logoUrl?: string | null; cartCount?: number; wishlistCount?: number; categories?: Category[]; navigation?: { label: string; url: string }[] };
 
-export default function StorefrontHeader({ storeName, currency = 'IDR', logoUrl, cartCount = 0, categories = [], navigation = []}: Props) {
+export default function StorefrontHeader({ storeName, currency = 'IDR', logoUrl, cartCount = 0, wishlistCount = 0, categories = [], navigation = []}: Props) {
     const { auth, storefrontHeader} = usePage <{auth?: { user?: { name: string; email: string } | null; isPlatformAdmin?: boolean }; storefrontHeader? : { logo_url?: string | null; cart_count?: number; wishlist_count?: number } | null }> ().props;
     const effectiveLogoUrl = logoUrl ?? storefrontHeader?.logo_url ?? null;
     const effectiveCartCount = storefrontHeader?.cart_count ?? cartCount;
