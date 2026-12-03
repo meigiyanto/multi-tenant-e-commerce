@@ -3,12 +3,13 @@ import { ClipboardList, GitCompare, Headphones, Heart, LogOut, Search, Store, Us
 import { useState } from 'react';
 import StorefrontCartLink from '@/components/storefront/storefront-cart-link';
 type Category = { id: number; name: string; slug: string };
-type Props = { storeName: string; currency?: string; logoUrl?: string | null; cartCount?: number; categories?: Category[]; navigation?: { label: string; url: string }[] };
+type Props = { storeName: string; currency?: string; logoUrl?: string | null; cartCount?: number; wishlistCount?: number; categories?: Category[]; navigation?: { label: string; url: string }[] };
 
 export default function StorefrontHeader({ storeName, currency = 'IDR', logoUrl, cartCount = 0, categories = [], navigation = []}: Props) {
-    const { auth, storefrontHeader} = usePage <{auth?: { user?: { name: string; email: string } | null; isPlatformAdmin?: boolean }; storefrontHeader? : { logo_url?: string | null; cart_count?: number } | null }> ().props;
+    const { auth, storefrontHeader} = usePage <{auth?: { user?: { name: string; email: string } | null; isPlatformAdmin?: boolean }; storefrontHeader? : { logo_url?: string | null; cart_count?: number; wishlist_count?: number } | null }> ().props;
     const effectiveLogoUrl = logoUrl ?? storefrontHeader?.logo_url ?? null;
     const effectiveCartCount = storefrontHeader?.cart_count ?? cartCount;
+    const effectiveWishlistCount = storefrontHeader?.wishlist_count ?? wishlistCount ?? 0;
     const user = auth?.user ?? null;
     const [accountMenuOpen, setAccountMenuOpen] = useState(false);
     const [departmentMenuOpen, setDepartmentMenuOpen] = useState(false);
@@ -104,7 +105,7 @@ export default function StorefrontHeader({ storeName, currency = 'IDR', logoUrl,
                         </div>
                     }
                 
-                    <Link href={user ? "/account/wishlist" : "/account/login"} aria-label="Wishlist" title="Wishlist" className="flex h-10 w-9 items-center justify-center text-[#333]"><Heart className="h-5 w-5" /></Link>
+                    <Link href={user ? "/account/wishlist" : "/account/login"} aria-label={"Wishlist, " + effectiveWishlistCount + " items"} title="Wishlist" className="relative flex h-10 w-9 items-center justify-center text-[#333]"><Heart className="h-5 w-5" />{effectiveWishlistCount > 0 ? <span className="absolute right-0 top-0 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#fcb800] px-1 text-[10px] font-bold text-[#222]">{effectiveWishlistCount}</span> : null}</Link>
                         <Link href="/compare" aria-label="Compare products" title="Compare products" className="flex h-10 w-9 items-center justify-center text-[#333]"><GitCompare className="h-5 w-5" /></Link>
                     <StorefrontCartLink count={effectiveCartCount} />
                 </div>
