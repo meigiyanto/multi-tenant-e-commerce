@@ -20,8 +20,6 @@ export default function StorefrontShell({ children, storeName = 'Store', currenc
     }>().props;
     const effectiveLogoUrl = logoUrl ?? storefrontHeader?.logo_url ?? null;
     const effectiveCartCount = storefrontHeader?.cart_count ?? cartCount;
-    const user = auth?.user ?? null;
-    const [accountMenuOpen, setAccountMenuOpen] = useState(false);
 
     return <>
         {title ? <Head title={title + ' - ' + storeName} /> : null}
