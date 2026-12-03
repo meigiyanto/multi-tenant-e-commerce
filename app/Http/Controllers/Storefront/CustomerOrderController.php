@@ -26,16 +26,13 @@ class CustomerOrderController extends Controller
             ->latest('id')
             ->get();
 
-        $orderedProducts = $orderRecords
-            ->where('payment_status', 'paid')
-            ->flatMap(fn (Order $order) => $order->items->map(fn ($item) => [
-                'item' => $item,
-                'order' => $order,
-            ]))
-            ->groupBy(fn (array $entry): int => $entry['item']->product_id)
-            ->map(function ($entries): array {
-                $latestEntry = $entries->sortByDesc(fn (array $entry) => $entry['order']->placed_at)->first();
-                $item = $latestEntry['item'];
+        $orders = $orderRecords->map(fn (Order $order): array => [
+            'order_number' => $order->order_number,
+            'store_name' => $order->store->name,
+            'status' => $order->status,
+            'payment_status' => $order->payment_status,
+            'items_count' => $order->items_count,
+            'items' => $order->items->map(function ($item): array {
                 $product = $item->product;
                 $image = $product?->images->firstWhere('is_primary', true) ?? $product?->images->first();
 
@@ -44,22 +41,14 @@ class CustomerOrderController extends Controller
                     'name' => $item->product_name,
                     'image_url' => $image ? Storage::disk('public')->url($image->path) : null,
                     'product_url' => $product && $product->status === 'active' ? '/products/'.$product->slug : null,
-                    'quantity' => $entries->sum(fn (array $entry): int => (int) $entry['item']->quantity),
-                    'orders_count' => $entries->pluck('order.id')->unique()->count(),
-                    'last_ordered_at' => $latestEntry['order']->placed_at?->toISOString(),
+                    'variant_name' => $item->variant_name,
+                    'sku' => $item->sku,
+                    'options' => $item->options,
+                    'quantity' => $item->quantity,
                     'unit_price' => $item->unit_price,
-                    'currency' => $latestEntry['order']->currency,
+                    'line_total' => $item->line_total,
                 ];
-            })
-            ->sortByDesc('last_ordered_at')
-            ->values();
-
-        $orders = $orderRecords->map(fn (Order $order): array => [
-            'order_number' => $order->order_number,
-            'store_name' => $order->store->name,
-            'status' => $order->status,
-            'payment_status' => $order->payment_status,
-            'items_count' => $order->items_count,
+            })->values(),
             'total' => $order->total,
             'currency' => $order->currency,
             'placed_at' => $order->placed_at->toISOString(),
@@ -78,7 +67,6 @@ class CustomerOrderController extends Controller
         return Inertia::render('storefront/account/orders', [
             'store' => ['name' => $store->name, 'currency' => $store->currency],
             'orders' => $orders,
-            'ordered_products' => $orderedProducts,
         ]);
     }
 }
