@@ -25,10 +25,10 @@ class CustomerEmailVerificationController extends Controller
         ]);
     }
 
-    public function verify(Request $request, int $id, string $hash): RedirectResponse
+    public function verify(Request $request, string $id, string $hash): RedirectResponse
     {
         $customer = $request->user('customer');
-        abort_unless($customer && (int) $customer->getKey() === $id
+        abort_unless($customer && ctype_digit($id) && (int) $customer->getKey() === (int) $id
             && hash_equals(sha1($customer->getEmailForVerification()), $hash), 403);
 
         if ($customer->markEmailAsVerified()) {
@@ -42,8 +42,26 @@ class CustomerEmailVerificationController extends Controller
 
     public function send(Request $request): RedirectResponse
     {
-        if (! $request->user('customer')->hasVerifiedEmail()) {
-            $request->user('customer')->sendEmailVerificationNotification();
+        $customer = $request->user('customer');
+
+        if ($customer->hasVerifiedEmail()) {
+            return to_route('storefront.account.index', [
+                'storeSubdomain' => $request->route('storeSubdomain'),
+            ]);
+        }
+
+        try {
+            $customer->sendEmailVerificationNotification();
+        } catch (Throwable $exception) {
+            Log::warning('Customer verification email could not be resent.', [
+                'customer_id' => $customer->id,
+                'store_id' => $customer->store_id,
+                'exception' => $exception->getMessage(),
+            ]);
+
+            Inertia::flash('toast', ['type' => 'error', 'message' => __('We could not send the verification email. Please try again shortly.')]);
+
+            return back()->with('status', 'verification-email-failed');
         }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('A new verification link has been sent to your email address.')]);
