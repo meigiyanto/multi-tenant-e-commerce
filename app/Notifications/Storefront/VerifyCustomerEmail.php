@@ -12,6 +12,8 @@ class VerifyCustomerEmail extends Notification
 {
     use Queueable;
 
+    public function __construct(private readonly ?string $storeSubdomain = null) {}
+
     /** @return array<int, string> */
     public function via(object $notifiable): array
     {
@@ -24,7 +26,7 @@ class VerifyCustomerEmail extends Notification
             'storefront.account.verification.verify',
             now()->addMinutes((int) config('auth.verification.expire', 60)),
             [
-                'storeSubdomain' => $notifiable->store->slug,
+                'storeSubdomain' => $this->storeSubdomain ?: $notifiable->store->slug,
                 'id' => $notifiable->getKey(),
                 'hash' => sha1($notifiable->getEmailForVerification()),
             ],
