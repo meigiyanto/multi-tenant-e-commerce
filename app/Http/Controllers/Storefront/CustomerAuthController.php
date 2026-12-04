@@ -54,7 +54,9 @@ class CustomerAuthController extends Controller
             ->where('email', $email)->first();
 
         if (! $customer || ! Hash::check($credentials['password'], $customer->password)) {
-            return back()->withErrors(['email' => __('The provided credentials are incorrect.')])->onlyInput('email');
+            return to_route('storefront.account.login', [
+                'storeSubdomain' => $request->route('storeSubdomain'),
+            ])->withErrors(['email' => __('The provided credentials are incorrect.')])->onlyInput('email');
         }
 
         Auth::guard('customer')->login($customer, (bool) ($credentials['remember'] ?? false));
