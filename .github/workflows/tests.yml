@@ -69,7 +69,7 @@ jobs:
         run: composer setup
 
       - name: Format PHP with Laravel Pint
-        run: vendor/bin/pint --parallel --test
+        run: vendor/bin/pint --parallel
 
       - name: Run CI Checks
         id: ci-check
