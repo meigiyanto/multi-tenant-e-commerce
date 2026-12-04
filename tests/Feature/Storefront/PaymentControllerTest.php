@@ -105,4 +105,52 @@ class PaymentControllerTest extends TestCase
             ->assertOk()
             ->assertExactJson(['success' => true, 'ignored' => true]);
     }
+    public function test_midtrans_test_notification_is_acknowledged_when_no_application_transaction_exists(): void
+    {
+        $payload = [
+            'order_id' => 'payment_notif_test_MERCHANT_123',
+            'transaction_id' => 'midtrans-test-transaction',
+            'transaction_status' => 'settlement',
+            'status_code' => '200',
+            'gross_amount' => '105000.00',
+            'signature_key' => 'valid-test-signature',
+        ];
+
+        $payments = Mockery::mock(PaymentService::class);
+        $payments->shouldReceive('handleNotification')
+            ->once()
+            ->with($payload, 'midtrans')
+            ->andThrow(new ModelNotFoundException());
+
+        $this->app->instance(PaymentService::class, $payments);
+
+        $this->postJson(route('payments.midtrans.notification'), $payload)
+            ->assertOk()
+            ->assertExactJson(['success' => true, 'ignored' => true]);
+    }
+
+    public function test_unknown_real_midtrans_order_still_returns_service_unavailable(): void
+    {
+        $payload = [
+            'order_id' => 'ORD-REAL-ORDER-NOT-FOUND',
+            'transaction_id' => 'midtrans-transaction',
+            'transaction_status' => 'settlement',
+            'status_code' => '200',
+            'gross_amount' => '105000.00',
+            'signature_key' => 'valid-signature',
+        ];
+
+        $payments = Mockery::mock(PaymentService::class);
+        $payments->shouldReceive('handleNotification')
+            ->once()
+            ->with($payload, 'midtrans')
+            ->andThrow(new ModelNotFoundException());
+
+        $this->app->instance(PaymentService::class, $payments);
+
+        $this->postJson(route('payments.midtrans.notification'), $payload)
+            ->assertServiceUnavailable()
+            ->assertJsonPath('success', false);
+    }
+
 }
