@@ -130,13 +130,92 @@ class StorefrontCartTest extends TestCase
         ]);
     }
 
-    public function test_storefront_displays_the_authenticated_customer_identity(): void
+    public function test_cart_item_cannot_be_rebound_to_another_product_in_the_same_store(): void
+    {
+        [$store, $variant] = $this->activeStoreWithVariant(stock: 8, price: 50000);
+        $otherProduct = $store->products()->create([
+            'name' => 'Other Product',
+            'slug' => 'other-product',
+            'status' => 'active',
+            'price' => 99000,
+            'track_inventory' => true,
+        ]);
+        $otherProduct->variants()->create([
+            'store_id' => $store->id,
+            'name' => 'Other Variant',
+            'sku' => 'OTHER-SKU-'.$store->id,
+            'is_active' => true,
+        ]);
+
+        $token = 'cart-integrity-token-000000000000000000000000000000000000';
+        $this->withHeader('X-Storefront-Cart-Token', $token)
+            ->post('http://'.$store->slug.'.localhost/cart/items', [
+                'product_variant_id' => $variant->id,
+                'quantity' => 1,
+            ])->assertRedirect();
+
+        $itemId = (int) DB::table('cart_items')->value('id');
+        DB::table('cart_items')->where('id', $itemId)->update(['product_id' => $otherProduct->id]);
+
+        $this->withHeader('X-Storefront-Cart-Token', $token)
+            ->patch('http://'.$store->slug.'.localhost/cart/items/'.$itemId, ['quantity' => 2])
+            ->assertNotFound();
+
+        $this->assertDatabaseHas('cart_items', [
+            'id' => $itemId,
+            'product_id' => $otherProduct->id,
+            'product_variant_id' => $variant->id,
+            'quantity' => 1,
+        ]);
+    }
+
+    public function test_cart_item_cannot_be_rebound_to_another_product_in_the_same_store(): void
+    {
+        [$store, $variant] = $this->activeStoreWithVariant(stock: 8, price: 50000);
+        $otherProduct = $store->products()->create([
+            'name' => 'Other Product',
+            'slug' => 'other-product',
+            'status' => 'active',
+            'price' => 99000,
+            'track_inventory' => true,
+        ]);
+        $otherProduct->variants()->create([
+            'store_id' => $store->id,
+            'name' => 'Other Variant',
+            'sku' => 'OTHER-SKU-'.$store->id,
+            'is_active' => true,
+        ]);
+
+        $token = 'cart-integrity-token-000000000000000000000000000000000000';
+        $this->withHeader('X-Storefront-Cart-Token', $token)
+            ->post('http://'.$store->slug.'.localhost/cart/items', [
+                'product_variant_id' => $variant->id,
+                'quantity' => 1,
+            ])->assertRedirect();
+
+        $itemId = (int) DB::table('cart_items')->value('id');
+        DB::table('cart_items')->where('id', $itemId)->update(['product_id' => $otherProduct->id]);
+
+        $this->withHeader('X-Storefront-Cart-Token', $token)
+            ->patch('http://'.$store->slug.'.localhost/cart/items/'.$itemId, ['quantity' => 2])
+            ->assertNotFound();
+
+        $this->assertDatabaseHas('cart_items', [
+            'id' => $itemId,
+            'product_id' => $otherProduct->id,
+            'product_variant_id' => $variant->id,
+            'quantity' => 1,
+        ]);
+    }
+
+    public function test_storefront_displays_the_authenticated_customer_identity_on_a_custom_domain(): void
     {
         [$store] = $this->activeStoreWithVariant();
+        $store->domains()->where('is_primary', true)->update(['domain' => 'nuvora-1.localhost']);
         $customer = $this->createCustomer($store, ['name' => 'Storefront Customer', 'email' => 'customer@example.com']);
 
         $this->actingAs($customer, 'customer')
-            ->get('http://'.$store->slug.'.localhost/')
+            ->get('http://nuvora-1.localhost/')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('storefront/index')
@@ -411,6 +490,23 @@ class StorefrontCartTest extends TestCase
             'email_verified_at' => null,
         ]);
         Notification::assertSentTo($customer, VerifyCustomerEmail::class);
+    }
+
+    public function test_customer_login_redirects_to_the_active_store_domain_not_the_store_slug(): void
+    {
+        [$store] = $this->activeStoreWithVariant();
+        $store->domains()->where('is_primary', true)->update(['domain' => 'nuvora-1.localhost']);
+        $customer = $this->createCustomer($store, [
+            'email' => 'alias-customer@example.com',
+            'password' => 'TestPassword123!',
+        ]);
+
+        $this->post('http://nuvora-1.localhost/account/login', [
+            'email' => 'alias-customer@example.com',
+            'password' => 'TestPassword123!',
+        ])->assertRedirect('http://nuvora-1.localhost/account');
+
+        $this->assertAuthenticatedAs($customer, 'customer');
     }
 
     private function createCustomer(Store $store, array $attributes = []): Customer

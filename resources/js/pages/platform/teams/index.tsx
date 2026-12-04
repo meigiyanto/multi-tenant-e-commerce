@@ -61,7 +61,7 @@ export default function PlatformTeamsIndex({ platformTeams }: Props) {
                         </div>
                     </div>
                 </div>
-                
+
                 <div className="space-y-3">
                     {platformTeams.data.map((team) => (
                         <article key={team.id} className="flex flex-col gap-4 rounded-xl border p-4 lg:flex-row lg:items-center lg:justify-between">
@@ -71,11 +71,14 @@ export default function PlatformTeamsIndex({ platformTeams }: Props) {
                                         <h2 className="font-semibold">{team.name}</h2>
                                     </div>
                                     <div className="flex items-center justify-end gap-2">
-                                        <Badge variant={team.status === 'active' ? 'default' : 'secondary'}>{team.status}</Badge>{team.is_personal ? <Badge variant="outline">Personal</Badge> : null}
+                                        <Badge variant={team.status === 'active' ? 'default' : 'secondary'}>{team.status}</Badge>
+                                        {team.is_personal ? <Badge variant="outline">Personal</Badge> : null}
                                     </div>
                                 </div>
                                 <div>
-                                    <p className="text-sm text-muted-foreground">{team.slug} · Team #{team.id}</p>
+                                    <p className="text-sm text-muted-foreground">
+                                        {team.slug} · Team #{team.id}
+                                    </p>
                                 </div>
                                 <div className="flex flex-wrap gap-4 text-xs text-muted-foreground">
                                     <span className="inline-flex items-center gap-2">
@@ -90,27 +93,39 @@ export default function PlatformTeamsIndex({ platformTeams }: Props) {
                                 {nextStatuses(team.status).map((status) => (
                                     <Form key={status} action={'/platform/admin/teams/' + team.slug + '/status'} method="patch">
                                         <input type="hidden" name="status" value={status} />
-                                        <Button size="sm" variant={status === 'cancelled' ? 'destructive' : 'outline'} type="submit">{status === 'active' ? 'Activate' : status === 'suspended' ? 'Suspend' : 'Cancel team'}</Button>
+                                        <Button size="sm" variant={status === 'cancelled' ? 'destructive' : 'outline'} type="submit">
+                                            {status === 'active' ? 'Activate' : status === 'suspended' ? 'Suspend' : 'Cancel team'}
+                                        </Button>
                                     </Form>
                                 ))}
                             </div>
-                            
                         </article>
                     ))}
                     {platformTeams.data.length === 0 ? <div className="rounded-xl border border-dashed p-10 text-center text-sm text-muted-foreground">No Teams found.</div> : null}
                 </div>
-                
+
                 <nav className="flex flex-wrap justify-center gap-2" aria-label="Pagination">
-                    {platformTeams.links.map((link, index) => (
-                        link.url ? <Button key={index} asChild size="sm" variant={link.active ? 'default' : 'outline'}>
-                                <Link href={link.url}>{link.label.replace(/<[^>]*>/g, "").replace(/&laquo;/g, "«").replace(/&raquo;/g, "»")}</Link>
+                    {platformTeams.links.map((link, index) =>
+                        link.url ? (
+                            <Button key={index} asChild size="sm" variant={link.active ? 'default' : 'outline'}>
+                                <Link href={link.url}>
+                                    {link.label
+                                        .replace(/<[^>]*>/g, '')
+                                        .replace(/&laquo;/g, '«')
+                                        .replace(/&raquo;/g, '»')}
+                                </Link>
                             </Button>
-                        :
-                            <Button key={index} size="sm" variant="outline" disabled>{link.label.replace(/&laquo;|&raquo;/g, '')}</Button>
-                    ))}
+                        ) : (
+                            <Button key={index} size="sm" variant="outline" disabled>
+                                {link.label.replace(/&laquo;|&raquo;/g, '')}
+                            </Button>
+                        ),
+                    )}
                 </nav>
-                
-                <p className="text-center text-xs text-muted-foreground">Page {platformTeams.current_page} of {platformTeams.last_page}</p>
+
+                <p className="text-center text-xs text-muted-foreground">
+                    Page {platformTeams.current_page} of {platformTeams.last_page}
+                </p>
             </div>
         </>
     );

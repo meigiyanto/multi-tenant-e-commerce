@@ -7,6 +7,7 @@ use App\Http\Controllers\NotificationDeliveryWebhookController;
 use App\Http\Controllers\Storefront\CartController;
 use App\Http\Controllers\Storefront\CheckoutController;
 use App\Http\Controllers\Storefront\CustomerAccountController;
+use App\Http\Controllers\Storefront\CustomerEngagementController;
 use App\Http\Controllers\Storefront\CustomerAuthController;
 use App\Http\Controllers\Storefront\CustomerEmailVerificationController;
 use App\Http\Controllers\Storefront\CustomerOrderController;
@@ -17,6 +18,7 @@ use App\Http\Controllers\Storefront\OrderTrackingController;
 use App\Http\Controllers\Storefront\PaymentController;
 use App\Http\Controllers\Storefront\ProductController;
 use App\Http\Controllers\Storefront\ShippingController;
+use App\Http\Controllers\Storefront\ShopController;
 use App\Http\Controllers\Storefront\StorefrontController;
 use App\Http\Controllers\Teams\TeamInvitationController;
 use App\Http\Middleware\EnsureCustomerAccount;
@@ -37,8 +39,12 @@ if ($storefrontRootDomain !== '') {
         ->middleware([ResolveStoreFromDomain::class, EnsureCustomerStoreContext::class])
         ->group(function (): void {
             Route::get('/', StorefrontController::class)->name('storefront.home');
+            Route::get('/shop', ShopController::class)->name('storefront.shop');
             Route::get('/products/{slug}', [ProductController::class, 'show'])->name('storefront.products.show');
             Route::get('/cart', [CartController::class, 'show'])->name('storefront.cart.show');
+            Route::get('/compare', [CustomerEngagementController::class, 'compare'])->name('storefront.compare');
+            Route::post('/compare/{slug}', [CustomerEngagementController::class, 'addCompare'])->name('storefront.compare.add');
+            Route::delete('/compare/{product}', [CustomerEngagementController::class, 'removeCompare'])->whereNumber('product')->name('storefront.compare.remove');
             Route::post('/cart/items', [CartController::class, 'store'])->name('storefront.cart.items.store');
             Route::patch('/cart/items/{item}', [CartController::class, 'update'])->whereNumber('item')->name('storefront.cart.items.update');
             Route::delete('/cart/items/{item}', [CartController::class, 'destroy'])->name('storefront.cart.items.destroy');
@@ -58,6 +64,10 @@ if ($storefrontRootDomain !== '') {
                 Route::post('/account/verification-notification', [CustomerEmailVerificationController::class, 'send'])->middleware('throttle:6,1')->name('storefront.account.verification.send');
                 Route::get('/account/verify-email/{id}/{hash}', [CustomerEmailVerificationController::class, 'verify'])->middleware('signed')->name('storefront.account.verification.verify');
                 Route::get('/account', [CustomerAccountController::class, 'index'])->name('storefront.account.index');
+                Route::get('/account/wishlist', [CustomerEngagementController::class, 'wishlist'])->name('storefront.account.wishlist');
+                Route::post('/account/wishlist/{slug}', [CustomerEngagementController::class, 'addWishlist'])->name('storefront.account.wishlist.add');
+                Route::delete('/account/wishlist/{product}', [CustomerEngagementController::class, 'removeWishlist'])->whereNumber('product')->name('storefront.account.wishlist.remove');
+                Route::post('/products/{slug}/reviews', [CustomerEngagementController::class, 'review'])->middleware('throttle:5,1')->name('storefront.products.reviews.store');
                 Route::get('/account/orders', [CustomerOrderController::class, 'index'])->name('storefront.account.orders.index');
                 Route::post('/account/orders/{orderNumber}/refund-requests', [CustomerRefundRequestController::class, 'store'])->middleware('throttle:5,1')->name('storefront.account.orders.refund-requests.store');
                 Route::get('/account/profile', [CustomerProfileController::class, 'edit'])->name('storefront.account.profile');
@@ -90,7 +100,9 @@ Route::middleware('guest')->get('/platform/login', function (Request $request) {
         'status' => $request->session()->get('status'),
     ]);
 })->name('platform.login');
+
 Route::inertia('/', 'welcome')->name('home');
+
 Route::prefix('{current_team}')->middleware(['auth', 'verified', EnsureTeamMembership::class, EnsureMerchantTeamContext::class])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
 });

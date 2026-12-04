@@ -9,6 +9,8 @@
         "dev:all": "concurrently -k -n Laravel,Vite -c blue,green \"php artisan serve --host=127.0.0.1\" \"npm run dev -- --host 127.0.0.1\"",
         "check": "php artisan wayfinder:generate --with-form && tsc --noEmit",
         "types:check": "tsc --noEmit",
+        "format": "npx prettier --write '**/*.{ts,tsx,js,jsx}'",
+        "format:check": "npx prettier --check '**/*.{ts,tsx,js,jsx}'",
         "build:termux": "node scripts/build-termux.mjs"
     },
     "dependencies": {
@@ -35,7 +37,7 @@
         "clsx": "^2.1.1",
         "input-otp": "^1.4.2",
         "laravel-vite-plugin": "^2.1.0",
-        "lucide-react": "^0.475.0",
+        "lucide-react": "^1.86.0",
         "react": "^19.2.0",
         "react-dom": "^19.2.0",
         "sonner": "^2.0.0",

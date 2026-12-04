@@ -90,6 +90,14 @@ class StoreDomainResolutionTest extends TestCase
             ->assertNotFound();
     }
 
+    public function test_expired_domain_cannot_resolve_a_store(): void
+    {
+        $this->createStoreDomain(status: 'expired');
+
+        $this->get('http://shop.example.test/__storefront-context')
+            ->assertNotFound();
+    }
+
     public function test_disabled_domain_cannot_resolve_a_store(): void
     {
         $this->createStoreDomain(status: 'disabled');

@@ -92,7 +92,11 @@ class StoreController extends Controller
             }
         }
         $store->load(['domains' => fn ($query) => $query->orderByDesc('is_primary')->orderBy('domain')]);
-        $platformDomain = $store->domains->firstWhere('type', 'subdomain');
+        $platformDomain = $store->domains->first(
+            fn (StoreDomain $domain): bool => $domain->type === 'subdomain'
+                && $domain->status === StoreDomainStatus::Active->value
+                && $domain->verified_at !== null,
+        );
         $user = $request->user();
         abort_unless($user instanceof \App\Models\User, 403);
 
@@ -168,6 +172,7 @@ class StoreController extends Controller
     {
         $this->ensureStoreBelongsToTeam($team, $store);
         Gate::authorize('update', $store);
+        $request->merge(['domain' => strtolower(rtrim(trim((string) $request->input('domain')), '.'))]);
         $validated = $request->validate([
             'domain' => ['required', 'string', 'max:253', 'regex:/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$/i', 'unique:store_domains,domain'],
         ]);

@@ -33,7 +33,10 @@ type Props = {
 };
 
 function money(amount: string, currency: string): string {
-    return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(Number(amount));
+    return new Intl.NumberFormat('en-US', {
+        style: 'currency',
+        currency,
+    }).format(Number(amount));
 }
 
 function variant(status: string): 'default' | 'secondary' | 'destructive' | 'outline' {
@@ -53,7 +56,9 @@ export default function StoreOrdersIndex({ team, store, orders, filters, statuse
             <div className="flex flex-col gap-6">
                 <div className="m-2">
                     <Button asChild variant="outline" size="sm" className="mb-2">
-                        <Link href={base + '/dashboard'}><ArrowLeft /> Go back</Link>
+                        <Link href={base + '/dashboard'}>
+                            <ArrowLeft /> Go back
+                        </Link>
                     </Button>
                     <Heading variant="small" title="Orders" description={'Manage orders placed in ' + store.name + '.'} />
                 </div>
@@ -65,7 +70,11 @@ export default function StoreOrdersIndex({ team, store, orders, filters, statuse
                     </label>
                     <select name="status" defaultValue={filters.status} className="h-10 rounded-md border bg-background px-3 text-sm">
                         <option value="">All statuses</option>
-                        {statuses.map((status) => <option key={status} value={status}>{statusLabel(status)}</option>)}
+                        {statuses.map((status) => (
+                            <option key={status} value={status}>
+                                {statusLabel(status)}
+                            </option>
+                        ))}
                     </select>
                     <Button type="submit">Filter orders</Button>
                 </form>
@@ -73,7 +82,9 @@ export default function StoreOrdersIndex({ team, store, orders, filters, statuse
                 <section className="space-y-3">
                     <div className="flex items-center justify-between gap-3">
                         <p className="text-sm text-muted-foreground">{orders.total.toLocaleString('en-US')} orders</p>
-                        <p className="text-sm text-muted-foreground">Page {orders.current_page} of {orders.last_page}</p>
+                        <p className="text-sm text-muted-foreground">
+                            Page {orders.current_page} of {orders.last_page}
+                        </p>
                     </div>
                     {orders.data.length ? (
                         <div className="overflow-x-auto rounded-xl border">
@@ -93,7 +104,10 @@ export default function StoreOrdersIndex({ team, store, orders, filters, statuse
                                     {orders.data.map((order) => (
                                         <tr key={order.id}>
                                             <td className="px-4 py-3">
-                                                <div className="flex flex-wrap items-center gap-2"><p className="font-medium">{order.order_number}</p><OrderNumberCopy value={order.order_number} /></div>
+                                                <div className="flex flex-wrap items-center gap-2">
+                                                    <p className="font-medium">{order.order_number}</p>
+                                                    <OrderNumberCopy value={order.order_number} />
+                                                </div>
                                                 <p className="text-xs text-muted-foreground">{order.placed_at ? new Date(order.placed_at).toLocaleString('en-US') : '—'}</p>
                                             </td>
                                             <td className="px-4 py-3">
@@ -102,9 +116,17 @@ export default function StoreOrdersIndex({ team, store, orders, filters, statuse
                                             </td>
                                             <td className="px-4 py-3 tabular-nums">{order.items_count}</td>
                                             <td className="px-4 py-3 font-medium tabular-nums">{money(order.total, order.currency)}</td>
-                                            <td className="px-4 py-3"><Badge variant={variant(order.status)}>{statusLabel(order.status)}</Badge></td>
-                                            <td className="px-4 py-3"><Badge variant={variant(order.payment_status)}>{statusLabel(order.payment_status)}</Badge></td>
-                                            <td className="px-4 py-3"><Button asChild size="sm" variant="outline"><Link href={base + '/orders/' + order.id}>View</Link></Button></td>
+                                            <td className="px-4 py-3">
+                                                <Badge variant={variant(order.status)}>{statusLabel(order.status)}</Badge>
+                                            </td>
+                                            <td className="px-4 py-3">
+                                                <Badge variant={variant(order.payment_status)}>{statusLabel(order.payment_status)}</Badge>
+                                            </td>
+                                            <td className="px-4 py-3">
+                                                <Button asChild size="sm" variant="outline">
+                                                    <Link href={base + '/orders/' + order.id}>View</Link>
+                                                </Button>
+                                            </td>
                                         </tr>
                                     ))}
                                 </tbody>
@@ -120,7 +142,9 @@ export default function StoreOrdersIndex({ team, store, orders, filters, statuse
                         <nav aria-label="Order pagination" className="flex flex-wrap justify-center gap-2">
                             {orders.links.map((link, index) => (
                                 <Button key={index} asChild size="sm" variant={link.active ? 'default' : 'outline'} disabled={!link.url}>
-                                    <Link href={link.url ?? '#'} preserveScroll>{link.label.replace(/&laquo;|&raquo;/g, '').trim()}</Link>
+                                    <Link href={link.url ?? '#'} preserveScroll>
+                                        {link.label.replace(/&laquo;|&raquo;/g, '').trim()}
+                                    </Link>
                                 </Button>
                             ))}
                         </nav>
@@ -135,8 +159,17 @@ StoreOrdersIndex.layout = (props: { team: { name: string; slug: string }; store:
     breadcrumbs: [
         { title: 'Teams', href: '/settings/teams' },
         { title: props.team.name, href: '/settings/teams/' + props.team.slug },
-        { title: 'Stores', href: '/settings/teams/' + props.team.slug + '/stores' },
-        { title: props.store.name, href: '/settings/teams/' + props.team.slug + '/stores/' + props.store.id },
-        { title: 'Orders', href: '/settings/teams/' + props.team.slug + '/stores/' + props.store.id + '/orders' },
+        {
+            title: 'Stores',
+            href: '/settings/teams/' + props.team.slug + '/stores',
+        },
+        {
+            title: props.store.name,
+            href: '/settings/teams/' + props.team.slug + '/stores/' + props.store.id,
+        },
+        {
+            title: 'Orders',
+            href: '/settings/teams/' + props.team.slug + '/stores/' + props.store.id + '/orders',
+        },
     ],
 });

@@ -1,15 +1,7 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogClose,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { destroy as destroyInvitation } from '@/routes/teams/invitations';
 import type { Team, TeamInvitation } from '@/types';
 
@@ -20,12 +12,7 @@ type Props = {
     onOpenChange: (open: boolean) => void;
 };
 
-export default function CancelInvitationModal({
-    team,
-    invitation,
-    open,
-    onOpenChange,
-}: Props) {
+export default function CancelInvitationModal({ team, invitation, open, onOpenChange }: Props) {
     const [processing, setProcessing] = useState(false);
 
     const cancelInvitation = () => {
@@ -46,8 +33,7 @@ export default function CancelInvitationModal({
                 <DialogHeader>
                     <DialogTitle>Cancel invitation</DialogTitle>
                     <DialogDescription>
-                        Are you sure you want to cancel the invitation for{' '}
-                        <strong>{invitation?.email}</strong>?
+                        Are you sure you want to cancel the invitation for <strong>{invitation?.email}</strong>?
                     </DialogDescription>
                 </DialogHeader>
 
@@ -56,12 +42,7 @@ export default function CancelInvitationModal({
                         <Button variant="secondary">Keep invitation</Button>
                     </DialogClose>
 
-                    <Button
-                        variant="destructive"
-                        data-test="cancel-invitation-confirm"
-                        disabled={processing}
-                        onClick={cancelInvitation}
-                    >
+                    <Button variant="destructive" data-test="cancel-invitation-confirm" disabled={processing} onClick={cancelInvitation}>
                         Cancel invitation
                     </Button>
                 </DialogFooter>

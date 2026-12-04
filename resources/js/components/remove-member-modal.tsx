@@ -1,15 +1,7 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogClose,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { destroy as destroyMember } from '@/routes/teams/members';
 import type { Team, TeamMember } from '@/types';
 
@@ -20,12 +12,7 @@ type Props = {
     onOpenChange: (open: boolean) => void;
 };
 
-export default function RemoveMemberModal({
-    team,
-    member,
-    open,
-    onOpenChange,
-}: Props) {
+export default function RemoveMemberModal({ team, member, open, onOpenChange }: Props) {
     const [processing, setProcessing] = useState(false);
 
     const removeMember = () => {
@@ -46,8 +33,7 @@ export default function RemoveMemberModal({
                 <DialogHeader>
                     <DialogTitle>Remove team member</DialogTitle>
                     <DialogDescription>
-                        Are you sure you want to remove{' '}
-                        <strong>{member?.name}</strong> from this team?
+                        Are you sure you want to remove <strong>{member?.name}</strong> from this team?
                     </DialogDescription>
                 </DialogHeader>
 
@@ -56,12 +42,7 @@ export default function RemoveMemberModal({
                         <Button variant="secondary">Cancel</Button>
                     </DialogClose>
 
-                    <Button
-                        variant="destructive"
-                        data-test="remove-member-confirm"
-                        disabled={processing}
-                        onClick={removeMember}
-                    >
+                    <Button variant="destructive" data-test="remove-member-confirm" disabled={processing} onClick={removeMember}>
                         Remove member
                     </Button>
                 </DialogFooter>

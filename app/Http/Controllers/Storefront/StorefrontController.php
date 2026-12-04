@@ -21,16 +21,35 @@ class StorefrontController extends Controller
 
         abort_if($store === null, 404);
 
-        $customer = $request->user('customer');
-        $customer = $customer !== null && (int) $customer->store_id === (int) $store->getKey()
-            ? $customer
-            : null;
-
         $settings = $store->storefrontSettings();
-        $products = $store->products()
-            ->where('status', 'active')
+        $categories = $store->categories()
+            ->where('is_active', true)
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get(['id', 'name', 'slug']);
+
+        if ($categories->isEmpty()) {
+            $categories = $store->products()
+                ->where('status', 'active')
+                ->whereNotNull('category_id')
+                ->with('category:id,name,slug')
+                ->get()
+                ->pluck('category')
+                ->filter()
+                ->unique('id')
+                ->values();
+        }
+
+        $productsQuery = $store->products()
+            ->where('status', 'active');
+
+        if ($categorySlug = $request->query('category')) {
+            $productsQuery->whereHas('category', fn ($query) => $query->where('slug', $categorySlug));
+        }
+
+        $products = $productsQuery
             ->with([
-                'category:id,name',
+                'category:id,name,slug',
                 'images:id,product_id,path,alt_text,is_primary,sort_order',
                 'variants' => fn ($query) => $query->where('is_active', true)->with('inventory'),
             ])
@@ -72,11 +91,8 @@ class StorefrontController extends Controller
                 'navigation' => $settings['navigation'] ?? [],
                 'contact' => array_merge(['email' => '', 'phone' => '', 'address' => ''], $settings['contact'] ?? []),
             ],
-            'auth' => [
-                'user' => $customer?->only(['id', 'name', 'email']),
-                'isPlatformAdmin' => false,
-            ],
             'products' => $products,
+            'categories' => $categories,
             'cart_count' => $carts->countForSession($store, $cartSessions->id($request)),
             'domain' => $context->domain()?->domain,
         ])->toResponse($request);
