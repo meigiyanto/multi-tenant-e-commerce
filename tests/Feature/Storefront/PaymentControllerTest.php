@@ -82,6 +82,7 @@ class PaymentControllerTest extends TestCase
             ->assertOk()
             ->assertExactJson(['success' => true]);
     }
+
     public function test_midtrans_notification_acknowledges_invalid_signatures_without_triggering_retries(): void
     {
         $payload = [
@@ -104,5 +105,4 @@ class PaymentControllerTest extends TestCase
             ->assertOk()
             ->assertExactJson(['success' => true, 'ignored' => true]);
     }
-
 }
