@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Storefront;
 
+use App\Exceptions\Payments\InvalidPaymentNotificationException;
 use App\Services\Payments\PaymentService;
 use Mockery;
 use RuntimeException;
@@ -81,4 +82,27 @@ class PaymentControllerTest extends TestCase
             ->assertOk()
             ->assertExactJson(['success' => true]);
     }
+    public function test_midtrans_notification_acknowledges_invalid_signatures_without_triggering_retries(): void
+    {
+        $payload = [
+            'order_id' => 'ORD-TEST-INVALID-SIGNATURE',
+            'transaction_status' => 'settlement',
+            'status_code' => '200',
+            'gross_amount' => '105000.00',
+            'signature_key' => 'invalid-signature',
+        ];
+
+        $payments = Mockery::mock(PaymentService::class);
+        $payments->shouldReceive('handleNotification')
+            ->once()
+            ->with($payload, 'midtrans')
+            ->andThrow(new InvalidPaymentNotificationException('The payment notification signature is invalid.'));
+
+        $this->app->instance(PaymentService::class, $payments);
+
+        $this->postJson(route('payments.midtrans.notification'), $payload)
+            ->assertOk()
+            ->assertExactJson(['success' => true, 'ignored' => true]);
+    }
+
 }
