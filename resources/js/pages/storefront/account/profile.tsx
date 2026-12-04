@@ -61,11 +61,13 @@ export default function CustomerProfile({ store, profile, avatar_url, addresses 
         profileForm.post('/account/profile', {
             forceFormData: true,
             preserveScroll: true,
+            onSuccess: () => profileForm.reset('avatar'),
+            onError: () => toast.error('Unable to update your profile. Please check the highlighted fields.'),
         });
     };
     const submitAddress = (event: FormEvent) => {
         event.preventDefault();
-        const options = { preserveScroll: true, onSuccess: () => { toast.success(editingAddressId ? 'Address updated successfully.' : 'Address added successfully.'); addressForm.reset(); setEditingAddressId(null); }, onError: () => toast.error('Unable to save this address. Please check the highlighted fields.') };
+        const options = { preserveScroll: true, onSuccess: () => { addressForm.reset(); addressForm.setData('is_default', false); setEditingAddressId(null); }, onError: () => toast.error('Unable to save this address. Please check the highlighted fields.') };
         if (editingAddressId) addressForm.patch('/account/addresses/' + editingAddressId, options);
         else addressForm.post('/account/addresses', options);
     };
@@ -200,7 +202,7 @@ export default function CustomerProfile({ store, profile, avatar_url, addresses 
                                                             {},
                                                             {
                                                                 preserveScroll: true,
-                                                                onSuccess: () => toast.success('Default shipping address updated.'),
+                                                                
                                                                 onError: () => toast.error('Unable to update the default address.'),
                                                             },
                                                         )
@@ -216,7 +218,7 @@ export default function CustomerProfile({ store, profile, avatar_url, addresses 
                                                         if (window.confirm('Delete this address?'))
                                                             router.delete('/account/addresses/' + address.id, {
                                                                 preserveScroll: true,
-                                                                onSuccess: () => toast.success('Address deleted successfully.'),
+                                                                
                                                                 onError: () => toast.error('Unable to delete this address.'),
                                                             });
                                                     }}
