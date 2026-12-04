@@ -73,9 +73,10 @@ class CustomerProfileController extends Controller
                 : __('Profile updated.'),
         ]);
 
+        $storeSubdomain = (string) $request->route('storeSubdomain');
         return $emailChanged
-            ? to_route('storefront.account.verification', ['storeSubdomain' => $store->slug])
-            : to_route('storefront.account.profile', ['storeSubdomain' => $store->slug]);
+            ? to_route('storefront.account.verification', ['storeSubdomain' => $storeSubdomain])
+            : to_route('storefront.account.profile', ['storeSubdomain' => $storeSubdomain]);
     }
 
     public function storeAddress(Request $request, StoreContext $context): RedirectResponse
