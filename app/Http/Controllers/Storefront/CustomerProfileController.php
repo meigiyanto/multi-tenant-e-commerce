@@ -73,10 +73,12 @@ class CustomerProfileController extends Controller
                 : __('Profile updated.'),
         ]);
 
-        $storeSubdomain = (string) $request->route('storeSubdomain');
-        return $emailChanged
-            ? to_route('storefront.account.verification', ['storeSubdomain' => $storeSubdomain])
-            : to_route('storefront.account.profile', ['storeSubdomain' => $storeSubdomain]);
+        // Keep the response on the exact host that received the upload/update.
+        // Generating a named subdomain URL here can fall back to the store slug or APP_URL
+        // in local multi-domain setups, causing Inertia to follow a cross-origin redirect.
+        $destination = $emailChanged ? '/account/verify-email' : '/account/profile';
+
+        return redirect()->to($request->getSchemeAndHttpHost().$destination);
     }
 
     public function storeAddress(Request $request, StoreContext $context): RedirectResponse
