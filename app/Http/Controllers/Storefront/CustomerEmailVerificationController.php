@@ -7,8 +7,10 @@ use App\Support\Stores\StoreContext;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 use Inertia\Response;
+use Throwable;
 
 class CustomerEmailVerificationController extends Controller
 {
