@@ -59,6 +59,15 @@ class PaymentController extends Controller
             // Acknowledge permanently invalid notifications so Midtrans does not retry them.
             return response()->json(['success' => true, 'ignored' => true]);
         } catch (ModelNotFoundException $exception) {
+            if (str_starts_with((string) ($context['order_id'] ?? ''), 'payment_notif_test_')) {
+                Log::info('Midtrans test notification acknowledged without a matching application transaction', [
+                    ...$context,
+                    'exception' => $exception::class,
+                ]);
+
+                return response()->json(['success' => true, 'ignored' => true]);
+            }
+
             Log::warning('Midtrans notification references an unknown payment transaction', [
                 ...$context,
                 'exception' => $exception::class,
