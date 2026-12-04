@@ -38,6 +38,7 @@ function destinationLabel(destination: ShippingDestination): string {
 }
 
 export default function StoreSettings({ team, store }: Props) {
+    const baseUrl = `/settings/teams/${team.slug}/stores/${store.id}/settings`;
     const [destinationQuery, setDestinationQuery] = useState(store.shipping.origin_destination_name);
     const [destinations, setDestinations] = useState<ShippingDestination[]>([]);
     const [selectedDestination, setSelectedDestination] = useState({ id: store.shipping.origin_destination_id, name: store.shipping.origin_destination_name });
