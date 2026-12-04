@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Storefront;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Storefront\CustomerProfileUpdateRequest;
+use App\Models\Customer;
 use App\Models\CustomerAddress;
 use App\Support\Stores\StoreContext;
 use Illuminate\Http\RedirectResponse;
@@ -160,7 +161,7 @@ class CustomerProfileController extends Controller
         return back();
     }
 
-    private function syncLegacyCustomerAddress($customer, CustomerAddress $address): void
+    private function syncLegacyCustomerAddress(Customer $customer, CustomerAddress $address): void
     {
         // Keep legacy customer columns in sync for existing integrations and checkout fallback.
         $customer->forceFill([
