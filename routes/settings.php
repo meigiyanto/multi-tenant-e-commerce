@@ -43,7 +43,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::patch('settings/teams/{team}/stores/{store}/orders/{order}/status', [StoreOrderController::class, 'updateStatus'])->name('teams.stores.orders.status');
         Route::post('settings/teams/{team}/stores/{store}/orders/{order}/notifications/retry', [StoreOrderController::class, 'retryNotifications'])->name('teams.stores.orders.notifications.retry');
         Route::get('settings/teams/{team}/stores/{store}/settings', [StoreController::class, 'edit'])->name('teams.stores.edit');
-        Route::get('settings/teams/{team}/stores/{store}/shipping-destinations', [StoreController::class, 'searchShippingDestinations'])->name('teams.stores.shipping-destinations');
+        Route::get('settings/teams/{team}/stores/{store}/settings/shipping-destinations', [StoreController::class, 'searchShippingDestinations'])->name('teams.stores.shipping-destinations');
         Route::patch('settings/teams/{team}/stores/{store}', [StoreController::class, 'update'])->name('teams.stores.update');
         Route::patch('settings/teams/{team}/stores/{store}/status', [StoreController::class, 'updateStatus'])->name('teams.stores.status');
         Route::post('settings/teams/{team}/stores/{store}/domains', [StoreController::class, 'addDomain'])->name('teams.stores.domains.store');
