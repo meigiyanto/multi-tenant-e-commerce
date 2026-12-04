@@ -95,18 +95,25 @@ class MidtransGateway implements PaymentGateway
     public function verifyNotification(array $payload): bool
     {
         $secret = (string) config('payments.gateways.midtrans.signature_secret_key');
-        if ($secret === '') {
+        $orderId = $payload['order_id'] ?? null;
+        $statusCode = $payload['status_code'] ?? null;
+        $grossAmount = $payload['gross_amount'] ?? null;
+        $signature = $payload['signature_key'] ?? null;
+
+        if (
+            $secret === ''
+            || ! is_string($orderId) || $orderId === ''
+            || (! is_string($statusCode) && ! is_int($statusCode))
+            || (! is_string($grossAmount) && ! is_int($grossAmount) && ! is_float($grossAmount))
+            || ! is_string($signature)
+            || preg_match('/^[a-f0-9]{128}$/i', $signature) !== 1
+        ) {
             return false;
         }
 
-        $expected = hash('sha512',
-            (string) ($payload['order_id'] ?? '').
-            (string) ($payload['status_code'] ?? '').
-            (string) ($payload['gross_amount'] ?? '').
-            $secret
-        );
+        $expected = hash('sha512', $orderId.(string) $statusCode.(string) $grossAmount.$secret);
 
-        return isset($payload['signature_key']) && hash_equals($expected, (string) $payload['signature_key']);
+        return hash_equals($expected, strtolower($signature));
     }
 
     /** @param array<string, mixed> $payload */
