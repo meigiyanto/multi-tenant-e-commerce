@@ -102,7 +102,8 @@ class CustomerProfileController extends Controller
             $customer->addresses()->create([...$data, 'store_id' => $store->id, 'is_default' => $makeDefault]);
         });
 
-        return back()->with('success', 'Address added successfully.');
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Address added successfully.')]);
+        return back();
     }
 
     public function updateAddress(Request $request, StoreContext $context, string $storeSubdomain, string $address): RedirectResponse
@@ -130,7 +131,8 @@ class CustomerProfileController extends Controller
             $record->update([...$data, 'is_default' => $makeDefault]);
         });
 
-        return back()->with('success', 'Address updated successfully.');
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Address updated successfully.')]);
+        return back();
     }
 
     public function setDefaultAddress(Request $request, StoreContext $context, string $storeSubdomain, string $address): RedirectResponse
@@ -144,7 +146,8 @@ class CustomerProfileController extends Controller
             $record->update(['is_default' => true]);
         });
 
-        return back()->with('success', 'Default shipping address updated.');
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Default shipping address updated.')]);
+        return back();
     }
 
     public function destroyAddress(Request $request, StoreContext $context, string $storeSubdomain, string $address): RedirectResponse
@@ -164,6 +167,7 @@ class CustomerProfileController extends Controller
             }
         });
 
-        return back()->with('success', 'Address deleted successfully.');
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Address deleted successfully.')]);
+        return back();
     }
 }
