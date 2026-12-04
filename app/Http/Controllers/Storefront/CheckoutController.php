@@ -185,7 +185,7 @@ class CheckoutController extends Controller
 
     private function hasCompleteShippingProfile(Customer $user, ?CustomerAddress $address): bool
     {
-        return filled($user->phone) && $address !== null
+        return $address !== null
             && filled($address->recipient_name) && filled($address->phone)
             && filled($address->address) && filled($address->city)
             && filled($address->province);
