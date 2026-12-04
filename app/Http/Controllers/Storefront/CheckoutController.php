@@ -84,7 +84,7 @@ class CheckoutController extends Controller
             'customer' => [
                 'name' => $user->name,
                 'email' => $user->email,
-                'phone' => $user->phone ?? '',
+                'phone' => $defaultAddress->phone,
                 'shipping_address' => $defaultAddress->address,
                 'shipping_city' => $defaultAddress->city,
                 'shipping_province' => $defaultAddress->province,
