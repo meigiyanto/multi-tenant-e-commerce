@@ -61,6 +61,9 @@ jobs:
       - name: Remove stale npm lockfile
         run: rm -f package-lock.json
 
+      - name: Create test database
+        run: mysql --host=127.0.0.1 --user=root --password=root --execute="CREATE DATABASE IF NOT EXISTS laravel_multi_tenant_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+
       - name: Setup Application
         id: setup-application
         run: composer setup
