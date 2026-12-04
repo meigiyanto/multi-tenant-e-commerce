@@ -21,6 +21,13 @@ class StorefrontCartTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Cache::flush();
+    }
+
     public function test_guest_can_add_a_store_product_to_the_cart_and_view_subtotal(): void
     {
         [$store, $variant] = $this->activeStoreWithVariant(stock: 5, price: 125000);
