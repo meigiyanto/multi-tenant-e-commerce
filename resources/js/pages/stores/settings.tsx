@@ -39,6 +39,7 @@ function destinationLabel(destination: ShippingDestination): string {
 
 export default function StoreSettings({ team, store }: Props) {
     const baseUrl = `/settings/teams/${team.slug}/stores/${store.id}/settings`;
+    const updateUrl = `/settings/teams/${team.slug}/stores/${store.id}`;
     const [destinationQuery, setDestinationQuery] = useState(store.shipping.origin_destination_name);
     const [destinations, setDestinations] = useState<ShippingDestination[]>([]);
     const [selectedDestination, setSelectedDestination] = useState({ id: store.shipping.origin_destination_id, name: store.shipping.origin_destination_name });
@@ -80,7 +81,7 @@ export default function StoreSettings({ team, store }: Props) {
                     </Button>
                     <Heading variant="small" title="Storefront configuration" description={'Customize the public appearance and contact details of ' + store.name + '.'} />
                 </div>
-                <Form action={baseUrl} method="patch" className="max-w-4xl space-y-8">
+                <Form action={updateUrl} method="patch" className="max-w-4xl space-y-8">
                     {({ errors, processing }) => (
                         <>
                             <section className="space-y-5 rounded-xl border p-5">
