@@ -29,7 +29,7 @@ class CustomerEmailVerificationController extends Controller
         ]);
     }
 
-    public function verify(Request $request, string $id, string $hash): RedirectResponse
+    public function verify(Request $request, string $storeSubdomain, string $id, string $hash): RedirectResponse
     {
         $store = $request->attributes->get('store');
         abort_unless($store instanceof Store, 404);
@@ -44,7 +44,7 @@ class CustomerEmailVerificationController extends Controller
         }
 
         return to_route('storefront.account.login', [
-            'storeSubdomain' => $request->route('storeSubdomain'),
+            'storeSubdomain' => $storeSubdomain,
         ])->with('status', 'customer-email-verified');
     }
 
