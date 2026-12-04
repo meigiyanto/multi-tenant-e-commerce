@@ -15,9 +15,26 @@ class CartService
 {
     public function current(Store $store, string $sessionId): Cart
     {
-        return Cart::query()->firstOrCreate(
+        $findOrCreate = fn (): Cart => Cart::query()->firstOrCreate(
             ['store_id' => $store->id, 'session_id' => $sessionId, 'status' => 'active'],
         );
+
+        if (! in_array(DB::connection()->getDriverName(), ['mysql', 'mariadb'], true)) {
+            return DB::transaction($findOrCreate, attempts: 3);
+        }
+
+        $lockName = 'storefront-cart:'.substr(hash('sha256', $store->id.':'.$sessionId), 0, 44);
+        $lock = DB::selectOne('SELECT GET_LOCK(?, 10) AS acquired', [$lockName]);
+
+        if ((int) ($lock->acquired ?? 0) !== 1) {
+            throw new \\RuntimeException('Unable to acquire the cart creation lock. Please retry.');
+        }
+
+        try {
+            return DB::transaction($findOrCreate, attempts: 3);
+        } finally {
+            DB::selectOne('SELECT RELEASE_LOCK(?) AS released', [$lockName]);
+        }
     }
 
     public function findCurrent(Store $store, string $sessionId): ?Cart
