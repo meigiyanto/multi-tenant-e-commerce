@@ -4,6 +4,7 @@ namespace Tests\Feature\Storefront;
 
 use App\Exceptions\Payments\InvalidPaymentNotificationException;
 use App\Services\Payments\PaymentService;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Mockery;
 use RuntimeException;
 use Tests\TestCase;
