@@ -31,7 +31,8 @@ class Customer extends Authenticatable implements MustVerifyEmail
 
     public function sendEmailVerificationNotification(): void
     {
-        $this->notify(new VerifyCustomerEmail);
+        $storeSubdomain = request()->route('storeSubdomain');
+        $this->notify(new VerifyCustomerEmail(is_string($storeSubdomain) ? $storeSubdomain : null));
     }
 
     protected function casts(): array

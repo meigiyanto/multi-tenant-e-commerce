@@ -56,6 +56,48 @@ class CustomerRegistrationIsolationTest extends TestCase
         Notification::assertSentTo($customer, VerifyCustomerEmail::class);
     }
 
+    public function test_verification_link_uses_the_active_storefront_subdomain_and_verifies_the_customer(): void
+    {
+        Notification::fake();
+
+        $team = Team::factory()->create();
+        $store = $team->stores()->create([
+            'name' => 'Nuvora',
+            'slug' => 'nuvora',
+            'status' => 'active',
+        ]);
+        $store->domains()->create([
+            'domain' => 'nuvora-1.localhost',
+            'type' => 'custom',
+            'status' => 'active',
+            'is_primary' => true,
+            'verified_at' => now(),
+        ]);
+
+        $this->post('http://nuvora-1.localhost/account/register', [
+            'name' => 'Dewi Anggraini',
+            'email' => 'dewi@example.com',
+            'password' => 'StrongPassword123!',
+            'password_confirmation' => 'StrongPassword123!',
+        ])->assertRedirect();
+
+        $customer = Customer::query()->where('store_id', $store->id)
+            ->where('email', 'dewi@example.com')->firstOrFail();
+        $verificationUrl = null;
+
+        Notification::assertSentTo($customer, VerifyCustomerEmail::class, function (VerifyCustomerEmail $notification) use ($customer, &$verificationUrl): bool {
+            $verificationUrl = $notification->toMail($customer)->actionUrl;
+
+            return parse_url($verificationUrl, PHP_URL_HOST) === 'nuvora-1.localhost';
+        });
+
+        $this->assertNotNull($verificationUrl);
+        $this->post('http://nuvora-1.localhost/account/logout')->assertRedirect();
+        $this->assertGuest('customer');
+        $this->get($verificationUrl)->assertRedirect(route('storefront.account.login', ['storeSubdomain' => 'nuvora-1']));
+        $this->assertNotNull($customer->fresh()->email_verified_at);
+    }
+
     public function test_customer_login_is_scoped_to_the_current_store_even_when_email_is_shared(): void
     {
         $firstTeam = Team::factory()->create();

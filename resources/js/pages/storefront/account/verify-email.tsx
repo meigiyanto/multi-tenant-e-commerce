@@ -16,7 +16,12 @@ export default function VerifyCustomerEmail({ store, email, status }: Props) {
                 </p>
                 {status === 'verification-link-sent' && (
                     <p role="status" className="mt-4 rounded-md bg-emerald-50 p-3 text-sm font-medium text-emerald-800">
-                        A new verification link has been sent. Please check your inbox.
+                        A verification link has been sent. Please check your inbox and spam folder.
+                    </p>
+                )}
+                {status === 'verification-email-failed' && (
+                    <p role="alert" className="mt-4 rounded-md bg-rose-50 p-3 text-sm font-medium text-rose-800">
+                        We could not send the verification email. Your account is safe. Please try sending the link again.
                     </p>
                 )}
                 <Form action="/account/verification-notification" method="post" className="mt-6">

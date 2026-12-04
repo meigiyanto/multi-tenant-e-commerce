@@ -13,6 +13,11 @@ export default function CustomerLogin({ store, status }: Props) {
             <Head title={`Customer login - ${store.name}`} />
             <div className="mx-auto flex min-h-[65vh] w-full max-w-md flex-col justify-center space-y-6 px-6 py-20 sm:py-28">
                 <h1 className="text-2xl font-semibold">Customer login</h1>
+                {status === 'customer-email-verified' && (
+                    <p role="status" className="text-sm text-green-700">
+                        Your email address has been verified. You can now log in.
+                    </p>
+                )}
                 {status === 'customer-password-reset' && (
                     <p role="status" className="text-sm">
                         Your password has been reset. You can now log in.

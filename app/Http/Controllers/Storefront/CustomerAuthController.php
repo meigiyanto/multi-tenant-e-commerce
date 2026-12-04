@@ -11,10 +11,12 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Inertia\Response;
+use Throwable;
 
 class CustomerAuthController extends Controller
 {
@@ -81,12 +83,24 @@ class CustomerAuthController extends Controller
             'password' => $data['password'],
         ]);
 
-        $customer->sendEmailVerificationNotification();
         Auth::guard('customer')->login($customer);
         $request->session()->regenerate();
+
+        $verificationEmailSent = true;
+        try {
+            $customer->sendEmailVerificationNotification();
+        } catch (Throwable $exception) {
+            $verificationEmailSent = false;
+            Log::warning('Customer verification email could not be sent during registration.', [
+                'customer_id' => $customer->id,
+                'store_id' => $store->id,
+                'exception' => $exception->getMessage(),
+            ]);
+        }
+
         $cartConflict = $this->linkActiveCart($store->id, $cartSessions->id($request), $customer);
-        $response = to_route('storefront.account.profile', ['storeSubdomain' => $request->route('storeSubdomain')])
-            ->with('success', __('Your customer account has been created.'));
+        $response = to_route('storefront.account.verification', ['storeSubdomain' => $request->route('storeSubdomain')])
+            ->with('status', $verificationEmailSent ? 'verification-link-sent' : 'verification-email-failed');
 
         return $cartConflict ? $cartSessions->rotateAndAttach($response, $request) : $response;
     }
