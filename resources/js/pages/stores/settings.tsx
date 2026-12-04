@@ -65,7 +65,6 @@ export default function StoreSettings({ team, store }: Props) {
         }, 350);
         return () => { window.clearTimeout(timer); controller.abort(); };
     }, [destinationQuery, selectedDestination.name, baseUrl]);
-    const baseUrl = '/settings/teams/' + team.slug + '/stores/' + store.id;
     const navigation = Array.from({ length: 5 }, (_, index) => store.storefront.navigation[index] ?? { label: '', url: '' });
 
     return (
