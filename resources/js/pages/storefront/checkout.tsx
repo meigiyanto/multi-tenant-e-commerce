@@ -123,6 +123,11 @@ export default function StorefrontCheckout({ store, items, subtotal, weight_gram
     }, [selectedDestination]);
 
     const formError = Object.values(errors).find((error): error is string => typeof error === 'string');
+    const groupedRates = rates.reduce<Record<string, { courierName: string; rates: ShippingRate[] }>>((groups, rate) => {
+        if (!groups[rate.courier]) groups[rate.courier] = { courierName: rate.courier_name, rates: [] };
+        groups[rate.courier].rates.push(rate);
+        return groups;
+    }, {});
     const selectedRate = rates.find((rate) => rate.courier === data.shipping_courier && rate.service === data.shipping_service);
     const total = Number(subtotal) + (selectedRate?.amount || 0);
     const selectDestination = (destination: Destination) => {
@@ -215,30 +220,35 @@ export default function StorefrontCheckout({ store, items, subtotal, weight_gram
                             </div>
                             {!selectedDestination ? <p className="mt-4 text-sm text-slate-500">Select your destination to calculate available courier services.</p> : null}
                             {loadingRates ? <p className="mt-4 text-sm text-slate-500">Calculating shipping rates…</p> : null}
-                            {rates.map((rate) => (
-                                <label key={rate.courier + rate.service} className="mt-3 flex cursor-pointer items-center justify-between gap-4 rounded-md border border-black/10 p-3 hover:border-slate-500">
-                                    <span className="flex min-w-0 items-start gap-3">
-                                        <input
-                                            type="radio"
-                                            name="shipping_service"
-                                            checked={data.shipping_courier === rate.courier && data.shipping_service === rate.service}
-                                            onChange={() => {
-                                                setData('shipping_courier', rate.courier);
-                                                setData('shipping_service', rate.service);
-                                            }}
-                                            className="mt-1"
-                                        />
-                                        <span>
-                                            <span className="block text-sm font-medium">
-                                                {rate.courier_name} · {rate.service}
-                                            </span>
-                                            <span className="mt-0.5 block text-xs text-slate-500">
-                                                {rate.description} · Est. {rate.etd || 'N/A'}
-                                            </span>
-                                        </span>
-                                    </span>
-                                    <span className="shrink-0 text-sm font-semibold">{money(rate.amount)}</span>
-                                </label>
+                            {Object.entries(groupedRates).map(([courier, group]) => (
+                                <div key={courier} className="mt-5 first:mt-4">
+                                    <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-700">{group.courierName}</h3>
+                                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                                        {group.rates.map((rate) => {
+                                            const selected = data.shipping_courier === rate.courier && data.shipping_service === rate.service;
+                                            return (
+                                                <label key={rate.courier + rate.service} className={`flex cursor-pointer items-start gap-3 rounded-md border p-3 transition hover:border-slate-500 ${selected ? 'border-slate-900 bg-slate-50 ring-1 ring-slate-900' : 'border-black/10'}`}>
+                                                    <input
+                                                        type="radio"
+                                                        name="shipping_service"
+                                                        checked={selected}
+                                                        onChange={() => {
+                                                            setData('shipping_courier', rate.courier);
+                                                            setData('shipping_service', rate.service);
+                                                        }}
+                                                        className="mt-1 shrink-0"
+                                                    />
+                                                    <span className="min-w-0 flex-1">
+                                                        <span className="block text-sm font-semibold">{rate.service}</span>
+                                                        <span className="mt-1 block text-xs leading-5 text-slate-500">{rate.description}</span>
+                                                        <span className="mt-2 block text-sm font-bold">{money(rate.amount)}</span>
+                                                        <span className="mt-1 block text-xs text-slate-500">Estimated {rate.etd || 'N/A'}</span>
+                                                    </span>
+                                                </label>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
                             ))}
                             {shippingError ? <p className="mt-3 text-sm text-rose-600">{shippingError}</p> : null}
                             {errors.shipping_service ? <p className="mt-1 text-sm text-rose-600">{errors.shipping_service}</p> : null}
