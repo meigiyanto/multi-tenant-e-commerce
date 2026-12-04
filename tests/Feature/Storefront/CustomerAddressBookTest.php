@@ -39,6 +39,47 @@ class CustomerAddressBookTest extends TestCase
         $this->assertDatabaseHas('customer_addresses', ['id' => $office->id, 'is_default' => false]);
     }
 
+    public function test_customer_can_edit_default_address_and_changes_are_persisted(): void
+    {
+        [$store, $customer] = $this->storeAndCustomer();
+        $address = $customer->addresses()->create($this->addressData([
+            'store_id' => $store->id,
+            'label' => 'Home',
+            'type' => 'home',
+            'is_default' => true,
+        ]));
+
+        $updated = $this->addressData([
+            'label' => 'Updated Home',
+            'type' => 'home',
+            'recipient_name' => 'Updated Recipient',
+            'phone' => '081299998888',
+            'address' => 'Jl. Baru No. 10',
+            'city' => 'Bandung',
+            'province' => 'Jawa Barat',
+            'postal_code' => '40111',
+            'is_default' => true,
+        ]);
+
+        $this->actingAs($customer, 'customer')
+            ->patch('http://shop.localhost/account/addresses/'.$address->id, $updated)
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('customer_addresses', [
+            'id' => $address->id,
+            'store_id' => $store->id,
+            'customer_id' => $customer->id,
+            'label' => 'Updated Home',
+            'recipient_name' => 'Updated Recipient',
+            'phone' => '081299998888',
+            'address' => 'Jl. Baru No. 10',
+            'city' => 'Bandung',
+            'province' => 'Jawa Barat',
+            'postal_code' => '40111',
+            'is_default' => true,
+        ]);
+    }
+
     public function test_deleting_default_address_promotes_another_saved_address(): void
     {
         [$store, $customer] = $this->storeAndCustomer();
