@@ -202,7 +202,6 @@ export default function CustomerProfile({ store, profile, avatar_url, addresses 
                                                             {},
                                                             {
                                                                 preserveScroll: true,
-                                                                
                                                                 onError: () => toast.error('Unable to update the default address.'),
                                                             },
                                                         )
@@ -218,7 +217,6 @@ export default function CustomerProfile({ store, profile, avatar_url, addresses 
                                                         if (window.confirm('Delete this address?'))
                                                             router.delete('/account/addresses/' + address.id, {
                                                                 preserveScroll: true,
-                                                                
                                                                 onError: () => toast.error('Unable to delete this address.'),
                                                             });
                                                     }}
