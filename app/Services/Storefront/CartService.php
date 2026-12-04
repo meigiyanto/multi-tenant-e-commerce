@@ -27,7 +27,7 @@ class CartService
         $lock = DB::selectOne('SELECT GET_LOCK(?, 10) AS acquired', [$lockName]);
 
         if ((int) ($lock->acquired ?? 0) !== 1) {
-            throw new \\RuntimeException('Unable to acquire the cart creation lock. Please retry.');
+            throw new \RuntimeException('Unable to acquire the cart creation lock. Please retry.');
         }
 
         try {
