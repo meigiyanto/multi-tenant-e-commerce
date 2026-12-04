@@ -3,6 +3,7 @@
 namespace App\Services\Payments;
 
 use App\Contracts\Payments\PaymentGateway;
+use App\Exceptions\Payments\InvalidPaymentNotificationException;
 use App\Exceptions\Payments\PaymentGatewayUnavailableException;
 use App\Models\Inventory;
 use App\Models\InventoryReservation;
@@ -173,7 +174,7 @@ class PaymentService
         $gateway = $this->gateways->driver($gatewayName, false);
 
         if ($gateway->verifyNotification($payload) === false) {
-            throw new RuntimeException('The payment notification signature is invalid.');
+            throw new InvalidPaymentNotificationException('The payment notification signature is invalid.');
         }
 
         if ($gatewayName === 'midtrans' && ($payload['transaction_status'] ?? null) === 'refund') {
