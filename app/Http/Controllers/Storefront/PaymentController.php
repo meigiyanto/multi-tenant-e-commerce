@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Storefront;
 
 use App\Http\Controllers\Controller;
+use App\Exceptions\Payments\InvalidPaymentNotificationException;
 use App\Models\Order;
 use App\Services\Payments\PaymentService;
 use App\Support\Stores\StoreContext;
@@ -49,6 +50,14 @@ class PaymentController extends Controller
 
         try {
             $this->payments->handleNotification($request->all(), 'midtrans');
+        } catch (InvalidPaymentNotificationException $exception) {
+            Log::warning('Midtrans notification ignored because its signature is invalid', [
+                ...$context,
+                'exception' => $exception::class,
+            ]);
+
+            // Acknowledge permanently invalid notifications so Midtrans does not retry them.
+            return response()->json(['success' => true, 'ignored' => true]);
         } catch (ModelNotFoundException $exception) {
             Log::warning('Midtrans notification references an unknown payment transaction', [
                 ...$context,
