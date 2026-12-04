@@ -9,6 +9,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -19,6 +20,7 @@ class StorefrontConfigurationTest extends TestCase
     public function test_storefront_configuration_page_displays_saved_settings(): void
     {
         [$user, $team, $store] = $this->createOwnedStore([
+            'shipping' => ['origin_destination_id' => 123, 'origin_destination_name' => 'Kebayoran Baru, Jakarta Selatan'],
             'storefront' => [
                 'description' => 'Quality everyday goods.',
                 'primary_color' => '#123456',
@@ -36,7 +38,9 @@ class StorefrontConfigurationTest extends TestCase
                 ->where('store.storefront.description', 'Quality everyday goods.')
                 ->where('store.storefront.primary_color', '#123456')
                 ->where('store.storefront.navigation.0.label', 'About')
-                ->where('store.storefront.contact.email', 'hello@example.test'),
+                ->where('store.storefront.contact.email', 'hello@example.test')
+                ->where('store.shipping.origin_destination_id', 123)
+                ->where('store.shipping.origin_destination_name', 'Kebayoran Baru, Jakarta Selatan'),
             );
     }
 
@@ -59,6 +63,7 @@ class StorefrontConfigurationTest extends TestCase
                     ['label' => 'Help', 'url' => 'https://support.example.test'],
                 ],
                 'contact' => ['email' => 'support@example.test', 'phone' => '+628123456789', 'address' => 'Jakarta, Indonesia'],
+                'shipping' => ['origin_destination_id' => 456, 'origin_destination_name' => 'Bandung, Jawa Barat'],
                 'logo' => UploadedFile::fake()->image('logo.png', 200, 200),
                 'banner' => UploadedFile::fake()->image('banner.jpg', 1200, 400),
             ])
@@ -71,8 +76,27 @@ class StorefrontConfigurationTest extends TestCase
         $this->assertSame('#112233', $settings['primary_color']);
         $this->assertSame('About', $settings['navigation'][0]['label']);
         $this->assertSame('support@example.test', $settings['contact']['email']);
+        $this->assertSame(456, $store->settings['shipping']['origin_destination_id']);
+        $this->assertSame('Bandung, Jawa Barat', $store->settings['shipping']['origin_destination_name']);
         Storage::disk('public')->assertExists($settings['logo_path']);
         Storage::disk('public')->assertExists($settings['banner_path']);
+    }
+
+    public function test_store_owner_can_search_rajaongkir_shipping_destinations(): void
+    {
+        config(['shipping.providers.rajaongkir.api_key' => 'test-api-key']);
+        Http::fake([
+            'rajaongkir.komerce.id/api/v1/destination/domestic-destination*' => Http::response([
+                'data' => [['id' => 123, 'label' => 'Kebayoran Baru, Jakarta Selatan']],
+            ]),
+        ]);
+        [$user, $team, $store] = $this->createOwnedStore();
+
+        $this->actingAs($user)
+            ->getJson(route('teams.stores.shipping-destinations', ['team' => $team->slug, 'store' => $store->id, 'search' => 'Kebayoran']))
+            ->assertOk()
+            ->assertJsonPath('data.0.id', 123)
+            ->assertJsonPath('data.0.label', 'Kebayoran Baru, Jakarta Selatan');
     }
 
     public function test_public_storefront_renders_saved_branding_navigation_and_contact_details(): void
