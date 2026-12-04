@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Storefront;
 
-use App\Http\Controllers\Controller;
 use App\Exceptions\Payments\InvalidPaymentNotificationException;
+use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Services\Payments\PaymentService;
 use App\Support\Stores\StoreContext;
