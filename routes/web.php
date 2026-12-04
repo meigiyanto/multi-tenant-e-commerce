@@ -62,7 +62,7 @@ if ($storefrontRootDomain !== '') {
             Route::middleware(['auth:customer', EnsureCustomerAccount::class])->group(function (): void {
                 Route::get('/account/verify-email', [CustomerEmailVerificationController::class, 'show'])->name('storefront.account.verification');
                 Route::post('/account/verification-notification', [CustomerEmailVerificationController::class, 'send'])->middleware('throttle:6,1')->name('storefront.account.verification.send');
-                Route::get('/account/verify-email/{id}/{hash}', [CustomerEmailVerificationController::class, 'verify'])->middleware('signed')->name('storefront.account.verification.verify');
+                Route::get('/account/verify-email/{id}/{hash}', [CustomerEmailVerificationController::class, 'verify'])->whereNumber('id')->middleware('signed')->name('storefront.account.verification.verify');
                 Route::get('/account', [CustomerAccountController::class, 'index'])->name('storefront.account.index');
                 Route::get('/account/wishlist', [CustomerEngagementController::class, 'wishlist'])->name('storefront.account.wishlist');
                 Route::post('/account/wishlist/{slug}', [CustomerEngagementController::class, 'addWishlist'])->name('storefront.account.wishlist.add');
