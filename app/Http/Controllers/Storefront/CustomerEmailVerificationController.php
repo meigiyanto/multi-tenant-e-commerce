@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Storefront;
 
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
+use App\Models\Store;
 use App\Support\Stores\StoreContext;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\RedirectResponse;
@@ -28,10 +29,10 @@ class CustomerEmailVerificationController extends Controller
         ]);
     }
 
-    public function verify(Request $request, string $id, string $hash, StoreContext $context): RedirectResponse
+    public function verify(Request $request, string $id, string $hash): RedirectResponse
     {
-        $store = $context->store();
-        abort_if($store === null, 404);
+        $store = $request->attributes->get('store');
+        abort_unless($store instanceof Store, 404);
         abort_unless(ctype_digit($id), 404);
 
         $customer = Customer::query()->where('store_id', $store->id)->find($id);
