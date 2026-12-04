@@ -15,6 +15,8 @@ use App\Models\Team;
 use App\Services\Stores\PlatformStorefrontDomainService;
 use App\Services\Stores\StoreDomainLifecycleService;
 use App\Services\Stores\StoreLifecycleService;
+use App\Services\Shipping\ShippingQuoteService;
+use RuntimeException;
 use Carbon\CarbonInterface;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -153,8 +155,27 @@ class StoreController extends Controller
                     'navigation' => $storefront['navigation'] ?? [],
                     'contact' => array_merge(['email' => '', 'phone' => '', 'address' => ''], $storefront['contact'] ?? []),
                 ],
+                'shipping' => [
+                    'origin_destination_id' => (int) data_get($store->settings ?? [], 'shipping.origin_destination_id', 0),
+                    'origin_destination_name' => (string) data_get($store->settings ?? [], 'shipping.origin_destination_name', ''),
+                ],
             ],
         ]);
+    }
+
+    public function searchShippingDestinations(Request $request, Team $team, Store $store, ShippingQuoteService $quotes): \Illuminate\Http\JsonResponse
+    {
+        $this->ensureStoreBelongsToTeam($team, $store);
+        Gate::authorize('update', $store);
+        $validated = $request->validate(['search' => ['required', 'string', 'min:3', 'max:100']]);
+
+        try {
+            return response()->json(['data' => $quotes->destinations($validated['search'])]);
+        } catch (RuntimeException $exception) {
+            report($exception);
+
+            return response()->json(['message' => __('Unable to search shipping destinations right now.')], 422);
+        }
     }
 
     public function updateStatus(Request $request, Team $team, Store $store, StoreLifecycleService $lifecycle): RedirectResponse
@@ -243,6 +264,8 @@ class StoreController extends Controller
             'contact.email' => ['nullable', 'email', 'max:255'],
             'contact.phone' => ['nullable', 'string', 'max:40'],
             'contact.address' => ['nullable', 'string', 'max:500'],
+            'shipping.origin_destination_id' => ['nullable', 'integer', 'min:1'],
+            'shipping.origin_destination_name' => ['nullable', 'string', 'max:255'],
             'logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'banner' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
             'remove_logo' => ['sometimes', 'boolean'],
@@ -280,6 +303,11 @@ class StoreController extends Controller
         ]);
         unset($validated['description'], $validated['primary_color'], $validated['accent_color'], $validated['navigation'], $validated['contact'], $validated['logo'], $validated['banner'], $validated['remove_logo'], $validated['remove_banner']);
         $settings['storefront'] = $storefront;
+        $settings['shipping'] = array_merge((array) ($settings['shipping'] ?? []), [
+            'origin_destination_id' => (int) ($validated['shipping']['origin_destination_id'] ?? 0),
+            'origin_destination_name' => (string) ($validated['shipping']['origin_destination_name'] ?? ''),
+        ]);
+        unset($validated['shipping']);
         $store->update($validated + ['settings' => $settings]);
         foreach ($oldFiles as $oldFile) {
             Storage::disk('public')->delete($oldFile);
