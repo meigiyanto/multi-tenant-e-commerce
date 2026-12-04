@@ -36,6 +36,9 @@ class CustomerAddressBookTest extends TestCase
             'label' => 'Kantor',
             'type' => 'office',
             'is_default' => true,
+            'address' => 'Gedung Kantor Lt. 3',
+            'city' => 'Jakarta Selatan',
+            'province' => 'DKI Jakarta',
         ]))->assertRedirect();
 
         $this->assertDatabaseHas('customer_addresses', ['id' => $home->id, 'is_default' => false]);
@@ -43,8 +46,9 @@ class CustomerAddressBookTest extends TestCase
         $this->assertTrue($office->is_default);
         $this->assertDatabaseHas('customers', [
             'id' => $customer->id,
-            'shipping_address' => 'Jl. Merdeka No. 1',
-            'shipping_city' => 'Banyumas',
+            'shipping_address' => 'Gedung Kantor Lt. 3',
+            'shipping_city' => 'Jakarta Selatan',
+            'shipping_province' => 'DKI Jakarta',
         ]);
 
         $this->put('http://shop.localhost/account/addresses/'.$home->id.'/default')->assertRedirect();
@@ -118,6 +122,13 @@ class CustomerAddressBookTest extends TestCase
 
         $this->assertDatabaseMissing('customer_addresses', ['id' => $home->id]);
         $this->assertDatabaseHas('customer_addresses', ['id' => $office->id, 'is_default' => true]);
+        $this->assertDatabaseHas('customers', [
+            'id' => $customer->id,
+            'phone' => '08123456789',
+            'shipping_address' => 'Jl. Merdeka No. 1',
+            'shipping_city' => 'Banyumas',
+            'shipping_province' => 'Jawa Tengah',
+        ]);
     }
 
     public function test_customer_cannot_delete_another_customers_address(): void
