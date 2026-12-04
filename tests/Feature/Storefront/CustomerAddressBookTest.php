@@ -23,6 +23,14 @@ class CustomerAddressBookTest extends TestCase
         ]))->assertRedirect();
 
         $home = $customer->addresses()->where('label', 'Rumah')->firstOrFail();
+        $this->assertDatabaseHas('customers', [
+            'id' => $customer->id,
+            'phone' => '08123456789',
+            'shipping_address' => 'Jl. Merdeka No. 1',
+            'shipping_city' => 'Banyumas',
+            'shipping_province' => 'Jawa Tengah',
+            'shipping_postal_code' => '53191',
+        ]);
 
         $this->post('http://shop.localhost/account/addresses', $this->addressData([
             'label' => 'Kantor',
@@ -33,10 +41,20 @@ class CustomerAddressBookTest extends TestCase
         $this->assertDatabaseHas('customer_addresses', ['id' => $home->id, 'is_default' => false]);
         $office = $customer->addresses()->where('label', 'Kantor')->firstOrFail();
         $this->assertTrue($office->is_default);
+        $this->assertDatabaseHas('customers', [
+            'id' => $customer->id,
+            'shipping_address' => 'Jl. Merdeka No. 1',
+            'shipping_city' => 'Banyumas',
+        ]);
 
         $this->put('http://shop.localhost/account/addresses/'.$home->id.'/default')->assertRedirect();
         $this->assertDatabaseHas('customer_addresses', ['id' => $home->id, 'is_default' => true]);
         $this->assertDatabaseHas('customer_addresses', ['id' => $office->id, 'is_default' => false]);
+        $this->assertDatabaseHas('customers', [
+            'id' => $customer->id,
+            'shipping_address' => 'Jl. Merdeka No. 1',
+            'shipping_city' => 'Banyumas',
+        ]);
     }
 
     public function test_customer_can_edit_default_address_and_changes_are_persisted(): void
@@ -65,6 +83,14 @@ class CustomerAddressBookTest extends TestCase
             ->patch('http://shop.localhost/account/addresses/'.$address->id, $updated)
             ->assertRedirect();
 
+        $this->assertDatabaseHas('customers', [
+            'id' => $customer->id,
+            'phone' => '081299998888',
+            'shipping_address' => 'Jl. Baru No. 10',
+            'shipping_city' => 'Bandung',
+            'shipping_province' => 'Jawa Barat',
+            'shipping_postal_code' => '40111',
+        ]);
         $this->assertDatabaseHas('customer_addresses', [
             'id' => $address->id,
             'store_id' => $store->id,
