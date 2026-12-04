@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Storefront;
 
 use App\Http\Controllers\Controller;
+use App\Models\Customer;
 use App\Support\Stores\StoreContext;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\RedirectResponse;
@@ -27,19 +28,23 @@ class CustomerEmailVerificationController extends Controller
         ]);
     }
 
-    public function verify(Request $request, string $id, string $hash): RedirectResponse
+    public function verify(Request $request, string $id, string $hash, StoreContext $context): RedirectResponse
     {
-        $customer = $request->user('customer');
-        abort_unless($customer && ctype_digit($id) && (int) $customer->getKey() === (int) $id
-            && hash_equals(sha1($customer->getEmailForVerification()), $hash), 403);
+        $store = $context->store();
+        abort_if($store === null, 404);
+        abort_unless(ctype_digit($id), 404);
+
+        $customer = Customer::query()->where('store_id', $store->id)->find($id);
+        abort_if($customer === null, 404);
+        abort_unless(hash_equals(sha1($customer->getEmailForVerification()), $hash), 403);
 
         if ($customer->markEmailAsVerified()) {
             event(new Verified($customer));
         }
 
-        return to_route('storefront.account.index', [
+        return to_route('storefront.account.login', [
             'storeSubdomain' => $request->route('storeSubdomain'),
-        ])->with('verified', true);
+        ])->with('status', 'customer-email-verified');
     }
 
     public function send(Request $request): RedirectResponse
