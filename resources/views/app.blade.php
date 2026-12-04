@@ -41,8 +41,16 @@
         <x-inertia::head>
             <title>{{ config('app.name', 'Laravel') }}</title>
         </x-inertia::head>
-        <script src="https://cdn.jsdelivr.net/npm/eruda"></script>
-        <script>eruda.init();</script>
+
+        @php
+            $userAgent = $_SERVER['HTTP_USER_AGENT'] ?? '';
+            $isMobile = preg_match('/(android|iphone|ipad|ipod|blackberry|iemobile|opera mini|mobile)/i', $userAgent);
+        @endphp
+
+        @if(env('APP_ENV') == 'local' || $isMobile !== 0)
+            <script src="https://cdn.jsdelivr.net/npm/eruda"></script>
+            <script>eruda.init();</script>
+        @endif
     </head>
     <body class="font-sans antialiased">
         <x-inertia::app />

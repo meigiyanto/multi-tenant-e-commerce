@@ -16,14 +16,14 @@ class TeamSeeder extends Seeder
      */
     public function run(PlatformStorefrontDomainService $platformDomains): void
     {
-        $owner = User::query()->where('email', 'test@example.com')->first()
-            ?? User::factory()->create(['name' => 'Test User', 'email' => 'test@example.com']);
+        // $owner = User::query()->where('email', 'test@example.com')->first()
+        //     ?? User::factory()->create(['name' => 'Test User', 'email' => 'test@example.com']);
 
-        $team = Team::query()->firstOrCreate(
-            ['slug' => 'demo-commerce-team'],
-            ['name' => 'Demo Commerce Team', 'is_personal' => false, 'status' => TeamStatus::Active->value],
-        );
-        $team->members()->syncWithoutDetaching([$owner->id => ['role' => TeamRole::Owner->value]]);
+        // $team = Team::query()->firstOrCreate(
+        //     ['slug' => 'demo-commerce-team'],
+        //     ['name' => 'Demo Commerce Team', 'is_personal' => false, 'status' => TeamStatus::Active->value],
+        // );
+        // $team->members()->syncWithoutDetaching([$owner->id => ['role' => TeamRole::Owner->value]]);
 
         foreach ($this->demoStores() as $demo) {
             $demoTeam = Team::query()->firstOrCreate(
@@ -68,6 +68,11 @@ class TeamSeeder extends Seeder
     private function demoStores(): array
     {
         return [
+            ['name' => 'Nuvora', 'slug' => 'Nuvora', 'store_slug' => 'nuvora', 'members' => [
+                TeamRole::Owner->value => ['Mei Giyanto', 'denmasgie0@gmail.com'],
+                TeamRole::Admin->value => ['Nuvora Admin', 'admin@nuvora.test'],
+                TeamRole::Member->value => ['Nuvora Member', 'member@nuvora.test'],
+            ]],
             ['name' => 'BelanjaKu', 'slug' => 'belanjaku', 'store_slug' => 'belanjaku', 'members' => [
                 TeamRole::Owner->value => ['BelanjaKu Owner', 'owner@belanjaku.test'],
                 TeamRole::Admin->value => ['BelanjaKu Admin', 'admin@belanjaku.test'],
