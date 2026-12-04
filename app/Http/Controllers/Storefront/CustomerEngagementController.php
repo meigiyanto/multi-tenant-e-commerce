@@ -14,7 +14,7 @@ use Inertia\Response;
 
 class CustomerEngagementController extends Controller
 {
-    public function wishlist(Request $request, StoreContext $context): Response
+    public function wishlist(string $storeSubdomain, Request $request, StoreContext $context): Response
     {
         $store = $context->store();
         abort_if($store === null, 404);
@@ -25,7 +25,7 @@ class CustomerEngagementController extends Controller
         return Inertia::render('storefront/wishlist', ['store' => ['name' => $store->name, 'currency' => $store->currency], 'products' => $items]);
     }
 
-    public function addWishlist(Request $request, StoreContext $context, string $slug): RedirectResponse
+    public function addWishlist(string $storeSubdomain, Request $request, StoreContext $context, string $slug): RedirectResponse
     {
         $store = $context->store();
         abort_if($store === null, 404);
@@ -34,7 +34,7 @@ class CustomerEngagementController extends Controller
         return back()->with('success', 'Product added to your wishlist.');
     }
 
-    public function removeWishlist(Request $request, StoreContext $context, int $product): RedirectResponse
+    public function removeWishlist(string $storeSubdomain, Request $request, StoreContext $context, int $product): RedirectResponse
     {
         $store = $context->store();
         abort_if($store === null, 404);
@@ -42,7 +42,7 @@ class CustomerEngagementController extends Controller
         return back()->with('success', 'Product removed from your wishlist.');
     }
 
-    public function compare(Request $request, StoreContext $context): Response
+    public function compare(string $storeSubdomain, Request $request, StoreContext $context): Response
     {
         $store = $context->store();
         abort_if($store === null, 404);
@@ -52,7 +52,7 @@ class CustomerEngagementController extends Controller
         return Inertia::render('storefront/compare', ['store' => ['name' => $store->name, 'currency' => $store->currency], 'products' => $products]);
     }
 
-    public function addCompare(Request $request, StoreContext $context, string $slug): RedirectResponse
+    public function addCompare(string $storeSubdomain, Request $request, StoreContext $context, string $slug): RedirectResponse
     {
         $store = $context->store();
         abort_if($store === null, 404);
@@ -65,13 +65,13 @@ class CustomerEngagementController extends Controller
         return back()->with('success', 'Product added to comparison.');
     }
 
-    public function removeCompare(Request $request, int $product): RedirectResponse
+    public function removeCompare(string $storeSubdomain, Request $request, int $product): RedirectResponse
     {
         $request->session()->put('storefront_compare', collect($request->session()->get('storefront_compare', []))->reject(fn ($id) => (int) $id === $product)->values()->all());
         return back();
     }
 
-    public function review(Request $request, StoreContext $context, string $slug): RedirectResponse
+    public function review(string $storeSubdomain, Request $request, StoreContext $context, string $slug): RedirectResponse
     {
         $data = $request->validate(['rating' => ['required', 'integer', 'between:1,5'], 'title' => ['nullable', 'string', 'max:120'], 'body' => ['required', 'string', 'min:10', 'max:3000']]);
         $store = $context->store();

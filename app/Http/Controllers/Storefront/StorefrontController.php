@@ -28,6 +28,18 @@ class StorefrontController extends Controller
             ->orderBy('name')
             ->get(['id', 'name', 'slug']);
 
+        if ($categories->isEmpty()) {
+            $categories = $store->products()
+                ->where('status', 'active')
+                ->whereNotNull('category_id')
+                ->with('category:id,name,slug')
+                ->get()
+                ->pluck('category')
+                ->filter()
+                ->unique('id')
+                ->values();
+        }
+
         $productsQuery = $store->products()
             ->where('status', 'active');
 
@@ -37,7 +49,7 @@ class StorefrontController extends Controller
 
         $products = $productsQuery
             ->with([
-                'category:id,name',
+                'category:id,name,slug',
                 'images:id,product_id,path,alt_text,is_primary,sort_order',
                 'variants' => fn ($query) => $query->where('is_active', true)->with('inventory'),
             ])

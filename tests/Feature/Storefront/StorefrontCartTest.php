@@ -10,6 +10,7 @@ use App\Models\Store;
 use App\Models\Team;
 use App\Notifications\Storefront\VerifyCustomerEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
@@ -20,6 +21,13 @@ use Tests\TestCase;
 class StorefrontCartTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Cache::flush();
+    }
 
     public function test_guest_can_add_a_store_product_to_the_cart_and_view_subtotal(): void
     {

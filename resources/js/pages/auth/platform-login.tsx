@@ -45,7 +45,11 @@ export default function PlatformLogin({ status, canResetPassword }: Props) {
                         <div className="grid gap-2">
                             <div className="flex items-center">
                                 <Label htmlFor="password">Password</Label>
-                                {canResetPassword && <TextLink href={request()} className="ml-auto text-sm">Forgot password?</TextLink>}
+                                {canResetPassword && (
+                                    <TextLink href={request()} className="ml-auto text-sm">
+                                        Forgot password?
+                                    </TextLink>
+                                )}
                             </div>
                             <PasswordInput id="password" name="password" required autoComplete="current-password" placeholder="Password" />
                             <InputError message={errors.password} />

@@ -54,4 +54,3 @@ export type TeamPermissions = {
     canCreateInvitation: boolean;
     canCancelInvitation: boolean;
 };
-

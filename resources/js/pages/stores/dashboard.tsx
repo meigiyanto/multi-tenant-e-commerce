@@ -30,7 +30,10 @@ type Props = {
 };
 
 function money(amount: string, currency: string): string {
-    return new Intl.NumberFormat('id-ID', { style: 'currency', currency }).format(Number(amount));
+    return new Intl.NumberFormat('id-ID', {
+        style: 'currency',
+        currency,
+    }).format(Number(amount));
 }
 
 function statusVariant(status: string): 'default' | 'secondary' | 'destructive' | 'outline' {
@@ -43,10 +46,26 @@ function statusVariant(status: string): 'default' | 'secondary' | 'destructive' 
 export default function StoreDashboard({ team, store, stats, recentOrders, unreadNotifications }: Props) {
     const base = '/settings/teams/' + team.slug + '/stores/' + store.id;
     const cards = [
-        { label: 'Total orders', value: stats.total_orders.toLocaleString('id-ID'), icon: ShoppingBag },
-        { label: 'Awaiting payment', value: stats.pending_orders.toLocaleString('id-ID'), icon: ClipboardList },
-        { label: 'Paid orders', value: stats.paid_orders.toLocaleString('id-ID'), icon: CreditCard },
-        { label: 'Active products', value: stats.active_products.toLocaleString('id-ID'), icon: Package },
+        {
+            label: 'Total orders',
+            value: stats.total_orders.toLocaleString('id-ID'),
+            icon: ShoppingBag,
+        },
+        {
+            label: 'Awaiting payment',
+            value: stats.pending_orders.toLocaleString('id-ID'),
+            icon: ClipboardList,
+        },
+        {
+            label: 'Paid orders',
+            value: stats.paid_orders.toLocaleString('id-ID'),
+            icon: CreditCard,
+        },
+        {
+            label: 'Active products',
+            value: stats.active_products.toLocaleString('id-ID'),
+            icon: Package,
+        },
     ];
 
     return (
@@ -55,11 +74,29 @@ export default function StoreDashboard({ team, store, stats, recentOrders, unrea
             <div className="flex flex-col gap-6">
                 <div className="m-2">
                     <Button asChild variant="outline" size="sm" className="mb-2">
-                        <Link href={base}><ArrowLeft /> Go back</Link>
+                        <Link href={base}>
+                            <ArrowLeft /> Go back
+                        </Link>
                     </Button>
                     <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
                         <Heading variant="small" title={store.name} description={'Store dashboard for ' + team.name + '.'} />
-                        <div className="flex flex-wrap gap-2"><Button asChild variant="outline"><Link href={base + '/orders'}><ShoppingBag /> Manage orders</Link></Button><Button asChild variant="outline"><Link href={base + '/catalog'}><Package /> Product catalog</Link></Button><Button asChild variant="outline"><Link href={base + '/notifications'}><Bell /> Notifications {unreadNotifications > 0 ? '(' + unreadNotifications + ')' : ''}</Link></Button></div>
+                        <div className="flex flex-wrap gap-2">
+                            <Button asChild variant="outline">
+                                <Link href={base + '/orders'}>
+                                    <ShoppingBag /> Manage orders
+                                </Link>
+                            </Button>
+                            <Button asChild variant="outline">
+                                <Link href={base + '/catalog'}>
+                                    <Package /> Product catalog
+                                </Link>
+                            </Button>
+                            <Button asChild variant="outline">
+                                <Link href={base + '/notifications'}>
+                                    <Bell /> Notifications {unreadNotifications > 0 ? '(' + unreadNotifications + ')' : ''}
+                                </Link>
+                            </Button>
+                        </div>
                     </div>
                 </div>
 
@@ -112,14 +149,21 @@ export default function StoreDashboard({ team, store, stats, recentOrders, unrea
                                     {recentOrders.map((order) => (
                                         <tr key={order.id}>
                                             <td className="px-4 py-3">
-                                                <div className="flex flex-wrap items-center gap-2"><p className="font-medium">{order.order_number}</p><OrderNumberCopy value={order.order_number} /></div>
+                                                <div className="flex flex-wrap items-center gap-2">
+                                                    <p className="font-medium">{order.order_number}</p>
+                                                    <OrderNumberCopy value={order.order_number} />
+                                                </div>
                                                 <p className="text-xs text-muted-foreground">{order.placed_at ? new Date(order.placed_at).toLocaleString('id-ID') : '—'}</p>
                                             </td>
                                             <td className="px-4 py-3">{order.customer_name}</td>
                                             <td className="px-4 py-3 tabular-nums">{order.items_count}</td>
                                             <td className="px-4 py-3 font-medium tabular-nums">{money(order.total, order.currency)}</td>
-                                            <td className="px-4 py-3"><Badge variant={statusVariant(order.status)}>{order.status}</Badge></td>
-                                            <td className="px-4 py-3"><Badge variant={statusVariant(order.payment_status)}>{order.payment_status}</Badge></td>
+                                            <td className="px-4 py-3">
+                                                <Badge variant={statusVariant(order.status)}>{order.status}</Badge>
+                                            </td>
+                                            <td className="px-4 py-3">
+                                                <Badge variant={statusVariant(order.payment_status)}>{order.payment_status}</Badge>
+                                            </td>
                                         </tr>
                                     ))}
                                 </tbody>
@@ -142,8 +186,17 @@ StoreDashboard.layout = (props: { team: { name: string; slug: string }; store: {
     breadcrumbs: [
         { title: 'Teams', href: '/settings/teams' },
         { title: props.team.name, href: '/settings/teams/' + props.team.slug },
-        { title: 'Stores', href: '/settings/teams/' + props.team.slug + '/stores' },
-        { title: props.store.name, href: '/settings/teams/' + props.team.slug + '/stores/' + props.store.id },
-        { title: 'Dashboard', href: '/settings/teams/' + props.team.slug + '/stores/' + props.store.id + '/dashboard' },
+        {
+            title: 'Stores',
+            href: '/settings/teams/' + props.team.slug + '/stores',
+        },
+        {
+            title: props.store.name,
+            href: '/settings/teams/' + props.team.slug + '/stores/' + props.store.id,
+        },
+        {
+            title: 'Dashboard',
+            href: '/settings/teams/' + props.team.slug + '/stores/' + props.store.id + '/dashboard',
+        },
     ],
 });
