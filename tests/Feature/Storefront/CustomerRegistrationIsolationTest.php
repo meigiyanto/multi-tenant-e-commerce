@@ -92,7 +92,9 @@ class CustomerRegistrationIsolationTest extends TestCase
         });
 
         $this->assertNotNull($verificationUrl);
-        $this->get($verificationUrl)->assertRedirect();
+        $this->post('http://nuvora-1.localhost/account/logout')->assertRedirect();
+        $this->assertGuest('customer');
+        $this->get($verificationUrl)->assertRedirect(route('storefront.account.login', ['storeSubdomain' => 'nuvora-1']));
         $this->assertNotNull($customer->fresh()->email_verified_at);
     }
 
