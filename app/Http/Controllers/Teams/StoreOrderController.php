@@ -7,6 +7,7 @@ use App\Models\Order;
 use App\Models\Store;
 use App\Models\Team;
 use App\Services\Notifications\OrderNotificationService;
+use App\Services\Shipping\ShipmentBookingService;
 use App\Services\Stores\StoreOrderStatusService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -103,6 +104,10 @@ class StoreOrderController extends Controller
                     'provider' => $order->shipping_provider,
                     'courier' => $order->shipping_courier,
                     'service' => $order->shipping_service,
+                    'booking_status' => $order->shipping_booking_status,
+                    'mode' => $order->shipping_mode,
+                    'booking_reference' => $order->shipping_booking_reference,
+                    'booked_at' => $order->shipping_booked_at?->toISOString(),
                     'etd' => $order->shipping_etd,
                     'estimated_delivery_start_at' => $order->estimated_delivery_start_at?->toISOString(),
                     'estimated_delivery_end_at' => $order->estimated_delivery_end_at?->toISOString(),
@@ -201,6 +206,18 @@ class StoreOrderController extends Controller
             'store' => $store->id,
             'order' => $order->id,
         ])->with('success', __('Order status updated.'));
+    }
+
+    public function createShipmentSimulation(Team $team, Store $store, Order $order, ShipmentBookingService $bookingService): RedirectResponse
+    {
+        $this->authorizeOrder($team, $store, $order);
+        $bookingService->createSimulation($store, $order);
+
+        return to_route('teams.stores.orders.show', [
+            'team' => $team->slug,
+            'store' => $store->id,
+            'order' => $order->id,
+        ])->with('success', __('Simulated shipment booked. The tracking number is not valid with a real courier.'));
     }
 
     public function retryNotifications(Team $team, Store $store, Order $order, OrderNotificationService $notificationService): RedirectResponse
