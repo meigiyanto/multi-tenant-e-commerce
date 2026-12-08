@@ -1,14 +1,10 @@
 import { router } from '@inertiajs/react';
 import StorefrontShell from '@/layouts/storefront/storefront-shell';
 import { useEffect } from 'react';
-import { CheckCircle2, Clock3, Package, Truck } from 'lucide-react';
+import { Package, Truck } from 'lucide-react';
 import OrderNumberCopy from '@/components/order-number-copy';
+import OrderLifecycleTimeline from '@/components/order-lifecycle-timeline';
 
-type HistoryEntry = {
-    status: string;
-    note: string | null;
-    created_at: string | null;
-};
 type Props = {
     store: { name: string; currency: string };
     order: {
@@ -29,17 +25,15 @@ type Props = {
         courier_received_by: string | null;
         tracking_events: { description: string; city: string; occurred_at: string }[];
         destination: string | null;
-        history: HistoryEntry[];
+        timeline: {
+            milestones: { key: string; title: string; description: string; state: 'complete' | 'current' | 'upcoming' | 'cancelled'; at: string | null }[];
+            courier_events: { description: string; city?: string; occurred_at: string }[];
+            refund: { status: string; reason: string; created_at: string | null; reviewed_at: string | null; return_status: string | null; return_received_at: string | null; return_inspected_at: string | null; return_notes: string | null; resolved_at: string | null; refund_reference: string | null; result_notes: string | null } | null;
+        };
     };
 };
 
-const labels: Record<string, string> = {
-    pending: 'Order placed',
-    processing: 'Processing',
-    shipped: 'Shipped',
-    delivered: 'Delivered',
-    cancelled: 'Cancelled',
-};
+
 
 export default function OrderTracking({ store, order }: Props) {
     useEffect(() => {
@@ -139,23 +133,7 @@ export default function OrderTracking({ store, order }: Props) {
                                 ) : <p className="mt-2 text-sm text-slate-500">The courier has not published any tracking events yet.</p>}
                             </div>
                         ) : null}
-                        <div className="mt-8">
-                            <h2 className="font-semibold">Order timeline</h2>
-                            <ol className="mt-4 space-y-5">
-                                {order.history.map((entry, index) => (
-                                    <li key={index} className="flex gap-3">
-                                        <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100">
-                                            {entry.status === 'delivered' ? <CheckCircle2 className="h-4 w-4" /> : entry.status === 'shipped' ? <Truck className="h-4 w-4" /> : <Clock3 className="h-4 w-4" />}
-                                        </span>
-                                        <div className="min-w-0 flex-1 border-b pb-4">
-                                            <p className="font-medium">{labels[entry.status] ?? entry.status.replaceAll('_', ' ')}</p>
-                                            <p className="mt-1 text-xs text-slate-500">{date(entry.created_at)}</p>
-                                            {entry.note ? <p className="mt-2 text-sm text-slate-600">{entry.note}</p> : null}
-                                        </div>
-                                    </li>
-                                ))}
-                            </ol>
-                        </div>
+                        <div className="mt-8"><OrderLifecycleTimeline {...order.timeline} /></div>
                         <p className="mt-6 text-xs leading-5 text-slate-500">Delivery estimates are based on the selected courier service. Courier events are retrieved from RajaOngkir and may be delayed or unavailable for some couriers.</p>
                         <a href="/track" className="mt-4 inline-flex text-sm font-medium text-blue-700 underline">Lacak pesanan lain</a>
                     </section>
