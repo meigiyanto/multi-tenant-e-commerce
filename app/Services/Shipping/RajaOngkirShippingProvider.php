@@ -95,18 +95,23 @@ class RajaOngkirShippingProvider implements ShippingProvider
     }
 
     /**
-     * Retrieve AWB history from RajaOngkir. Some couriers require the recipient's
-     * last five phone digits for shipment verification.
+     * Retrieve AWB history from RajaOngkir. The API requires the recipient's
+     * last five phone digits for courier verification.
      *
      * @return array<string, mixed>|null
      */
     public function track(string $airwayBill, string $courier, string $recipientPhone): ?array
     {
-        $query = http_build_query(['awb' => $airwayBill, 'courier' => $courier]);
         $phoneDigits = preg_replace('/\D+/', '', $recipientPhone) ?? '';
-        $payload = $phoneDigits !== '' ? ['last_phone_number' => substr($phoneDigits, -5)] : [];
+        if (strlen($phoneDigits) < 5) {
+            return null;
+        }
 
-        $response = $this->client()->asForm()->post('track/waybill?'.$query, $payload);
+        $query = http_build_query(['awb' => $airwayBill, 'courier' => $courier]);
+        $response = $this->client()->asForm()->post('track/waybill?'.$query, [
+            'last_phone_number' => substr($phoneDigits, -5),
+        ]);
+
         if ($response->successful() === false || $response->json('meta.status') === 'error') {
             return null;
         }
