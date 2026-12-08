@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Contracts\Shipping;
+namespace App\\Contracts\\Shipping;
 
 interface ShippingProvider
 {
@@ -13,4 +13,9 @@ interface ShippingProvider
      * @phpstan-return list<array<string, mixed>>
      */
     public function calculate(int $originId, int $destinationId, int $weightGrams, array $couriers): array;
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function track(string $airwayBill, string $courier, string $recipientPhone): ?array;
 }
