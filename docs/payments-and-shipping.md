@@ -71,3 +71,9 @@ Keep `SHIPPING_TRACKING_ENABLED=false` in development and testing. Enable it in 
 The tracking response is cached for five minutes. Tracking an AWB only reads courier history; it does not book a shipment, request pickup, or create a physical delivery order. A real shipment must be prepared and booked through a separate merchant-approved shipping workflow.
 
 Checkout stores the courier's ETD string on the order. When the merchant marks the order as shipped, the application derives an estimated arrival date range from that ETD. This is an estimate, not a guaranteed delivery date; actual delivery progress is shown separately from the courier's AWB manifest when the courier provides tracking data.
+
+## Order lifecycle timeline
+
+The customer tracking page and merchant order detail share the same lifecycle presentation. It combines the order creation time, payment transaction, shipment booking/tracking fields, order status history, courier manifest events (when live tracking is enabled), and the latest return/refund request. Pending stages are shown as pending; the application does not invent courier pickup, sorting, or administration events that the carrier has not supplied.
+
+A simulated shipment is clearly labeled as a simulation and is excluded from live tracking. Courier manifest lookups are performed only in production when `SHIPPING_TRACKING_ENABLED=true`, and are cached for five minutes. Return/refund milestones are based on the recorded request, review, return receipt, inspection, and resolution timestamps. Inventory is restored only when the existing return-inspection workflow records an accepted return; rejected goods are not shown as restored to sellable stock. Reverse-shipment booking is not yet integrated.
