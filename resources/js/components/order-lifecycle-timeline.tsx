@@ -1,4 +1,4 @@
-import { CheckCircle2, Circle, Clock3, RotateCcw, Truck } from 'lucide-react';
+import { CheckCircle2, Circle, Clock3, RotateCcw } from 'lucide-react';
 
 type Milestone = {
     key: string;
@@ -36,7 +36,7 @@ function label(value: string): string {
     return value.replaceAll('_', ' ');
 }
 
-export default function OrderLifecycleTimeline({ milestones, courier_events, refund, locale = 'id-ID' }: Props) {
+export default function OrderLifecycleTimeline({ milestones, refund, locale = 'id-ID' }: Props) {
     return (
         <section className="rounded-xl border bg-white p-4 sm:p-5">
             <h2 className="font-semibold">Timeline perjalanan pesanan</h2>
@@ -71,6 +71,8 @@ export default function OrderLifecycleTimeline({ milestones, courier_events, ref
                             {refund.reviewed_at ? <li><p className="font-medium">Pengajuan ditinjau</p><p className="text-xs text-slate-500">{date(refund.reviewed_at, locale)}</p></li> : null}
                             {refund.return_received_at ? <li><p className="font-medium">Barang retur diterima</p><p className="text-xs text-slate-500">{date(refund.return_received_at, locale)}</p></li> : null}
                             {refund.return_inspected_at ? <li><p className="font-medium">Pemeriksaan barang selesai</p><p className="text-xs text-slate-500">{date(refund.return_inspected_at, locale)}</p>{refund.return_notes ? <p className="mt-1 text-slate-600">{refund.return_notes}</p> : null}</li> : null}
+                            {refund.return_inspected_at && refund.return_status === 'accepted' ? <li><p className="font-medium">Stok dipulihkan ke inventori toko</p><p className="text-xs text-slate-500">Barang lolos pemeriksaan dan dicatat kembali ke stok pada {date(refund.return_inspected_at, locale)}.</p></li> : null}
+                            {refund.return_inspected_at && refund.return_status === 'rejected' ? <li><p className="font-medium">Barang tidak dikembalikan ke stok jual</p><p className="text-xs text-slate-500">Hasil pemeriksaan menyatakan barang tidak layak dimasukkan kembali ke inventori.</p></li> : null}
                             {refund.resolved_at ? <li><p className="font-medium">{refund.status === 'refunded' ? 'Refund diselesaikan' : refund.status === 'rejected' ? 'Pengajuan ditolak' : 'Pengajuan diselesaikan'}</p><p className="text-xs text-slate-500">{date(refund.resolved_at, locale)}</p></li> : null}
                         </ol>
                         {refund.result_notes ? <p className="rounded-md bg-slate-50 p-3 text-slate-600">{refund.result_notes}</p> : null}
