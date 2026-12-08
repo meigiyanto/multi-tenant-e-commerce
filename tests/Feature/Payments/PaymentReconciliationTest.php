@@ -573,6 +573,73 @@ class PaymentReconciliationTest extends TestCase
         Notification::assertSentTo($customer, RefundRequestResult::class, 1);
     }
 
+
+    public function test_it_restores_inventory_only_after_an_approved_return_passes_inspection_once(): void
+    {
+        [$transaction, $order, $inventory] = $this->pendingPayment();
+        $admin = User::factory()->create();
+        PlatformAdmin::query()->create(['user_id' => $admin->id]);
+        $customer = Customer::query()->create([
+            'store_id' => $order->store_id,
+            'name' => 'Return Customer',
+            'email' => 'return-customer@example.com',
+            'password' => 'password',
+        ]);
+        $order->update([
+            'customer_id' => $customer->id,
+            'payment_status' => 'paid',
+            'status' => 'processing',
+        ]);
+        $transaction->update(['status' => 'paid', 'paid_at' => now()]);
+        $inventory->update(['quantity' => 3, 'reserved_quantity' => 0]);
+        $refundRequest = RefundRequest::query()->create([
+            'store_id' => $order->store_id,
+            'order_id' => $order->id,
+            'customer_id' => $customer->id,
+            'payment_transaction_id' => $transaction->id,
+            'status' => 'under_review',
+            'return_status' => 'requested',
+            'reason' => 'Product quality issue',
+        ]);
+
+        $this->actingAs($admin)
+            ->post(route('platform.admin.refunds.return-received', $refundRequest))
+            ->assertSessionHasErrors('return_status');
+        $this->assertSame(3, $inventory->fresh()->quantity);
+
+        $refundRequest->update(['status' => 'processing']);
+
+        $this->post(route('platform.admin.refunds.return-received', $refundRequest))
+            ->assertRedirect(route('platform.admin.refunds.index'));
+
+        $this->post(route('platform.admin.refunds.return-inspection', $refundRequest), [
+            'result' => 'accepted',
+            'return_notes' => 'Item condition is good and can be resold.',
+        ])->assertRedirect(route('platform.admin.refunds.index'));
+
+        $this->assertSame(5, $inventory->fresh()->quantity);
+        $this->assertDatabaseHas('inventory_movements', [
+            'store_id' => $order->store_id,
+            'inventory_id' => $inventory->id,
+            'type' => 'return',
+            'quantity' => 2,
+            'balance_after' => 5,
+            'reference' => 'RETURN-'.$refundRequest->id,
+        ]);
+
+        $this->post(route('platform.admin.refunds.return-inspection', $refundRequest), [
+            'result' => 'accepted',
+            'return_notes' => 'Duplicate inspection attempt.',
+        ])->assertSessionHasErrors('return_status');
+
+        $this->assertSame(5, $inventory->fresh()->quantity);
+        $this->assertSame(1, DB::table('inventory_movements')
+            ->where('store_id', $order->store_id)
+            ->where('inventory_id', $inventory->id)
+            ->where('reference', 'RETURN-'.$refundRequest->id)
+            ->count());
+    }
+
     private function pendingPayment(): array
     {
         $user = User::factory()->create();
