@@ -25,6 +25,8 @@ type Props = {
         tracking_number: string | null;
         tracking_url: string | null;
         tracking_status: string | null;
+        courier_delivered_at: string | null;
+        courier_received_by: string | null;
         tracking_events: { description: string; city: string; occurred_at: string }[];
         destination: string | null;
         history: HistoryEntry[];
@@ -117,6 +119,13 @@ export default function OrderTracking({ store, order }: Props) {
                             <div className="mt-8">
                                 <h2 className="font-semibold">Courier tracking</h2>
                                 {order.tracking_status ? <p className="mt-2 text-sm font-medium">Latest status: {order.tracking_status}</p> : null}
+                                {order.courier_delivered_at ? (
+                                    <div className="mt-3 rounded-md bg-emerald-50 p-3 text-sm">
+                                        <p className="font-semibold">Delivered by courier</p>
+                                        <p className="mt-1">{order.courier_delivered_at}</p>
+                                        {order.courier_received_by ? <p className="mt-1">Received by: {order.courier_received_by}</p> : null}
+                                    </div>
+                                ) : null}
                                 {order.tracking_events.length ? (
                                     <ol className="mt-4 space-y-4">
                                         {order.tracking_events.map((event, index) => (
