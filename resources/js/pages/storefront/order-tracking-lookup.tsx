@@ -1,10 +1,11 @@
 import { Head, useForm } from '@inertiajs/react';
 import { PackageSearch } from 'lucide-react';
+import type { FormEvent } from 'react';
 
 export default function OrderTrackingLookup() {
     const form = useForm({ order_number: '', contact: '' });
 
-    const submit = (event: React.FormEvent<HTMLFormElement>) => {
+    const submit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         form.post(route('storefront.orders.track.lookup.submit'));
     };
@@ -47,7 +48,7 @@ export default function OrderTrackingLookup() {
                                 name="contact"
                                 value={form.data.contact}
                                 onChange={(event) => form.setData('contact', event.target.value)}
-                                autoComplete="email"
+                                autoComplete="off"
                                 required
                                 maxLength={180}
                                 className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none transition focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
