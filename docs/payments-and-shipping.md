@@ -38,6 +38,7 @@ SHIPPING_PROVIDER=rajaongkir
 RAJAONGKIR_API_KEY=your-api-key
 RAJAONGKIR_BASE_URL=https://rajaongkir.komerce.id/api/v1
 RAJAONGKIR_COURIERS=jne,sicepat,jnt,pos,tiki
+SHIPPING_TRACKING_ENABLED=false
 ```
 
 Each Store must have an origin destination ID in its `settings` JSON. Search for the merchant's origin using RajaOngkir's domestic destination endpoint, then save the returned ID:
@@ -53,10 +54,14 @@ Replace `12345` with the real subdistrict destination ID returned by the API. St
 
 Product weight is stored in grams in `products.weight_grams` and defaults to 1000 grams for existing products. Update product weights to improve quote accuracy. Checkout calculates total package weight from product weight multiplied by quantity, asks RajaOngkir for available services, and recalculates the selected courier/service on the server before creating the order. The final destination, courier, service, weight, and shipping amount are snapshotted on the order.
 
-RajaOngkir Shipping Cost API uses live rates; its dashboard Sandbox/Live switch does not make shipping-cost requests sandboxed. The adapter requests each configured courier separately and caches matching quotes for 90 seconds, so choose the courier list with the account's API quota in mind. Confirm API quota and pricing with the RajaOngkir account before enabling it for a high-traffic Store.
+RajaOngkir Shipping Cost API uses live rates; its dashboard Sandbox/Live switch does not make shipping-cost requests sandboxed. The adapter requests each configured courier separately and caches matching quotes for 90 seconds, so choose the courier list with the account's API quota in mind. Confirm API quota and pricing with the RajaOngkir account before enabling it for a high-traffic Store. Rate calculation only retrieves prices and does not create a courier shipment or AWB.
 
 ## Customer shipment tracking
 
-The customer tracking page uses RajaOngkir's Shipping Cost API `POST /track/waybill` endpoint with the order's courier code, AWB number, and recipient phone number. The configured `RAJAONGKIR_API_KEY` is used server-side; the last five phone digits are sent for couriers that require recipient verification. Tracking responses are cached for five minutes to avoid repeated courier API calls when the customer page refreshes.
+Live courier tracking is disabled by default. The tracking page continues to show the order's internal status history and any manually saved tracking number, but it will not contact RajaOngkir while the application is in local, testing, or other non-production environments. The controller calls the live tracking API only when both conditions are true: the application environment is `production` and `SHIPPING_TRACKING_ENABLED=true`.
+
+Keep `SHIPPING_TRACKING_ENABLED=false` in development and testing. Enable it in production only after the merchant is ready to track genuine courier shipments and has configured the correct RajaOngkir API key. The API request is made server-side and sends the AWB, courier code, and last five digits of the recipient phone number required by RajaOngkir. If the recipient phone number is missing or has fewer than five digits, the integration skips the request.
+
+The tracking response is cached for five minutes. Tracking an AWB only reads courier history; it does not book a shipment, request pickup, or create a physical delivery order. A real shipment must be prepared and booked through a separate merchant-approved shipping workflow.
 
 Checkout stores the courier's ETD string on the order. When the merchant marks the order as shipped, the application derives an estimated arrival date range from that ETD. This is an estimate, not a guaranteed delivery date; actual delivery progress is shown separately from the courier's AWB manifest when the courier provides tracking data.
