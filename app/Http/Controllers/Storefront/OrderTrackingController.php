@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Storefront;
 use App\Contracts\Shipping\ShippingProvider;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Services\Orders\OrderTimelinePresenter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Inertia\Inertia;
@@ -73,8 +74,15 @@ class OrderTrackingController extends Controller
         abort_unless(hash_equals($expectedToken, $token), 404);
 
         $order = Order::query()
-            ->with(['store:id,name,currency', 'statusHistories' => fn ($query) => $query
-                ->orderBy('created_at')->orderBy('id')])
+            ->with([
+                'store:id,name,currency',
+                'statusHistories' => fn ($query) => $query->orderBy('created_at')->orderBy('id'),
+                'paymentTransactions' => fn ($query) => $query->select(['id', 'order_id', 'status', 'paid_at', 'created_at'])->orderByDesc('created_at'),
+                'refundRequests' => fn ($query) => $query->select([
+                    'id', 'order_id', 'status', 'reason', 'refund_reference', 'result_notes', 'return_status',
+                    'created_at', 'reviewed_at', 'return_received_at', 'return_inspected_at', 'return_notes', 'resolved_at',
+                ])->orderByDesc('created_at'),
+            ])
             ->where('order_number', $orderNumber)
             ->firstOrFail();
 
@@ -114,6 +122,8 @@ class OrderTrackingController extends Controller
             ->sortBy('occurred_at')
             ->values();
 
+        $timeline = app(OrderTimelinePresenter::class)->present($order, $trackingEvents->all());
+
         $response = Inertia::render('storefront/order-tracking', [
             'store' => [
                 'name' => $order->store->name,
@@ -136,7 +146,8 @@ class OrderTrackingController extends Controller
                     ?? data_get($tracking, 'delivery_status.status'),
                 'courier_delivered_at' => trim((string) data_get($tracking, 'delivery_status.pod_date', '').' '.(string) data_get($tracking, 'delivery_status.pod_time', '')) ?: null,
                 'courier_received_by' => data_get($tracking, 'delivery_status.pod_receiver'),
-                'tracking_events' => $trackingEvents,\n                'timeline' => $timeline,
+                'tracking_events' => $trackingEvents,
+                'timeline' => $timeline,
                 'destination' => $order->shipping_destination_label,
                 'history' => $order->statusHistories->map(fn ($history): array => [
                     'status' => $history->to_status,
