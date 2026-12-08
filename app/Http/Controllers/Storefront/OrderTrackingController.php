@@ -29,7 +29,7 @@ class OrderTrackingController extends Controller
             ->firstOrFail();
 
         $tracking = null;
-        if ($order->status === 'shipped' && filled($order->shipping_tracking_number) && filled($order->shipping_courier)) {
+        if (in_array($order->status, ['shipped', 'delivered'], true) && filled($order->shipping_tracking_number) && filled($order->shipping_courier)) {
             $cacheKey = 'order-awb-tracking:'.$order->id.':'.hash('sha256', $order->shipping_tracking_number);
 
             try {
