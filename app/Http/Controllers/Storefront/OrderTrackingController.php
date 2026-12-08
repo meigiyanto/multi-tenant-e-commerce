@@ -83,6 +83,7 @@ class OrderTrackingController extends Controller
             && config('shipping.tracking_enabled') === true;
 
         if ($canFetchLiveTracking
+            && $order->shipping_mode !== 'simulation'
             && in_array($order->status, ['shipped', 'delivered'], true)
             && filled($order->shipping_tracking_number)
             && filled($order->shipping_courier)
