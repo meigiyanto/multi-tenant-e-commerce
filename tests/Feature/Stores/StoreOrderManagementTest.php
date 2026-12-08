@@ -238,6 +238,59 @@ class StoreOrderManagementTest extends TestCase
         $this->assertDatabaseCount('order_status_histories', 0);
     }
 
+    public function test_customer_can_open_order_tracking_lookup_page(): void
+    {
+        $this->get(route('storefront.orders.track.lookup'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('storefront/order-tracking-lookup'),
+            );
+    }
+
+    public function test_customer_can_find_order_using_order_number_and_email(): void
+    {
+        [, , $store] = $this->ownedStore();
+        $order = $this->createOrder($store, 'ORD-LOOKUP-EMAIL', 'shipped', 'paid');
+        $token = hash_hmac('sha256', 'order-tracking|'.$order->order_number, (string) config('app.key'));
+
+        $this->post(route('storefront.orders.track.lookup.submit'), [
+            'order_number' => $order->order_number,
+            'contact' => 'CUSTOMER@example.test',
+        ])->assertRedirect(route('storefront.orders.track', [
+            'orderNumber' => $order->order_number,
+            'token' => $token,
+        ]));
+    }
+
+    public function test_customer_can_find_order_using_order_number_and_phone_with_country_code(): void
+    {
+        [, , $store] = $this->ownedStore();
+        $order = $this->createOrder($store, 'ORD-LOOKUP-PHONE', 'processing', 'paid');
+        $token = hash_hmac('sha256', 'order-tracking|'.$order->order_number, (string) config('app.key'));
+
+        $this->post(route('storefront.orders.track.lookup.submit'), [
+            'order_number' => $order->order_number,
+            'contact' => '+62 812-3456-789',
+        ])->assertRedirect(route('storefront.orders.track', [
+            'orderNumber' => $order->order_number,
+            'token' => $token,
+        ]));
+    }
+
+    public function test_order_tracking_lookup_does_not_disclose_orders_when_contact_does_not_match(): void
+    {
+        [, , $store] = $this->ownedStore();
+        $order = $this->createOrder($store, 'ORD-LOOKUP-PRIVATE', 'shipped', 'paid');
+
+        $this->from(route('storefront.orders.track.lookup'))
+            ->post(route('storefront.orders.track.lookup.submit'), [
+                'order_number' => $order->order_number,
+                'contact' => 'someone-else@example.test',
+            ])
+            ->assertRedirect(route('storefront.orders.track.lookup'))
+            ->assertSessionHasErrors('lookup');
+    }
+
     private function ownedStore(): array
     {
         $user = User::factory()->create();
