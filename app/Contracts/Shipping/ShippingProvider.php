@@ -1,6 +1,6 @@
 <?php
 
-namespace App\\Contracts\\Shipping;
+namespace App\Contracts\Shipping;
 
 interface ShippingProvider
 {
