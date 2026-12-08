@@ -23,6 +23,9 @@ type Props = {
             provider: string | null;
             courier: string | null;
             service: string | null;
+            etd: string | null;
+            estimated_delivery_start_at: string | null;
+            estimated_delivery_end_at: string | null;
             tracking_number: string | null;
             tracking_url: string | null;
             customer_tracking_url: string;
@@ -89,6 +92,10 @@ function money(amount: string, currency: string): string {
 
 function title(value: string): string {
     return value.replaceAll('_', ' ');
+}
+
+function deliveryDate(value: string | null): string {
+    return value ? new Date(value).toLocaleDateString('id-ID', { dateStyle: 'medium', timeZone: 'Asia/Jakarta' }) : '—';
 }
 
 export default function StoreOrderShow({ team, store, order }: Props) {
@@ -252,6 +259,16 @@ export default function StoreOrderShow({ team, store, order }: Props) {
                             <p className="text-sm">{address}</p>
                             {order.shipping.destination_label ? <p className="mt-1 text-sm text-muted-foreground">{order.shipping.destination_label}</p> : null}
                             <p className="mt-2 text-sm text-muted-foreground">{[order.shipping.provider, order.shipping.courier, order.shipping.service].filter(Boolean).join(' · ') || 'Shipping service not recorded'}</p>
+                            <p className="mt-2 text-sm">
+                                Courier estimate: <span className="font-medium">{order.shipping.etd || 'Not provided'}</span>
+                            </p>
+                            <p className="mt-1 text-sm">
+                                Estimated arrival: <span className="font-medium">
+                                    {order.shipping.estimated_delivery_start_at && order.shipping.estimated_delivery_end_at
+                                        ? deliveryDate(order.shipping.estimated_delivery_start_at) + ' – ' + deliveryDate(order.shipping.estimated_delivery_end_at)
+                                        : 'Calculated when the order is marked shipped'}
+                                </span>
+                            </p>
                             <p className="mt-3 text-sm">
                                 Tracking number: <span className="font-medium">{order.shipping.tracking_number ?? 'Not assigned'}</span>
                             </p>
