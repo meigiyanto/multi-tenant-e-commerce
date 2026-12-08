@@ -7,7 +7,6 @@ type Milestone = {
     state: 'complete' | 'current' | 'upcoming' | 'cancelled';
     at: string | null;
 };
-type CourierEvent = { description: string; city?: string; occurred_at: string };
 type Refund = {
     status: string;
     reason: string;
@@ -23,7 +22,6 @@ type Refund = {
 };
 type Props = {
     milestones: Milestone[];
-    courier_events: CourierEvent[];
     refund: Refund | null;
     locale?: string;
 };
