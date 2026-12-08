@@ -23,6 +23,11 @@ type Props = {
             provider: string | null;
             courier: string | null;
             service: string | null;
+            booking_status: string;
+            mode: string | null;
+            booking_reference: string | null;
+            booked_at: string | null;
+            can_simulate_booking: boolean;
             etd: string | null;
             estimated_delivery_start_at: string | null;
             estimated_delivery_end_at: string | null;
@@ -245,6 +250,20 @@ export default function StoreOrderShow({ team, store, order }: Props) {
                                 </Form>
                             </section>
                         ) : null}
+
+                        <section className="rounded-xl border p-4">
+                            <h2 className="mb-3 font-semibold">Shipment booking</h2>
+                            <p className="text-sm">Booking status: <span className="font-medium">{title(order.shipping.booking_status)}</span></p>
+                            {order.shipping.mode ? <p className="mt-1 text-sm">Mode: <span className="font-medium">{title(order.shipping.mode)}</span></p> : null}
+                            {order.shipping.booking_reference ? <p className="mt-1 break-all text-sm">Booking reference: <span className="font-medium">{order.shipping.booking_reference}</span></p> : null}
+                            {order.shipping.booked_at ? <p className="mt-1 text-xs text-muted-foreground">Booked: {new Date(order.shipping.booked_at).toLocaleString('id-ID')}</p> : null}
+                            {order.shipping.mode === 'simulation' ? <p className="mt-2 rounded-md bg-amber-500/10 p-2 text-xs text-amber-800">This is a simulated shipment. This reference is not a real courier AWB and must not be handed to a courier.</p> : null}
+                            {order.shipping.can_simulate_booking && order.status === 'processing' && order.payment_status === 'paid' && order.shipping.booking_status !== 'booked' ? (
+                                <Form action={base + '/orders/' + order.id + '/shipment/simulate'} method="post" className="mt-3">
+                                    <Button type="submit" variant="outline" className="w-full">Create simulated shipment</Button>
+                                </Form>
+                            ) : null}
+                        </section>
 
                         <section className="rounded-xl border p-4">
                             <h2 className="mb-3 font-semibold">Customer</h2>
