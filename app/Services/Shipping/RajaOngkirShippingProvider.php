@@ -1,10 +1,10 @@
 <?php
 
-namespace App\Services\Shipping;
+namespace App\\Services\\Shipping;
 
-use App\Contracts\Shipping\ShippingProvider;
-use Illuminate\Http\Client\PendingRequest;
-use Illuminate\Support\Facades\Http;
+use App\\Contracts\\Shipping\\ShippingProvider;
+use Illuminate\\Http\\Client\\PendingRequest;
+use Illuminate\\Support\\Facades\\Http;
 use RuntimeException;
 
 /**
@@ -44,7 +44,7 @@ class RajaOngkirShippingProvider implements ShippingProvider
 
     /**
      * @param  list<string>  $couriers
-     * @return list<array<string, mixed>>
+     * @return list<array{courier: string, courier_name: string, service: string, description: string, amount: int, etd: string}>
      */
     public function calculate(int $originId, int $destinationId, int $weightGrams, array $couriers): array
     {
@@ -92,6 +92,28 @@ class RajaOngkirShippingProvider implements ShippingProvider
         }
 
         return $rates;
+    }
+
+    /**
+     * Retrieve AWB history from RajaOngkir. Some couriers require the recipient's
+     * last five phone digits for shipment verification.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function track(string $airwayBill, string $courier, string $recipientPhone): ?array
+    {
+        $query = http_build_query(['awb' => $airwayBill, 'courier' => $courier]);
+        $phoneDigits = preg_replace('/\\D+/', '', $recipientPhone) ?? '';
+        $payload = $phoneDigits !== '' ? ['last_phone_number' => substr($phoneDigits, -5)] : [];
+
+        $response = $this->client()->asForm()->post('track/waybill?'.$query, $payload);
+        if ($response->successful() === false || $response->json('meta.status') === 'error') {
+            return null;
+        }
+
+        $data = $response->json('data');
+
+        return is_array($data) ? $data : null;
     }
 
     /**
