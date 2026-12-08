@@ -1,0 +1,113 @@
+<?php
+
+namespace App\\Services\\Orders;
+
+use App\\Models\\Order;
+
+class OrderTimelinePresenter
+{
+    /**
+     * Build a customer-safe lifecycle view from persisted order, payment, shipment,
+     * courier, and return records. Missing provider events are never fabricated.
+     *
+     * @param array<int, array{description: string, city?: string, occurred_at: string}> $courierEvents
+     * @return array<string, mixed>
+     */
+    public function present(Order $order, array $courierEvents = []): array
+    {
+        $paidPayment = $order->paymentTransactions
+            ->where('status', 'paid')
+            ->sortByDesc(fn ($payment) => $payment->paid_at ?? $payment->created_at)
+            ->first();
+        $paidAt = $paidPayment?->paid_at?->toISOString();
+        $paid = $order->payment_status === 'paid';
+        $cancelled = in_array($order->status, ['cancelled', 'failed'], true)
+            || in_array($order->payment_status, ['failed', 'expired', 'cancelled'], true);
+        $shipped = filled($order->shipped_at) || in_array($order->status, ['shipped', 'delivered'], true);
+        $delivered = filled($order->delivered_at) || $order->status === 'delivered';
+        $booked = $order->shipping_booking_status === 'booked';
+
+        $milestones = [
+            [
+                'key' => 'placed',
+                'title' => 'Pesanan dibuat',
+                'description' => 'Customer berhasil membuat pesanan.',
+                'state' => 'complete',
+                'at' => $order->placed_at?->toISOString() ?? $order->created_at?->toISOString(),
+            ],
+            [
+                'key' => 'received',
+                'title' => 'Pesanan diterima toko',
+                'description' => 'Pesanan tercatat pada sistem toko.',
+                'state' => 'complete',
+                'at' => $order->created_at?->toISOString(),
+            ],
+            [
+                'key' => 'payment',
+                'title' => $paid ? 'Pembayaran dikonfirmasi' : 'Menunggu pembayaran',
+                'description' => $paid ? 'Pembayaran telah dikonfirmasi.' : ($cancelled ? 'Pembayaran tidak berhasil atau pesanan dibatalkan.' : 'Toko menunggu konfirmasi pembayaran.'),
+                'state' => $paid ? 'complete' : ($cancelled ? 'cancelled' : 'current'),
+                'at' => $paidAt,
+            ],
+            [
+                'key' => 'preparing',
+                'title' => 'Toko menyiapkan pesanan',
+                'description' => 'Toko melakukan pengecekan barang dan pengemasan sebelum pengiriman.',
+                'state' => $cancelled ? 'cancelled' : ($shipped || $booked ? 'complete' : ($paid ? 'current' : 'upcoming')),
+                'at' => null,
+            ],
+            [
+                'key' => 'booking',
+                'title' => 'Pengiriman dibuat',
+                'description' => $booked
+                    ? ($order->shipping_mode === 'simulation' ? 'Booking simulasi dibuat; referensi ini bukan AWB kurir.' : 'Informasi booking pengiriman tersimpan.')
+                    : 'Menunggu toko membuat booking pengiriman.',
+                'state' => $cancelled ? 'cancelled' : ($booked ? 'complete' : ($paid && $order->status === 'processing' ? 'current' : 'upcoming')),
+                'at' => $order->shipping_booked_at?->toISOString(),
+            ],
+            [
+                'key' => 'handover',
+                'title' => 'Paket diserahkan untuk pengiriman',
+                'description' => $shipped ? 'Toko telah menandai pesanan sebagai dikirim.' : 'Belum ada konfirmasi paket diserahkan untuk pengiriman.',
+                'state' => $cancelled ? 'cancelled' : ($shipped ? 'complete' : 'upcoming'),
+                'at' => $order->shipped_at?->toISOString(),
+            ],
+            [
+                'key' => 'carrier',
+                'title' => 'Proses di ekspedisi',
+                'description' => count($courierEvents) > 0
+                    ? 'Riwayat di bawah menampilkan pembaruan yang benar-benar diterbitkan ekspedisi.'
+                    : 'Belum ada pembaruan manifest dari ekspedisi. Detail administrasi internal ekspedisi mungkin tidak tersedia melalui API.',
+                'state' => $delivered ? 'complete' : ($shipped ? 'current' : 'upcoming'),
+                'at' => null,
+            ],
+            [
+                'key' => 'delivery',
+                'title' => 'Pengantaran ke customer',
+                'description' => $delivered ? 'Pesanan telah ditandai diterima customer.' : 'Menunggu proses pengantaran dan konfirmasi penerimaan.',
+                'state' => $delivered ? 'complete' : ($shipped ? 'current' : 'upcoming'),
+                'at' => $order->delivered_at?->toISOString(),
+            ],
+        ];
+
+        $refund = $order->refundRequests->sortByDesc('created_at')->first();
+
+        return [
+            'milestones' => $milestones,
+            'courier_events' => array_values($courierEvents),
+            'refund' => $refund ? [
+                'status' => $refund->status,
+                'reason' => $refund->reason,
+                'created_at' => $refund->created_at?->toISOString(),
+                'reviewed_at' => $refund->reviewed_at?->toISOString(),
+                'return_status' => $refund->return_status,
+                'return_received_at' => $refund->return_received_at?->toISOString(),
+                'return_inspected_at' => $refund->return_inspected_at?->toISOString(),
+                'return_notes' => $refund->return_notes,
+                'resolved_at' => $refund->resolved_at?->toISOString(),
+                'refund_reference' => $refund->refund_reference,
+                'result_notes' => $refund->result_notes,
+            ] : null,
+        ];
+    }
+}
