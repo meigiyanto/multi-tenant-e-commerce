@@ -120,21 +120,11 @@ export default function OrderTracking({ store, order }: Props) {
                                         {order.courier_received_by ? <p className="mt-1">Received by: {order.courier_received_by}</p> : null}
                                     </div>
                                 ) : null}
-                                {order.tracking_events.length ? (
-                                    <ol className="mt-4 space-y-4">
-                                        {order.tracking_events.map((event, index) => (
-                                            <li key={index} className="border-l-2 border-slate-200 pl-4">
-                                                <p className="font-medium text-sm">{event.description || 'Shipment update'}</p>
-                                                {event.city ? <p className="mt-1 text-xs text-slate-500">{event.city}</p> : null}
-                                                <p className="mt-1 text-xs text-slate-500">{event.occurred_at || 'Time unavailable'}</p>
-                                            </li>
-                                        ))}
-                                    </ol>
-                                ) : <p className="mt-2 text-sm text-slate-500">The courier has not published any tracking events yet.</p>}
+
                             </div>
                         ) : null}
                         <div className="mt-8"><OrderLifecycleTimeline {...order.timeline} /></div>
-                        <p className="mt-6 text-xs leading-5 text-slate-500">Delivery estimates are based on the selected courier service. Courier events are retrieved from RajaOngkir and may be delayed or unavailable for some couriers.</p>
+                        <p className="mt-6 text-xs leading-5 text-slate-500">Delivery estimates are based on the selected courier service. Manifest updates are shown only when the courier provider makes them available.</p>
                         <a href="/track" className="mt-4 inline-flex text-sm font-medium text-blue-700 underline">Lacak pesanan lain</a>
                     </section>
                 </div>
