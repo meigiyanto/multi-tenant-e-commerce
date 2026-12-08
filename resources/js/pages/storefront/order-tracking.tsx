@@ -100,7 +100,7 @@ export default function OrderTracking({ store, order }: Props) {
                                             ? order.estimated_delivery_start_at === order.estimated_delivery_end_at
                                                 ? etaDate(order.estimated_delivery_start_at)
                                                 : etaDate(order.estimated_delivery_start_at) + ' – ' + etaDate(order.estimated_delivery_end_at)
-                                            : 'Available after the order is shipped and the courier estimate can be calculated'}
+                                            : order.status === 'shipped' ? 'The courier did not provide an estimated delivery range for this service' : 'Estimated arrival will be shown after the order is handed to the courier'}
                                     </p>
                                 </div>
                                 <div>
