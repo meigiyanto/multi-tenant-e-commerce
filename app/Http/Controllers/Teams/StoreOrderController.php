@@ -107,6 +107,7 @@ class StoreOrderController extends Controller
                     'booking_status' => $order->shipping_booking_status,
                     'mode' => $order->shipping_mode,
                     'booking_reference' => $order->shipping_booking_reference,
+                    'can_simulate_booking' => ! app()->environment('production'),
                     'booked_at' => $order->shipping_booked_at?->toISOString(),
                     'etd' => $order->shipping_etd,
                     'estimated_delivery_start_at' => $order->estimated_delivery_start_at?->toISOString(),
