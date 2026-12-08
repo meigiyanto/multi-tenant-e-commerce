@@ -18,10 +18,14 @@ type Props = {
         placed_at: string | null;
         shipped_at: string | null;
         delivered_at: string | null;
+        estimated_delivery_start_at: string | null;
+        estimated_delivery_end_at: string | null;
         shipping_courier: string | null;
         shipping_service: string | null;
         tracking_number: string | null;
         tracking_url: string | null;
+        tracking_status: string | null;
+        tracking_events: { description: string; city: string; occurred_at: string }[];
         destination: string | null;
         history: HistoryEntry[];
     };
@@ -84,6 +88,16 @@ export default function OrderTracking({ store, order }: Props) {
                             <h2 className="font-semibold">Delivery details</h2>
                             <div className="mt-3 space-y-2 rounded-lg border p-4 text-sm">
                                 <p>{[order.shipping_courier, order.shipping_service].filter(Boolean).join(' · ') || 'Courier not assigned yet'}</p>
+                                <div className="rounded-md bg-blue-50 p-3">
+                                    <p className="text-xs text-slate-600">Estimated delivery</p>
+                                    <p className="mt-1 font-semibold">
+                                        {order.estimated_delivery_start_at && order.estimated_delivery_end_at
+                                            ? order.estimated_delivery_start_at === order.estimated_delivery_end_at
+                                                ? date(order.estimated_delivery_start_at)
+                                                : date(order.estimated_delivery_start_at) + ' – ' + date(order.estimated_delivery_end_at)
+                                            : 'Available after the order is shipped and the courier estimate can be calculated'}
+                                    </p>
+                                </div>
                                 <div>
                                     <p className="text-slate-500">Tracking number</p>
                                     <p className="font-semibold">{order.tracking_number ?? 'Not available yet'}</p>
@@ -96,6 +110,23 @@ export default function OrderTracking({ store, order }: Props) {
                                 {order.destination ? <p className="border-t pt-2 text-slate-500">Destination: {order.destination}</p> : null}
                             </div>
                         </div>
+                        {order.tracking_status || order.tracking_events.length ? (
+                            <div className="mt-8">
+                                <h2 className="font-semibold">Courier tracking</h2>
+                                {order.tracking_status ? <p className="mt-2 text-sm font-medium">Latest status: {order.tracking_status}</p> : null}
+                                {order.tracking_events.length ? (
+                                    <ol className="mt-4 space-y-4">
+                                        {order.tracking_events.map((event, index) => (
+                                            <li key={index} className="border-l-2 border-slate-200 pl-4">
+                                                <p className="font-medium text-sm">{event.description || 'Shipment update'}</p>
+                                                {event.city ? <p className="mt-1 text-xs text-slate-500">{event.city}</p> : null}
+                                                <p className="mt-1 text-xs text-slate-500">{event.occurred_at || 'Time unavailable'}</p>
+                                            </li>
+                                        ))}
+                                    </ol>
+                                ) : <p className="mt-2 text-sm text-slate-500">The courier has not published any tracking events yet.</p>}
+                            </div>
+                        ) : null}
                         <div className="mt-8">
                             <h2 className="font-semibold">Order timeline</h2>
                             <ol className="mt-4 space-y-5">
@@ -113,7 +144,7 @@ export default function OrderTracking({ store, order }: Props) {
                                 ))}
                             </ol>
                         </div>
-                        <p className="mt-6 text-xs leading-5 text-slate-500">Tracking information is updated by the store. Courier tracking details are provided by the courier when available.</p>
+                        <p className="mt-6 text-xs leading-5 text-slate-500">Delivery estimates are based on the selected courier service. Courier events are retrieved from RajaOngkir and may be delayed or unavailable for some couriers.</p>
                     </section>
                 </div>
             </main>
