@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Services\\Orders;
+namespace App\Services\Orders;
 
-use App\Models\\Order;
+use App\Models\Order;
 
 class OrderTimelinePresenter
 {
