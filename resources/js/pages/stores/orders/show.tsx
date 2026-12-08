@@ -1,6 +1,7 @@
 import { Form, Head, Link } from '@inertiajs/react';
 import { ArrowLeft, Bell, RefreshCw, Truck } from 'lucide-react';
 import OrderNumberCopy from '@/components/order-number-copy';
+import OrderLifecycleTimeline from '@/components/order-lifecycle-timeline';
 import Heading from '@/components/heading';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -84,6 +85,11 @@ type Props = {
             actor: string | null;
             created_at: string | null;
         }[];
+        timeline: {
+            milestones: { key: string; title: string; description: string; state: 'complete' | 'current' | 'upcoming' | 'cancelled'; at: string | null }[];
+            courier_events: { description: string; city?: string; occurred_at: string }[];
+            refund: { status: string; reason: string; created_at: string | null; reviewed_at: string | null; return_status: string | null; return_received_at: string | null; return_inspected_at: string | null; return_notes: string | null; resolved_at: string | null; refund_reference: string | null; result_notes: string | null } | null;
+        };
         next_status: string | null;
     };
 };
@@ -192,6 +198,7 @@ export default function StoreOrderShow({ team, store, order }: Props) {
                                 <p className="text-sm text-muted-foreground">No status history recorded.</p>
                             )}
                         </section>
+                        <OrderLifecycleTimeline {...order.timeline} />
                     </div>
 
                     <aside className="space-y-4">
