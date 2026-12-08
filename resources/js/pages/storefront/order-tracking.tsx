@@ -1,7 +1,7 @@
 import { router } from '@inertiajs/react';
 import StorefrontShell from '@/layouts/storefront/storefront-shell';
 import { useEffect } from 'react';
-import { Package, Truck } from 'lucide-react';
+import { Package } from 'lucide-react';
 import OrderNumberCopy from '@/components/order-number-copy';
 import OrderLifecycleTimeline from '@/components/order-lifecycle-timeline';
 
