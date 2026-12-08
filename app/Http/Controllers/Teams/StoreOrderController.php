@@ -7,6 +7,7 @@ use App\Models\Order;
 use App\Models\Store;
 use App\Models\Team;
 use App\Services\Notifications\OrderNotificationService;
+use App\Services\Orders\OrderTimelinePresenter;
 use App\Services\Shipping\ShipmentBookingService;
 use App\Services\Stores\StoreOrderStatusService;
 use Illuminate\Http\RedirectResponse;
@@ -80,7 +81,13 @@ class StoreOrderController extends Controller
             'paymentTransactions' => fn ($query) => $query->select([
                 'id', 'order_id', 'gateway', 'status', 'amount', 'currency', 'created_at', 'paid_at',
             ])->orderByDesc('created_at'),
+            'refundRequests' => fn ($query) => $query->select([
+                'id', 'order_id', 'status', 'reason', 'refund_reference', 'result_notes', 'return_status',
+                'created_at', 'reviewed_at', 'return_received_at', 'return_inspected_at', 'return_notes', 'resolved_at',
+            ])->orderByDesc('created_at'),
         ]);
+
+        $timeline = app(OrderTimelinePresenter::class)->present($order);
 
         return Inertia::render('stores/orders/show', [
             'team' => ['name' => $team->name, 'slug' => $team->slug],
@@ -165,6 +172,7 @@ class StoreOrderController extends Controller
                     'actor' => $history->user?->name,
                     'created_at' => $history->created_at?->toISOString(),
                 ]),
+                'timeline' => $timeline,
                 'next_status' => match (true) {
                     $order->payment_status === 'paid' && $order->status === 'processing' => 'shipped',
                     $order->payment_status === 'paid' && $order->status === 'shipped' => 'delivered',
