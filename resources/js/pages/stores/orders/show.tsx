@@ -266,7 +266,7 @@ export default function StoreOrderShow({ team, store, order }: Props) {
                                 Estimated arrival: <span className="font-medium">
                                     {order.shipping.estimated_delivery_start_at && order.shipping.estimated_delivery_end_at
                                         ? deliveryDate(order.shipping.estimated_delivery_start_at) + ' – ' + deliveryDate(order.shipping.estimated_delivery_end_at)
-                                        : 'Calculated when the order is marked shipped'}
+                                        : order.status === 'shipped' ? 'Courier estimate unavailable' : 'Calculated when the order is marked shipped'}
                                 </span>
                             </p>
                             <p className="mt-3 text-sm">
