@@ -110,10 +110,11 @@ export default function StorefrontHeader({ storeName, currency = 'IDR', logoUrl,
                                             </Link>
                                         </>
                                     )}
-                                    <button type="button" onClick={() => router.post('/account/logout')} className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm text-rose-700 hover:bg-rose-50">
+                                    
+                                    {/*<button type="button" onClick={() => router.post('/account/logout')} className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm text-rose-700 hover:bg-rose-50">
                                         <LogOut className="h-4 w-4" />
                                         Log out
-                                    </button>
+                                    </button>*/}
                                 </div>
                             ) : null}
                         </div>
@@ -160,6 +161,7 @@ export default function StorefrontHeader({ storeName, currency = 'IDR', logoUrl,
                         <button type="button" aria-haspopup="true" aria-expanded={departmentMenuOpen} onClick={() => setDepartmentMenuOpen((open) => !open)} className="whitespace-nowrap border-r border-white/20 pr-6">
                             Shop by Department
                         </button>
+                        
                         {departmentMenuOpen ? (
                             <div className="absolute left-0 top-full z-50 max-h-[70vh] w-[min(760px,90vw)] overflow-y-auto border border-[#e5e5e5] bg-white p-4 text-[#333] normal-case shadow-xl sm:p-5">
                                 <div className="mb-3 flex items-center justify-between border-b border-[#eee] pb-3">
