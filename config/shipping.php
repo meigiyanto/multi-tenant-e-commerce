@@ -4,6 +4,7 @@ use App\Services\Shipping\RajaOngkirShippingProvider;
 
 return [
     'default' => env('SHIPPING_PROVIDER', 'rajaongkir'),
+    'tracking_enabled' => (bool) env('SHIPPING_TRACKING_ENABLED', false),
     'providers' => [
         'rajaongkir' => [
             'class' => RajaOngkirShippingProvider::class,
