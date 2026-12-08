@@ -18,7 +18,7 @@ class OrderTrackingController extends Controller
         return Inertia::render('storefront/order-tracking-lookup')->toResponse(request());
     }
 
-    public function lookup(Request $request): \\Illuminate\\Http\\RedirectResponse
+    public function lookup(Request $request): \Illuminate\Http\RedirectResponse
     {
         $validated = $request->validate([
             'order_number' => ['required', 'string', 'max:40'],
