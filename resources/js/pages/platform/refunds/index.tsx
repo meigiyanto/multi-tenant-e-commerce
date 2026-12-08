@@ -128,12 +128,12 @@ export default function RefundRequests({ refundRequests }: { refundRequests: Pag
 
                         <div className="space-y-2 rounded-md border p-3">
                             <p className="font-medium text-sm">Returned goods: <span className="capitalize">{refund.return_status.replaceAll('_', ' ')}</span></p>
-                            {refund.return_status === 'requested' ? (
+                            {refund.return_status === 'requested' && ['processing', 'refunded'].includes(refund.status) ? (
                                 <Form action={`/platform/admin/refunds/${refund.id}/return-received`} method="post">
                                     <Button type="submit">Mark returned goods as received</Button>
                                 </Form>
                             ) : null}
-                            {refund.return_status === 'received' ? (
+                            {refund.return_status === 'received' && ['processing', 'refunded'].includes(refund.status) ? (
                                 <Form action={`/platform/admin/refunds/${refund.id}/return-inspection`} method="post" className="flex flex-wrap items-end gap-2">
                                     <label className="text-sm">Inspection result
                                         <select name="result" defaultValue="accepted" className="mt-1 block rounded-md border bg-background px-3 py-2">
