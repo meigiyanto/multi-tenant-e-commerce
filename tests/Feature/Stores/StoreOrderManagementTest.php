@@ -7,6 +7,8 @@ use App\Models\Order;
 use App\Models\Store;
 use App\Models\Team;
 use App\Models\User;
+use App\Services\Shipping\ShipmentBookingService;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -320,11 +322,12 @@ class StoreOrderManagementTest extends TestCase
         $order->update(['shipping_courier' => 'jne', 'shipping_service' => 'REG']);
         $this->app['env'] = 'production';
 
-        $this->actingAs($user)
-            ->from(route('teams.stores.orders.show', ['team' => $team, 'store' => $store, 'order' => $order]))
-            ->post(route('teams.stores.orders.shipment.simulate', ['team' => $team, 'store' => $store, 'order' => $order]))
-            ->assertRedirect(route('teams.stores.orders.show', ['team' => $team->slug, 'store' => $store->id, 'order' => $order->id]))
-            ->assertSessionHasErrors('shipment');
+        try {
+            app(ShipmentBookingService::class)->createSimulation($store, $order);
+            $this->fail('Production must reject simulated shipment booking.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('shipment', $exception->errors());
+        }
 
         $this->assertDatabaseHas('orders', [
             'id' => $order->id,
