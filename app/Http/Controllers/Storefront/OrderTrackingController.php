@@ -136,7 +136,7 @@ class OrderTrackingController extends Controller
                     ?? data_get($tracking, 'delivery_status.status'),
                 'courier_delivered_at' => trim((string) data_get($tracking, 'delivery_status.pod_date', '').' '.(string) data_get($tracking, 'delivery_status.pod_time', '')) ?: null,
                 'courier_received_by' => data_get($tracking, 'delivery_status.pod_receiver'),
-                'tracking_events' => $trackingEvents,
+                'tracking_events' => $trackingEvents,\n                'timeline' => $timeline,
                 'destination' => $order->shipping_destination_label,
                 'history' => $order->statusHistories->map(fn ($history): array => [
                     'status' => $history->to_status,
