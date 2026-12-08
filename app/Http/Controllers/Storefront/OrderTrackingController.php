@@ -1,14 +1,14 @@
 <?php
 
-namespace App\\Http\\Controllers\\Storefront;
+namespace App\Http\Controllers\Storefront;
 
-use App\\Contracts\\Shipping\\ShippingProvider;
-use App\\Http\\Controllers\\Controller;
-use App\\Models\\Order;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\Cache;
-use Inertia\\Inertia;
-use Symfony\\Component\\HttpFoundation\\Response as SymfonyResponse;
+use App\Contracts\Shipping\ShippingProvider;
+use App\Http\Controllers\Controller;
+use App\Models\Order;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Inertia\Inertia;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 use Throwable;
 
 class OrderTrackingController extends Controller
