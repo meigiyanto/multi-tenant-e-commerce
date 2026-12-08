@@ -50,6 +50,7 @@ class CustomerRefundRequestController extends Controller
             'payment_transaction_id' => $transaction->id,
             'reason' => $validated['reason'],
             'status' => 'requested',
+            'return_status' => 'requested',
         ]);
 
         app(StoreNotificationService::class)->notifyRefundRequested($refundRequest);
