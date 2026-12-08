@@ -26,6 +26,7 @@ class OrderTimelinePresenter
         $shipped = filled($order->shipped_at) || in_array($order->status, ['shipped', 'delivered'], true);
         $delivered = filled($order->delivered_at) || $order->status === 'delivered';
         $booked = $order->shipping_booking_status === 'booked';
+        $bookingRecorded = $booked || filled($order->shipping_tracking_number);
 
         $milestones = [
             [
@@ -53,7 +54,7 @@ class OrderTimelinePresenter
                 'key' => 'preparing',
                 'title' => 'Toko menyiapkan pesanan',
                 'description' => 'Toko melakukan pengecekan barang dan pengemasan sebelum pengiriman.',
-                'state' => $cancelled ? 'cancelled' : ($shipped || $booked ? 'complete' : ($paid ? 'current' : 'upcoming')),
+                'state' => $cancelled ? 'cancelled' : ($shipped || $bookingRecorded ? 'complete' : ($paid ? 'current' : 'upcoming')),
                 'at' => null,
             ],
             [
@@ -61,8 +62,8 @@ class OrderTimelinePresenter
                 'title' => 'Pengiriman dibuat',
                 'description' => $booked
                     ? ($order->shipping_mode === 'simulation' ? 'Booking simulasi dibuat; referensi ini bukan AWB kurir.' : 'Informasi booking pengiriman tersimpan.')
-                    : 'Menunggu toko membuat booking pengiriman.',
-                'state' => $cancelled ? 'cancelled' : ($booked ? 'complete' : ($paid && $order->status === 'processing' ? 'current' : 'upcoming')),
+                    : (filled($order->shipping_tracking_number) ? 'Toko telah mencatat nomor resi secara manual; booking API belum dilakukan oleh Nuvora.' : 'Menunggu toko membuat booking pengiriman.'),
+                'state' => $cancelled ? 'cancelled' : ($bookingRecorded ? 'complete' : 'upcoming'),
                 'at' => $order->shipping_booked_at?->toISOString(),
             ],
             [
