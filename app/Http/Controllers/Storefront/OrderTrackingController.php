@@ -33,11 +33,14 @@ class OrderTrackingController extends Controller
             $cacheKey = 'order-awb-tracking:'.$order->id.':'.hash('sha256', $order->shipping_tracking_number);
 
             try {
-                $tracking = Cache::remember($cacheKey, now()->addMinutes(5), fn (): ?array => $shippingProvider->track(
+                $tracking = Cache::remember($cacheKey, now()->addMinutes(5), fn (): array => $shippingProvider->track(
                     (string) $order->shipping_tracking_number,
                     (string) $order->shipping_courier,
                     (string) $order->customer_phone,
-                ));
+                ) ?? []);
+                if ($tracking === []) {
+                    $tracking = null;
+                }
             } catch (Throwable) {
                 $tracking = null;
             }
