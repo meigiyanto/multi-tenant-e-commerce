@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Teams;
 
+use App\Contracts\Shipping\ShippingProvider;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\Store;
@@ -12,10 +13,12 @@ use App\Services\Shipping\ShipmentBookingService;
 use App\Services\Stores\StoreOrderStatusService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Throwable;
 
 class StoreOrderController extends Controller
 {
@@ -70,7 +73,7 @@ class StoreOrderController extends Controller
         ]);
     }
 
-    public function show(Team $team, Store $store, Order $order): Response
+    public function show(Team $team, Store $store, Order $order, ShippingProvider $shippingProvider): Response
     {
         $this->authorizeOrder($team, $store, $order);
 
@@ -87,7 +90,39 @@ class StoreOrderController extends Controller
             ])->orderByDesc('created_at'),
         ]);
 
-        $timeline = app(OrderTimelinePresenter::class)->present($order);
+        $trackingEvents = collect();
+        $canFetchLiveTracking = app()->environment('production')
+            && config('shipping.tracking_enabled') === true;
+
+        if ($canFetchLiveTracking
+            && $order->shipping_mode !== 'simulation'
+            && in_array($order->status, ['shipped', 'delivered'], true)
+            && filled($order->shipping_tracking_number)
+            && filled($order->shipping_courier)
+            && filled($order->customer_phone)) {
+            $cacheKey = 'order-awb-tracking:'.$order->id.':'.hash('sha256', $order->shipping_tracking_number);
+
+            try {
+                $tracking = Cache::remember($cacheKey, now()->addMinutes(5), fn (): array => $shippingProvider->track(
+                    (string) $order->shipping_tracking_number,
+                    (string) $order->shipping_courier,
+                    (string) $order->customer_phone,
+                ) ?? []);
+                $trackingEvents = collect(data_get($tracking, 'manifest', []))
+                    ->map(fn (array $event): array => [
+                        'description' => (string) ($event['manifest_description'] ?? ''),
+                        'city' => (string) ($event['city_name'] ?? ''),
+                        'occurred_at' => trim((string) ($event['manifest_date'] ?? '').' '.(string) ($event['manifest_time'] ?? '')),
+                    ])
+                    ->filter(fn (array $event): bool => $event['description'] !== '' || $event['occurred_at'] !== '')
+                    ->sortBy('occurred_at')
+                    ->values();
+            } catch (Throwable) {
+                $trackingEvents = collect();
+            }
+        }
+
+        $timeline = app(OrderTimelinePresenter::class)->present($order, $trackingEvents->all());
 
         return Inertia::render('stores/orders/show', [
             'team' => ['name' => $team->name, 'slug' => $team->slug],
