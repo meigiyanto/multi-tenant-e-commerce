@@ -740,8 +740,18 @@ class PaymentService
 
         foreach ($transitions as [$reservation, $inventory, $quantity]) {
             if ($status === 'paid') {
+                $balanceAfter = (int) $inventory->quantity - $quantity;
                 $inventory->decrement('quantity', $quantity);
                 $reservation->update(['status' => 'consumed', 'consumed_at' => now()]);
+                $inventory->movements()->create([
+                    'store_id' => $order->store_id,
+                    'user_id' => null,
+                    'type' => 'sale',
+                    'quantity' => -$quantity,
+                    'balance_after' => $balanceAfter,
+                    'reference' => $order->order_number,
+                    'notes' => 'Stock deducted for paid order '.$order->order_number.'.',
+                ]);
             } else {
                 $reservation->update(['status' => 'released', 'released_at' => now()]);
             }
