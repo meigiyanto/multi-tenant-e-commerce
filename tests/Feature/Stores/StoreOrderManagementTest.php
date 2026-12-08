@@ -127,7 +127,11 @@ class StoreOrderManagementTest extends TestCase
             'estimated_delivery_start_at' => now()->addDay(),
             'estimated_delivery_end_at' => now()->addDays(2),
         ]);
-        config(['shipping.providers.rajaongkir.api_key' => 'demo-api-key']);
+        $this->app->setEnvironment('production');
+        config([
+            'shipping.tracking_enabled' => true,
+            'shipping.providers.rajaongkir.api_key' => 'demo-api-key',
+        ]);
         Http::fake([
             'rajaongkir.komerce.id/api/v1/track/waybill*' => Http::response([
                 'meta' => ['status' => 'success'],
@@ -156,6 +160,39 @@ class StoreOrderManagementTest extends TestCase
                 ->where('order.tracking_events.0.city', 'Jakarta')
                 ->where('order.estimated_delivery_start_at', $order->fresh()->estimated_delivery_start_at->toISOString()),
             );
+    }
+
+    public function test_development_does_not_request_live_courier_tracking_even_when_enabled(): void
+    {
+        [, , $store] = $this->ownedStore();
+        $order = $this->createOrder($store, 'ORD-DEV-TRACK', 'shipped', 'paid');
+        $order->update([
+            'shipping_courier' => 'jne',
+            'shipping_tracking_number' => 'JNE123456789',
+            'shipped_at' => now(),
+        ]);
+
+        $this->app->setEnvironment('local');
+        config([
+            'shipping.tracking_enabled' => true,
+            'shipping.providers.rajaongkir.api_key' => 'demo-api-key',
+        ]);
+        Http::fake();
+        $token = hash_hmac('sha256', 'order-tracking|'.$order->order_number, (string) config('app.key'));
+
+        $this->get(route('storefront.orders.track', [
+            'orderNumber' => $order->order_number,
+            'token' => $token,
+        ]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('storefront/order-tracking')
+                ->where('order.order_number', 'ORD-DEV-TRACK')
+                ->where('order.tracking_status', null)
+                ->where('order.tracking_events', []),
+            );
+
+        Http::assertNothingSent();
     }
 
     public function test_customer_cannot_view_order_tracking_with_an_invalid_token(): void
