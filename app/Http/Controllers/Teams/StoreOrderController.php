@@ -78,7 +78,7 @@ class StoreOrderController extends Controller
             'statusHistories' => fn ($query) => $query->with('user:id,name')->orderByDesc('created_at')->orderByDesc('id'),
             'notificationDeliveries' => fn ($query) => $query->orderByDesc('created_at')->orderByDesc('id'),
             'paymentTransactions' => fn ($query) => $query->select([
-                'id', 'order_id', 'gateway', 'status', 'amount', 'currency', 'created_at',
+                'id', 'order_id', 'gateway', 'status', 'amount', 'currency', 'created_at', 'paid_at',
             ])->orderByDesc('created_at'),
         ]);
 
