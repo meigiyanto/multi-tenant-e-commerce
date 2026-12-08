@@ -20,4 +20,6 @@ Route::middleware(['auth', 'verified', EnsurePlatformAdmin::class])
         Route::get('notifications/{notification}/read', [NotificationController::class, 'read'])->name('notifications.read');
         Route::get('refunds', [RefundRequestController::class, 'index'])->name('refunds.index');
         Route::patch('refunds/{refundRequest}', [RefundRequestController::class, 'update'])->name('refunds.update');
+        Route::post('refunds/{refundRequest}/return-received', [RefundRequestController::class, 'receiveReturn'])->name('refunds.return-received');
+        Route::post('refunds/{refundRequest}/return-inspection', [RefundRequestController::class, 'inspectReturn'])->name('refunds.return-inspection');
     });
