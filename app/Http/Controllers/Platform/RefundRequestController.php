@@ -121,6 +121,10 @@ class RefundRequestController extends Controller
     {
         DB::transaction(function () use ($refundRequest): void {
             $refund = RefundRequest::query()->whereKey($refundRequest->id)->lockForUpdate()->firstOrFail();
+            if (! in_array($refund->status, ['processing', 'refunded'], true)) {
+                throw ValidationException::withMessages(['return_status' => 'The refund request must be approved before returned goods can be received.']);
+            }
+
             if ($refund->return_status !== 'requested') {
                 throw ValidationException::withMessages(['return_status' => 'Only a requested return can be marked as received.']);
             }
@@ -140,6 +144,10 @@ class RefundRequestController extends Controller
 
         DB::transaction(function () use ($request, $refundRequest, $validated): void {
             $refund = RefundRequest::query()->whereKey($refundRequest->id)->lockForUpdate()->firstOrFail();
+            if (! in_array($refund->status, ['processing', 'refunded'], true)) {
+                throw ValidationException::withMessages(['return_status' => 'Only an approved refund request can be inspected.']);
+            }
+
             if ($refund->return_status !== 'received') {
                 throw ValidationException::withMessages(['return_status' => 'Returned goods must be received before inspection.']);
             }
