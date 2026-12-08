@@ -62,6 +62,7 @@ class RajaOngkirShippingProviderTest extends TestCase
             && $request['destination'] == 200
             && $request['weight'] == 1500);
     }
+
     public function test_it_retrieves_airway_bill_tracking_history(): void
     {
         Http::fake([
@@ -89,4 +90,13 @@ class RajaOngkirShippingProviderTest extends TestCase
             && $request['last_phone_number'] === '56789');
     }
 
+    public function test_it_does_not_request_tracking_without_five_recipient_phone_digits(): void
+    {
+        Http::fake();
+
+        $tracking = app(RajaOngkirShippingProvider::class)->track('JNE123456789', 'jne', '1234');
+
+        $this->assertNull($tracking);
+        Http::assertNothingSent();
+    }
 }
