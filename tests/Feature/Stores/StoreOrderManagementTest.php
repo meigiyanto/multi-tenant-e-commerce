@@ -291,6 +291,48 @@ class StoreOrderManagementTest extends TestCase
             ->assertSessionHasErrors('lookup');
     }
 
+    public function test_store_owner_can_create_a_simulated_shipment_without_calling_a_courier(): void
+    {
+        [$user, $team, $store] = $this->ownedStore();
+        $order = $this->createOrder($store, 'ORD-SIM-SHIP', 'processing', 'paid');
+        $order->update(['shipping_courier' => 'jne', 'shipping_service' => 'REG']);
+
+        Http::fake();
+
+        $this->actingAs($user)
+            ->post(route('teams.stores.orders.shipment.simulate', ['team' => $team, 'store' => $store, 'order' => $order]))
+            ->assertRedirect(route('teams.stores.orders.show', ['team' => $team->slug, 'store' => $store->id, 'order' => $order->id]));
+
+        $bookedOrder = $order->fresh();
+        $this->assertSame('booked', $bookedOrder->shipping_booking_status);
+        $this->assertSame('simulation', $bookedOrder->shipping_mode);
+        $this->assertStringStartsWith('SIM-JNE-', (string) $bookedOrder->shipping_tracking_number);
+        $this->assertSame($bookedOrder->shipping_tracking_number, $bookedOrder->shipping_booking_reference);
+        $this->assertNotNull($bookedOrder->shipping_booked_at);
+        $this->assertSame('processing', $bookedOrder->status);
+        Http::assertNothingSent();
+    }
+
+    public function test_production_cannot_create_a_simulated_shipment(): void
+    {
+        [$user, $team, $store] = $this->ownedStore();
+        $order = $this->createOrder($store, 'ORD-LIVE-SHIP-BLOCKED', 'processing', 'paid');
+        $order->update(['shipping_courier' => 'jne', 'shipping_service' => 'REG']);
+        $this->app['env'] = 'production';
+
+        $this->actingAs($user)
+            ->from(route('teams.stores.orders.show', ['team' => $team, 'store' => $store, 'order' => $order]))
+            ->post(route('teams.stores.orders.shipment.simulate', ['team' => $team, 'store' => $store, 'order' => $order]))
+            ->assertRedirect(route('teams.stores.orders.show', ['team' => $team->slug, 'store' => $store->id, 'order' => $order->id]))
+            ->assertSessionHasErrors('shipment');
+
+        $this->assertDatabaseHas('orders', [
+            'id' => $order->id,
+            'shipping_booking_status' => 'not_booked',
+            'shipping_tracking_number' => null,
+        ]);
+    }
+
     private function ownedStore(): array
     {
         $user = User::factory()->create();
