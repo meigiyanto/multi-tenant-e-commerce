@@ -127,7 +127,7 @@ class StoreOrderManagementTest extends TestCase
             'estimated_delivery_start_at' => now()->addDay(),
             'estimated_delivery_end_at' => now()->addDays(2),
         ]);
-        $this->app->detectEnvironment(fn () => 'production');
+        $this->app['env'] = 'production';
         config([
             'shipping.tracking_enabled' => true,
             'shipping.providers.rajaongkir.api_key' => 'demo-api-key',
@@ -172,7 +172,7 @@ class StoreOrderManagementTest extends TestCase
             'shipped_at' => now(),
         ]);
 
-        $this->app->detectEnvironment(fn () => 'local');
+        $this->app['env'] = 'local';
         config([
             'shipping.tracking_enabled' => true,
             'shipping.providers.rajaongkir.api_key' => 'demo-api-key',
