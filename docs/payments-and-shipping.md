@@ -56,9 +56,15 @@ Product weight is stored in grams in `products.weight_grams` and defaults to 100
 
 RajaOngkir Shipping Cost API uses live rates; its dashboard Sandbox/Live switch does not make shipping-cost requests sandboxed. The adapter requests each configured courier separately and caches matching quotes for 90 seconds, so choose the courier list with the account's API quota in mind. Confirm API quota and pricing with the RajaOngkir account before enabling it for a high-traffic Store. Rate calculation only retrieves prices and does not create a courier shipment or AWB.
 
+## Shipment booking and simulation
+
+A rate quote does not create a shipment or AWB. In non-production environments, a Store owner can create a simulated booking for a paid order in processing status after a courier and service have been selected. The generated reference starts with `SIM-`, is stored as the order tracking number, and is explicitly marked as `simulation`. It is not a courier-issued AWB and must never be handed to a carrier.
+
+The simulation action is blocked when the application environment is `production`. Live booking is intentionally not implemented by the RajaOngkir adapter in this release: the existing RajaOngkir integration supports rate calculation and tracking only. Do not enable live booking or treat a simulated reference as a real shipment. A production booking adapter must be added only after the selected courier/provider's official booking API, account requirements, pickup flow, cancellation behavior, and credentials have been verified.
+
 ## Customer shipment tracking
 
-Live courier tracking is disabled by default. The tracking page continues to show the order's internal status history and any manually saved tracking number, but it will not contact RajaOngkir while the application is in local, testing, or other non-production environments. The controller calls the live tracking API only when both conditions are true: the application environment is `production` and `SHIPPING_TRACKING_ENABLED=true`.
+Live courier tracking is disabled by default. The tracking page continues to show the order's internal status history and any saved tracking number, but it will not contact RajaOngkir for simulated shipments or while the application is in local, testing, or other non-production environments. The controller calls the live tracking API only when both conditions are true: the application environment is `production` and `SHIPPING_TRACKING_ENABLED=true`.
 
 Keep `SHIPPING_TRACKING_ENABLED=false` in development and testing. Enable it in production only after the merchant is ready to track genuine courier shipments and has configured the correct RajaOngkir API key. The API request is made server-side and sends the AWB, courier code, and last five digits of the recipient phone number required by RajaOngkir. If the recipient phone number is missing or has fewer than five digits, the integration skips the request.
 
