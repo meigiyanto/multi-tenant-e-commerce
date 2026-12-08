@@ -64,6 +64,24 @@ class StoreOrderManagementTest extends TestCase
             ->assertNotFound();
     }
 
+    public function test_store_owner_can_view_order_lifecycle_timeline(): void
+    {
+        [$user, $team, $store] = $this->ownedStore();
+        $order = $this->createOrder($store, 'ORD-TIMELINE', 'processing', 'paid');
+
+        $this->actingAs($user)
+            ->get(route('teams.stores.orders.show', ['team' => $team, 'store' => $store, 'order' => $order]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('stores/orders/show')
+                ->has('order.timeline.milestones', 8)
+                ->where('order.timeline.milestones.0.title', 'Pesanan dibuat')
+                ->where('order.timeline.milestones.1.title', 'Pesanan diterima toko')
+                ->where('order.timeline.milestones.2.state', 'complete')
+                ->where('order.timeline.refund', null),
+            );
+    }
+
     public function test_paid_processing_order_can_be_marked_shipped_and_history_is_recorded(): void
     {
         [$user, $team, $store] = $this->ownedStore();
@@ -112,7 +130,10 @@ class StoreOrderManagementTest extends TestCase
                 ->component('storefront/order-tracking')
                 ->where('order.order_number', 'ORD-TRACK')
                 ->where('order.status', 'shipped')
-                ->where('order.tracking_number', 'JNE123456789'),
+                ->where('order.tracking_number', 'JNE123456789')
+                ->has('order.timeline.milestones', 8)
+                ->where('order.timeline.milestones.0.title', 'Pesanan dibuat')
+                ->where('order.timeline.milestones.2.state', 'complete'),
             );
     }
 
