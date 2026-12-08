@@ -54,3 +54,9 @@ Replace `12345` with the real subdistrict destination ID returned by the API. St
 Product weight is stored in grams in `products.weight_grams` and defaults to 1000 grams for existing products. Update product weights to improve quote accuracy. Checkout calculates total package weight from product weight multiplied by quantity, asks RajaOngkir for available services, and recalculates the selected courier/service on the server before creating the order. The final destination, courier, service, weight, and shipping amount are snapshotted on the order.
 
 RajaOngkir Shipping Cost API uses live rates; its dashboard Sandbox/Live switch does not make shipping-cost requests sandboxed. The adapter requests each configured courier separately and caches matching quotes for 90 seconds, so choose the courier list with the account's API quota in mind. Confirm API quota and pricing with the RajaOngkir account before enabling it for a high-traffic Store.
+
+## Customer shipment tracking
+
+The customer tracking page uses RajaOngkir's Shipping Cost API `POST /track/waybill` endpoint with the order's courier code, AWB number, and recipient phone number. The configured `RAJAONGKIR_API_KEY` is used server-side; the last five phone digits are sent for couriers that require recipient verification. Tracking responses are cached for five minutes to avoid repeated courier API calls when the customer page refreshes.
+
+Checkout stores the courier's ETD string on the order. When the merchant marks the order as shipped, the application derives an estimated arrival date range from that ETD. This is an estimate, not a guaranteed delivery date; actual delivery progress is shown separately from the courier's AWB manifest when the courier provides tracking data.
