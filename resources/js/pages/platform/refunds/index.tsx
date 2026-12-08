@@ -10,6 +10,10 @@ type Refund = {
     admin_notes: string | null;
     refund_reference: string | null;
     result_notes: string | null;
+    return_status: string;
+    return_received_at: string | null;
+    return_inspected_at: string | null;
+    return_notes: string | null;
     created_at: string | null;
     order: {
         order_number: string;
@@ -121,6 +125,34 @@ export default function RefundRequests({ refundRequests }: { refundRequests: Pag
                                 </Form>
                             </div>
                         ) : null}
+
+                        <div className="space-y-2 rounded-md border p-3">
+                            <p className="font-medium text-sm">Returned goods: <span className="capitalize">{refund.return_status.replaceAll('_', ' ')}</span></p>
+                            {refund.return_status === 'requested' ? (
+                                <Form action={`/platform/admin/refunds/${refund.id}/return-received`} method="post">
+                                    <Button type="submit">Mark returned goods as received</Button>
+                                </Form>
+                            ) : null}
+                            {refund.return_status === 'received' ? (
+                                <Form action={`/platform/admin/refunds/${refund.id}/return-inspection`} method="post" className="flex flex-wrap items-end gap-2">
+                                    <label className="text-sm">Inspection result
+                                        <select name="result" defaultValue="accepted" className="mt-1 block rounded-md border bg-background px-3 py-2">
+                                            <option value="accepted">Accepted - restore stock</option>
+                                            <option value="rejected">Rejected - do not restore stock</option>
+                                        </select>
+                                    </label>
+                                    <label className="text-sm">Inspection notes
+                                        <input name="return_notes" required minLength={3} className="mt-1 block rounded-md border bg-background px-3 py-2" placeholder="Describe item condition" />
+                                    </label>
+                                    <Button type="submit">Save inspection</Button>
+                                </Form>
+                            ) : null}
+                            {refund.return_status === 'accepted' || refund.return_status === 'rejected' ? (
+                                <p className="text-sm text-muted-foreground">{refund.return_notes} · {refund.return_inspected_at ?? ''}</p>
+                            ) : null}
+                            <p className="text-xs text-muted-foreground">Inventory is restored only when inspection is accepted. Refund status does not change stock.</p>
+                        </div>
+
                         {refund.status === 'refunded' || refund.status === 'rejected' ? (
                             <div className="text-sm text-muted-foreground">
                                 <p>

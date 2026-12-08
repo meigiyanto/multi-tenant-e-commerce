@@ -1,5 +1,7 @@
 import { router, useForm } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
+import { toast } from 'sonner';
 import CustomerAccountLayout from '@/layouts/storefront/customer-account-layout';
 
 type ProfileData = { name: string; email: string };
@@ -34,6 +36,14 @@ export default function CustomerProfile({ store, profile, avatar_url, addresses 
         password: '',
         password_confirmation: '',
     });
+    const [editingAddressId, setEditingAddressId] = useState<number | null>(null);
+    const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+    useEffect(() => {
+        if (!profileForm.data.avatar) { setAvatarPreview(null); return; }
+        const previewUrl = URL.createObjectURL(profileForm.data.avatar);
+        setAvatarPreview(previewUrl);
+        return () => URL.revokeObjectURL(previewUrl);
+    }, [profileForm.data.avatar]);
     const addressForm = useForm({
         label: '',
         type: 'home' as 'home' | 'office',
@@ -51,14 +61,19 @@ export default function CustomerProfile({ store, profile, avatar_url, addresses 
         profileForm.post('/account/profile', {
             forceFormData: true,
             preserveScroll: true,
+            onSuccess: () => profileForm.reset('avatar'),
+            onError: () => toast.error('Unable to update your profile. Please check the highlighted fields.'),
         });
     };
     const submitAddress = (event: FormEvent) => {
         event.preventDefault();
-        addressForm.post('/account/addresses', {
-            preserveScroll: true,
-            onSuccess: () => addressForm.reset('label', 'address', 'city', 'province', 'postal_code'),
-        });
+        const options = { preserveScroll: true, onSuccess: () => { addressForm.reset(); addressForm.setData('is_default', false); setEditingAddressId(null); }, onError: () => toast.error('Unable to save this address. Please check the highlighted fields.') };
+        if (editingAddressId) addressForm.patch('/account/addresses/' + editingAddressId, options);
+        else addressForm.post('/account/addresses', options);
+    };
+    const editAddress = (address: CustomerAddress) => {
+        setEditingAddressId(address.id);
+        addressForm.setData({ label: address.label, type: address.type, recipient_name: address.recipient_name, phone: address.phone, address: address.address, city: address.city, province: address.province, postal_code: address.postal_code ?? '', is_default: address.is_default });
     };
 
     return (
@@ -70,8 +85,8 @@ export default function CustomerProfile({ store, profile, avatar_url, addresses 
                         <p className="mt-1 text-sm text-slate-500">Manage your contact details and profile photo.</p>
                     </div>
                     <div className="flex items-center gap-4">
-                        {avatar_url ? (
-                            <img src={avatar_url} alt="Profile photo" className="h-20 w-20 rounded-full border border-black/10 object-cover" />
+                        {(avatarPreview || avatar_url) ? (
+                            <img key={avatarPreview ?? avatar_url ?? 'avatar'} src={avatarPreview ?? avatar_url ?? undefined} alt="Profile photo" className="h-20 w-20 rounded-full border border-black/10 object-cover" />
                         ) : (
                             <div className="flex h-20 w-20 items-center justify-center rounded-full bg-slate-100 text-2xl font-semibold text-slate-500">{profile.name.slice(0, 1).toUpperCase()}</div>
                         )}
@@ -177,6 +192,7 @@ export default function CustomerProfile({ store, profile, avatar_url, addresses 
                                             <p className="mt-1 text-sm text-slate-600">{[address.city, address.province, address.postal_code].filter(Boolean).join(', ')}</p>
                                         </div>
                                         <div className="flex shrink-0 flex-wrap gap-2">
+                                            <button type="button" onClick={() => editAddress(address)} className="rounded-md border border-black/15 px-3 py-2 text-xs font-medium hover:bg-slate-50">Edit</button>
                                             {!address.is_default ? (
                                                 <button
                                                     type="button"
@@ -186,6 +202,7 @@ export default function CustomerProfile({ store, profile, avatar_url, addresses 
                                                             {},
                                                             {
                                                                 preserveScroll: true,
+                                                                onError: () => toast.error('Unable to update the default address.'),
                                                             },
                                                         )
                                                     }
@@ -200,6 +217,7 @@ export default function CustomerProfile({ store, profile, avatar_url, addresses 
                                                         if (window.confirm('Delete this address?'))
                                                             router.delete('/account/addresses/' + address.id, {
                                                                 preserveScroll: true,
+                                                                onError: () => toast.error('Unable to delete this address.'),
                                                             });
                                                     }}
                                                     className="rounded-md border border-rose-200 px-3 py-2 text-xs font-medium text-rose-700 hover:bg-rose-50">
@@ -215,7 +233,7 @@ export default function CustomerProfile({ store, profile, avatar_url, addresses 
                         <p className="rounded-md bg-slate-50 p-4 text-sm text-slate-500">No saved addresses yet. Add an address to continue to checkout.</p>
                     )}
                     <div className="border-t border-black/5 pt-5">
-                        <h3 className="font-semibold">Add a new address</h3>
+                        <h3 className="font-semibold">{editingAddressId ? 'Edit address' : 'Add a new address'}</h3>
                     </div>
                     <form onSubmit={submitAddress} className="grid gap-4 sm:grid-cols-2">
                         <div>
@@ -305,9 +323,10 @@ export default function CustomerProfile({ store, profile, avatar_url, addresses 
                         </div>
                         <div className="sm:col-span-2">
                             <button type="submit" disabled={addressForm.processing} className="rounded-md bg-slate-900 px-5 py-3 text-sm font-semibold text-white disabled:opacity-50">
-                                {addressForm.processing ? 'Saving...' : 'Add address'}
+                                {addressForm.processing ? 'Saving...' : editingAddressId ? 'Save changes' : 'Add address'}
                             </button>
                         </div>
+                        {editingAddressId ? <button type="button" onClick={() => { setEditingAddressId(null); addressForm.reset(); }} className="rounded-md border border-black/15 px-5 py-3 text-sm font-semibold">Cancel editing</button> : null}
                     </form>
                 </section>
             </div>

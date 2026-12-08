@@ -71,9 +71,20 @@ class MidtransGatewayTest extends TestCase
         ];
         $payload['signature_key'] = hash('sha512', 'ORDER-123200100000.00signature-secret');
 
-        $this->assertTrue(app(MidtransGateway::class)->verifyNotification($payload));
-        $payload['gross_amount'] = '1.00';
-        $this->assertFalse(app(MidtransGateway::class)->verifyNotification($payload));
+        $gateway = app(MidtransGateway::class);
+
+        $this->assertTrue($gateway->verifyNotification($payload));
+
+        $tamperedPayload = $payload;
+        $tamperedPayload['gross_amount'] = '1.00';
+        $this->assertFalse($gateway->verifyNotification($tamperedPayload));
+
+        $malformedPayload = $payload;
+        $malformedPayload['signature_key'] = 'not-a-sha512-signature';
+        $this->assertFalse($gateway->verifyNotification($malformedPayload));
+
+        unset($payload['order_id']);
+        $this->assertFalse($gateway->verifyNotification($payload));
     }
 
     public function test_it_fetches_transaction_status_from_the_correct_environment(): void

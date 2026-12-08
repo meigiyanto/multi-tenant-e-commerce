@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import StorefrontHeader from '@/components/storefront/storefront-header';
 import StorefrontFooter from '@/components/storefront/storefront-footer';
 import StorefrontBreadcrumb from '@/components/storefront/storefront-breadcrumb';
+import { useFlashToast } from '@/hooks/use-flash-toast';
 
 type Props = {
     children: ReactNode;
@@ -14,6 +15,7 @@ type Props = {
 };
 
 export default function StorefrontShell({ children, storeName = 'Store', currency = 'IDR', cartCount = 0, logoUrl, title }: Props) {
+    useFlashToast();
     const {
         storefrontHeader,
         storefrontCategories,

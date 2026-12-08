@@ -9,6 +9,7 @@ use App\Services\Notifications\PlatformNotificationService;
 use App\Services\Notifications\StoreNotificationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -30,6 +31,10 @@ class RefundRequestController extends Controller
                     'admin_notes' => $refund->admin_notes,
                     'refund_reference' => $refund->refund_reference,
                     'result_notes' => $refund->result_notes,
+                    'return_status' => $refund->return_status,
+                    'return_received_at' => $refund->return_received_at?->toISOString(),
+                    'return_inspected_at' => $refund->return_inspected_at?->toISOString(),
+                    'return_notes' => $refund->return_notes,
                     'created_at' => $refund->created_at?->toISOString(),
                     'order' => $refund->order->only(['order_number', 'total', 'currency', 'status', 'payment_status']),
                     'customer' => $refund->customer->only(['name', 'email']),
@@ -111,4 +116,69 @@ class RefundRequestController extends Controller
 
         return to_route('platform.admin.refunds.index');
     }
+
+    public function receiveReturn(RefundRequest $refundRequest): RedirectResponse
+    {
+        DB::transaction(function () use ($refundRequest): void {
+            $refund = RefundRequest::query()->whereKey($refundRequest->id)->lockForUpdate()->firstOrFail();
+            if ($refund->return_status !== 'requested') {
+                throw ValidationException::withMessages(['return_status' => 'Only a requested return can be marked as received.']);
+            }
+
+            $refund->update(['return_status' => 'received', 'return_received_at' => now()]);
+        });
+
+        return to_route('platform.admin.refunds.index')->with('success', 'Returned goods marked as received.');
+    }
+
+    public function inspectReturn(Request $request, RefundRequest $refundRequest): RedirectResponse
+    {
+        $validated = $request->validate([
+            'result' => ['required', Rule::in(['accepted', 'rejected'])],
+            'return_notes' => ['required', 'string', 'min:3', 'max:3000'],
+        ]);
+
+        DB::transaction(function () use ($request, $refundRequest, $validated): void {
+            $refund = RefundRequest::query()->whereKey($refundRequest->id)->lockForUpdate()->firstOrFail();
+            if ($refund->return_status !== 'received') {
+                throw ValidationException::withMessages(['return_status' => 'Returned goods must be received before inspection.']);
+            }
+
+            if ($validated['result'] === 'accepted') {
+                $order = $refund->order()->lockForUpdate()->firstOrFail();
+                foreach ($order->items()->orderBy('id')->get() as $item) {
+                    if (! $item->track_inventory || $item->product_variant_id === null) {
+                        continue;
+                    }
+
+                    $inventory = \App\Models\Inventory::query()
+                        ->where('store_id', $order->store_id)
+                        ->where('product_variant_id', $item->product_variant_id)
+                        ->lockForUpdate()
+                        ->firstOrFail();
+                    $balanceAfter = (int) $inventory->quantity + (int) $item->quantity;
+                    $inventory->increment('quantity', (int) $item->quantity);
+                    $inventory->movements()->create([
+                        'store_id' => $order->store_id,
+                        'user_id' => $request->user()->id,
+                        'type' => 'return',
+                        'quantity' => (int) $item->quantity,
+                        'balance_after' => $balanceAfter,
+                        'reference' => 'RETURN-'.$refund->id,
+                        'notes' => 'Returned goods passed inspection for order '.$order->order_number.'.',
+                    ]);
+                }
+            }
+
+            $refund->update([
+                'return_status' => $validated['result'],
+                'return_inspected_at' => now(),
+                'return_inspected_by' => $request->user()->id,
+                'return_notes' => $validated['return_notes'],
+            ]);
+        });
+
+        return to_route('platform.admin.refunds.index')->with('success', 'Return inspection recorded.');
+    }
+
 }

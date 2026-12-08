@@ -53,7 +53,7 @@ class CheckoutController extends Controller
         if (! $this->hasCompleteShippingProfile($user, $defaultAddress)) {
             $request->session()->put('url.intended', route('storefront.checkout.show', ['storeSubdomain' => $request->route('storeSubdomain')]));
 
-            return redirect()->route('storefront.account.profile', ['storeSubdomain' => $request->route('storeSubdomain')])->with('error', 'Complete your contact information and default shipping address before checkout.');
+            return redirect()->route('storefront.account.profile', ['storeSubdomain' => $request->route('storeSubdomain')])->with('error', 'Add or complete your default shipping address before checkout.');
         }
 
         $items = $this->carts->items($cart)->get()->map(function ($item): array {
@@ -84,7 +84,7 @@ class CheckoutController extends Controller
             'customer' => [
                 'name' => $user->name,
                 'email' => $user->email,
-                'phone' => $user->phone ?? '',
+                'phone' => $defaultAddress->phone,
                 'shipping_address' => $defaultAddress->address,
                 'shipping_city' => $defaultAddress->city,
                 'shipping_province' => $defaultAddress->province,
@@ -106,7 +106,7 @@ class CheckoutController extends Controller
 
         $defaultAddress = $this->defaultShippingAddress($user);
         if (! $this->hasCompleteShippingProfile($user, $defaultAddress)) {
-            return redirect()->route('storefront.account.profile', ['storeSubdomain' => $request->route('storeSubdomain')])->with('error', 'Complete your phone number and default shipping address before placing an order.');
+            return redirect()->route('storefront.account.profile', ['storeSubdomain' => $request->route('storeSubdomain')])->with('error', 'Add or complete your default shipping address before placing an order.');
         }
 
         $data = $request->validate([
@@ -185,7 +185,7 @@ class CheckoutController extends Controller
 
     private function hasCompleteShippingProfile(Customer $user, ?CustomerAddress $address): bool
     {
-        return filled($user->phone) && $address !== null
+        return $address !== null
             && filled($address->recipient_name) && filled($address->phone)
             && filled($address->address) && filled($address->city)
             && filled($address->province);

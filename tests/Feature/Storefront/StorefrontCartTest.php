@@ -440,6 +440,37 @@ class StorefrontCartTest extends TestCase
             );
     }
 
+    public function test_checkout_accepts_complete_default_address_without_legacy_customer_phone(): void
+    {
+        [$store, $variant] = $this->activeStoreWithVariant();
+        $this->withHeader('X-Storefront-Cart-Token', 'checkout-address-token-0000000000000000000000000000000000000000');
+        $this->get('http://'.$store->slug.'.localhost/')->assertOk();
+        $this->post('http://'.$store->slug.'.localhost/cart/items', ['product_variant_id' => $variant->id])->assertRedirect();
+
+        $customer = $this->createCustomer($store, ['phone' => null]);
+        $customer->addresses()->create([
+            'store_id' => $store->id,
+            'label' => 'Home',
+            'type' => 'home',
+            'recipient_name' => 'Checkout Recipient',
+            'phone' => '+628123456789',
+            'address' => 'Jl. Merdeka No. 10',
+            'city' => 'Jakarta Selatan',
+            'province' => 'DKI Jakarta',
+            'postal_code' => '12345',
+            'is_default' => true,
+        ]);
+
+        $this->actingAs($customer, 'customer')->get('http://'.$store->slug.'.localhost/checkout')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('storefront/checkout')
+                ->where('customer.phone', '+628123456789')
+                ->where('customer.address_phone', '+628123456789')
+                ->where('customer.shipping_address', 'Jl. Merdeka No. 10'),
+            );
+    }
+
     public function test_customer_can_change_password_from_their_profile(): void
     {
         [$store] = $this->activeStoreWithVariant();

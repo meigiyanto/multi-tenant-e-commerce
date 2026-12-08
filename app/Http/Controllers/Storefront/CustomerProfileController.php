@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Storefront;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Storefront\CustomerProfileUpdateRequest;
+use App\Models\Customer;
 use App\Models\CustomerAddress;
 use App\Support\Stores\StoreContext;
 use Illuminate\Http\RedirectResponse;
@@ -73,9 +74,12 @@ class CustomerProfileController extends Controller
                 : __('Profile updated.'),
         ]);
 
-        return $emailChanged
-            ? to_route('storefront.account.verification', ['storeSubdomain' => $store->slug])
-            : to_route('storefront.account.profile', ['storeSubdomain' => $store->slug]);
+        // Keep the response on the exact host that received the upload/update.
+        // Generating a named subdomain URL here can fall back to the store slug or APP_URL
+        // in local multi-domain setups, causing Inertia to follow a cross-origin redirect.
+        $destination = $emailChanged ? '/account/verify-email' : '/account/profile';
+
+        return redirect()->to($request->getSchemeAndHttpHost().$destination);
     }
 
     public function storeAddress(Request $request, StoreContext $context): RedirectResponse
@@ -99,10 +103,14 @@ class CustomerProfileController extends Controller
             if ($makeDefault) {
                 $customer->addresses()->update(['is_default' => false]);
             }
-            $customer->addresses()->create([...$data, 'store_id' => $store->id, 'is_default' => $makeDefault]);
+            $address = $customer->addresses()->create([...$data, 'store_id' => $store->id, 'is_default' => $makeDefault]);
+            if ($makeDefault) {
+                $this->syncLegacyCustomerAddress($customer, $address);
+            }
         });
 
-        return back()->with('success', 'Address added successfully.');
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Address added successfully.')]);
+        return back();
     }
 
     public function updateAddress(Request $request, StoreContext $context, string $storeSubdomain, string $address): RedirectResponse
@@ -128,9 +136,13 @@ class CustomerProfileController extends Controller
                 $customer->addresses()->where('id', '!=', $record->id)->update(['is_default' => false]);
             }
             $record->update([...$data, 'is_default' => $makeDefault]);
+            if ($makeDefault) {
+                $this->syncLegacyCustomerAddress($customer, $record->fresh());
+            }
         });
 
-        return back()->with('success', 'Address updated successfully.');
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Address updated successfully.')]);
+        return back();
     }
 
     public function setDefaultAddress(Request $request, StoreContext $context, string $storeSubdomain, string $address): RedirectResponse
@@ -142,9 +154,23 @@ class CustomerProfileController extends Controller
         DB::transaction(function () use ($customer, $record): void {
             $customer->addresses()->update(['is_default' => false]);
             $record->update(['is_default' => true]);
+            $this->syncLegacyCustomerAddress($customer, $record);
         });
 
-        return back()->with('success', 'Default shipping address updated.');
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Default shipping address updated.')]);
+        return back();
+    }
+
+    private function syncLegacyCustomerAddress(Customer $customer, CustomerAddress $address): void
+    {
+        // Keep legacy customer columns in sync for existing integrations and checkout fallback.
+        $customer->forceFill([
+            'phone' => $address->phone,
+            'shipping_address' => $address->address,
+            'shipping_city' => $address->city,
+            'shipping_province' => $address->province,
+            'shipping_postal_code' => $address->postal_code,
+        ])->save();
     }
 
     public function destroyAddress(Request $request, StoreContext $context, string $storeSubdomain, string $address): RedirectResponse
@@ -160,10 +186,20 @@ class CustomerProfileController extends Controller
                 $next = $customer->addresses()->orderBy('id')->first();
                 if ($next) {
                     $next->update(['is_default' => true]);
+                    $this->syncLegacyCustomerAddress($customer, $next);
+                } else {
+                    $customer->forceFill([
+                        'phone' => null,
+                        'shipping_address' => null,
+                        'shipping_city' => null,
+                        'shipping_province' => null,
+                        'shipping_postal_code' => null,
+                    ])->save();
                 }
             }
         });
 
-        return back()->with('success', 'Address deleted successfully.');
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Address deleted successfully.')]);
+        return back();
     }
 }

@@ -23,20 +23,91 @@ class CustomerAddressBookTest extends TestCase
         ]))->assertRedirect();
 
         $home = $customer->addresses()->where('label', 'Rumah')->firstOrFail();
+        $this->assertDatabaseHas('customers', [
+            'id' => $customer->id,
+            'phone' => '08123456789',
+            'shipping_address' => 'Jl. Merdeka No. 1',
+            'shipping_city' => 'Banyumas',
+            'shipping_province' => 'Jawa Tengah',
+            'shipping_postal_code' => '53191',
+        ]);
 
         $this->post('http://shop.localhost/account/addresses', $this->addressData([
             'label' => 'Kantor',
             'type' => 'office',
             'is_default' => true,
+            'address' => 'Gedung Kantor Lt. 3',
+            'city' => 'Jakarta Selatan',
+            'province' => 'DKI Jakarta',
         ]))->assertRedirect();
 
         $this->assertDatabaseHas('customer_addresses', ['id' => $home->id, 'is_default' => false]);
         $office = $customer->addresses()->where('label', 'Kantor')->firstOrFail();
         $this->assertTrue($office->is_default);
+        $this->assertDatabaseHas('customers', [
+            'id' => $customer->id,
+            'shipping_address' => 'Gedung Kantor Lt. 3',
+            'shipping_city' => 'Jakarta Selatan',
+            'shipping_province' => 'DKI Jakarta',
+        ]);
 
         $this->put('http://shop.localhost/account/addresses/'.$home->id.'/default')->assertRedirect();
         $this->assertDatabaseHas('customer_addresses', ['id' => $home->id, 'is_default' => true]);
         $this->assertDatabaseHas('customer_addresses', ['id' => $office->id, 'is_default' => false]);
+        $this->assertDatabaseHas('customers', [
+            'id' => $customer->id,
+            'shipping_address' => 'Jl. Merdeka No. 1',
+            'shipping_city' => 'Banyumas',
+        ]);
+    }
+
+    public function test_customer_can_edit_default_address_and_changes_are_persisted(): void
+    {
+        [$store, $customer] = $this->storeAndCustomer();
+        $address = $customer->addresses()->create($this->addressData([
+            'store_id' => $store->id,
+            'label' => 'Home',
+            'type' => 'home',
+            'is_default' => true,
+        ]));
+
+        $updated = $this->addressData([
+            'label' => 'Updated Home',
+            'type' => 'home',
+            'recipient_name' => 'Updated Recipient',
+            'phone' => '081299998888',
+            'address' => 'Jl. Baru No. 10',
+            'city' => 'Bandung',
+            'province' => 'Jawa Barat',
+            'postal_code' => '40111',
+            'is_default' => true,
+        ]);
+
+        $this->actingAs($customer, 'customer')
+            ->patch('http://shop.localhost/account/addresses/'.$address->id, $updated)
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('customers', [
+            'id' => $customer->id,
+            'phone' => '081299998888',
+            'shipping_address' => 'Jl. Baru No. 10',
+            'shipping_city' => 'Bandung',
+            'shipping_province' => 'Jawa Barat',
+            'shipping_postal_code' => '40111',
+        ]);
+        $this->assertDatabaseHas('customer_addresses', [
+            'id' => $address->id,
+            'store_id' => $store->id,
+            'customer_id' => $customer->id,
+            'label' => 'Updated Home',
+            'recipient_name' => 'Updated Recipient',
+            'phone' => '081299998888',
+            'address' => 'Jl. Baru No. 10',
+            'city' => 'Bandung',
+            'province' => 'Jawa Barat',
+            'postal_code' => '40111',
+            'is_default' => true,
+        ]);
     }
 
     public function test_deleting_default_address_promotes_another_saved_address(): void
@@ -51,6 +122,13 @@ class CustomerAddressBookTest extends TestCase
 
         $this->assertDatabaseMissing('customer_addresses', ['id' => $home->id]);
         $this->assertDatabaseHas('customer_addresses', ['id' => $office->id, 'is_default' => true]);
+        $this->assertDatabaseHas('customers', [
+            'id' => $customer->id,
+            'phone' => '08123456789',
+            'shipping_address' => 'Jl. Merdeka No. 1',
+            'shipping_city' => 'Banyumas',
+            'shipping_province' => 'Jawa Tengah',
+        ]);
     }
 
     public function test_customer_cannot_delete_another_customers_address(): void

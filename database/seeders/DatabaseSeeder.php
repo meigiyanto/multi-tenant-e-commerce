@@ -28,6 +28,7 @@ class DatabaseSeeder extends Seeder
             TeamSeeder::class,
             FashionProductSeeder::class,
             NuvoraCatalogSeeder::class,
+            CustomerDemoSeeder::class,
             ProductReviewSeeder::class,
         ]);
     }

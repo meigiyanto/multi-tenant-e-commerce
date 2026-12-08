@@ -3,6 +3,7 @@
 namespace App\Services\Payments;
 
 use App\Contracts\Payments\PaymentGateway;
+use App\Exceptions\Payments\InvalidPaymentNotificationException;
 use App\Exceptions\Payments\PaymentGatewayUnavailableException;
 use App\Models\Inventory;
 use App\Models\InventoryReservation;
@@ -173,7 +174,7 @@ class PaymentService
         $gateway = $this->gateways->driver($gatewayName, false);
 
         if ($gateway->verifyNotification($payload) === false) {
-            throw new RuntimeException('The payment notification signature is invalid.');
+            throw new InvalidPaymentNotificationException('The payment notification signature is invalid.');
         }
 
         if ($gatewayName === 'midtrans' && ($payload['transaction_status'] ?? null) === 'refund') {
@@ -739,8 +740,18 @@ class PaymentService
 
         foreach ($transitions as [$reservation, $inventory, $quantity]) {
             if ($status === 'paid') {
+                $balanceAfter = (int) $inventory->quantity - $quantity;
                 $inventory->decrement('quantity', $quantity);
                 $reservation->update(['status' => 'consumed', 'consumed_at' => now()]);
+                $inventory->movements()->create([
+                    'store_id' => $order->store_id,
+                    'user_id' => null,
+                    'type' => 'sale',
+                    'quantity' => -$quantity,
+                    'balance_after' => $balanceAfter,
+                    'reference' => $order->order_number,
+                    'notes' => 'Stock deducted for paid order '.$order->order_number.'.',
+                ]);
             } else {
                 $reservation->update(['status' => 'released', 'released_at' => now()]);
             }

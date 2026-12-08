@@ -63,6 +63,14 @@ class PaymentReconciliationTest extends TestCase
             'status' => 'consumed',
             'quantity' => 2,
         ]);
+        $this->assertDatabaseHas('inventory_movements', [
+            'store_id' => $order->store_id,
+            'inventory_id' => $inventory->id,
+            'type' => 'sale',
+            'quantity' => -2,
+            'balance_after' => 3,
+            'reference' => $order->order_number,
+        ]);
 
         $this->assertSame(0, app(PaymentService::class)->reconcilePendingTransactions());
         Http::assertSentCount(1);
@@ -108,6 +116,11 @@ class PaymentReconciliationTest extends TestCase
             'status' => 'consumed',
             'quantity' => 2,
         ]);
+        $this->assertSame(1, DB::table('inventory_movements')
+            ->where('store_id', $order->store_id)
+            ->where('inventory_id', $inventory->id)
+            ->where('reference', $order->order_number)
+            ->count());
         $this->assertSame(1, $order->statusHistories()->count());
         Queue::assertPushed(SendOrderPaidEmail::class, 1);
     }

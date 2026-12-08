@@ -1,4 +1,5 @@
 import { Form, Head, Link } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
 import { ArrowLeft, Save } from 'lucide-react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -26,11 +27,46 @@ type Props = {
         timezone: string;
         currency: string;
         storefront: StorefrontSettings;
+        shipping: { origin_destination_id: number; origin_destination_name: string };
     };
 };
 
+type ShippingDestination = { id: number; label?: string; province_name?: string; city_name?: string; district_name?: string; subdistrict_name?: string; zip_code?: string };
+
+function destinationLabel(destination: ShippingDestination): string {
+    return destination.label || [destination.subdistrict_name, destination.district_name, destination.city_name, destination.province_name, destination.zip_code].filter(Boolean).join(', ');
+}
+
 export default function StoreSettings({ team, store }: Props) {
-    const baseUrl = '/settings/teams/' + team.slug + '/stores/' + store.id;
+    const baseUrl = `/settings/teams/${team.slug}/stores/${store.id}/settings`;
+    const updateUrl = `/settings/teams/${team.slug}/stores/${store.id}`;
+    const [destinationQuery, setDestinationQuery] = useState(store.shipping.origin_destination_name);
+    const [destinations, setDestinations] = useState<ShippingDestination[]>([]);
+    const [selectedDestination, setSelectedDestination] = useState({ id: store.shipping.origin_destination_id, name: store.shipping.origin_destination_name });
+    const [destinationLoading, setDestinationLoading] = useState(false);
+    const [destinationError, setDestinationError] = useState('');
+    useEffect(() => {
+        if (destinationQuery.trim().length < 3 || destinationQuery === selectedDestination.name) {
+            setDestinations([]);
+            return;
+        }
+        const controller = new AbortController();
+        const timer = window.setTimeout(async () => {
+            setDestinationLoading(true);
+            setDestinationError('');
+            try {
+                const response = await fetch(baseUrl + '/shipping-destinations?search=' + encodeURIComponent(destinationQuery.trim()), { headers: { Accept: 'application/json' }, credentials: 'same-origin', signal: controller.signal });
+                const payload = await response.json();
+                if (!response.ok) throw new Error(payload.message || 'Unable to search destinations.');
+                setDestinations(Array.isArray(payload.data) ? payload.data : []);
+            } catch (error) {
+                if (!controller.signal.aborted) setDestinationError(error instanceof Error ? error.message : 'Unable to search destinations.');
+            } finally {
+                if (!controller.signal.aborted) setDestinationLoading(false);
+            }
+        }, 350);
+        return () => { window.clearTimeout(timer); controller.abort(); };
+    }, [destinationQuery, selectedDestination.name, baseUrl]);
     const navigation = Array.from({ length: 5 }, (_, index) => store.storefront.navigation[index] ?? { label: '', url: '' });
 
     return (
@@ -45,7 +81,7 @@ export default function StoreSettings({ team, store }: Props) {
                     </Button>
                     <Heading variant="small" title="Storefront configuration" description={'Customize the public appearance and contact details of ' + store.name + '.'} />
                 </div>
-                <Form action={baseUrl} method="patch" className="max-w-4xl space-y-8">
+                <Form action={updateUrl} method="patch" className="max-w-4xl space-y-8">
                     {({ errors, processing }) => (
                         <>
                             <section className="space-y-5 rounded-xl border p-5">
@@ -161,6 +197,31 @@ export default function StoreSettings({ team, store }: Props) {
                                         </div>
                                     </div>
                                 ))}
+                            </section>
+                            <section className="space-y-5 rounded-xl border p-5">
+                                <div>
+                                    <h2 className="font-semibold">Shipping origin address</h2>
+                                    <p className="text-sm text-muted-foreground">Select the RajaOngkir destination used as the shipping origin for this store. This is separate from the public business address.</p>
+                                </div>
+                                <div className="grid gap-2">
+                                    <Label htmlFor="shipping-origin-search">Search city, district, or postal code</Label>
+                                    <Input id="shipping-origin-search" value={destinationQuery} onChange={(event) => { setDestinationQuery(event.target.value); setSelectedDestination({ id: 0, name: '' }); }} placeholder="Type at least 3 characters, e.g. Bandung" autoComplete="off" />
+                                    {destinationLoading ? <p className="text-xs text-muted-foreground">Searching destinations…</p> : null}
+                                    {destinationError ? <p className="text-sm text-destructive">{destinationError}</p> : null}
+                                    {destinations.length > 0 ? (
+                                        <div className="max-h-60 overflow-y-auto rounded-md border">
+                                            {destinations.map((destination) => (
+                                                <button key={destination.id} type="button" className="block w-full border-b px-3 py-2 text-left text-sm last:border-b-0 hover:bg-muted" onClick={() => { const name = destinationLabel(destination); setSelectedDestination({ id: Number(destination.id), name }); setDestinationQuery(name); setDestinations([]); }}>
+                                                    {destinationLabel(destination)}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    ) : null}
+                                    <input type="hidden" name="shipping[origin_destination_id]" value={selectedDestination.id || ''} />
+                                    <input type="hidden" name="shipping[origin_destination_name]" value={selectedDestination.name} />
+                                    {selectedDestination.id > 0 ? <p className="text-sm text-emerald-600">Selected shipping origin: {selectedDestination.name} (ID: {selectedDestination.id})</p> : <p className="text-xs text-muted-foreground">No shipping origin selected. Shipping quotes will remain unavailable until you select a destination.</p>}
+                                    <InputError message={(errors as Record<string, string>)['shipping.origin_destination_id']} />
+                                </div>
                             </section>
                             <section className="space-y-5 rounded-xl border p-5">
                                 <div>
