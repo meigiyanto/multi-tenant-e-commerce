@@ -36,15 +36,15 @@ class OrderTrackingController extends Controller
             if (strlen($digits) < 8 || strlen($digits) > 15) {
                 $order = null;
             } else {
-                $phoneVariants = [$digits];
+                $phoneVariants = [$digits, $digits];
                 if (str_starts_with($digits, '62')) {
-                    $phoneVariants[] = '0'.substr($digits, 2);
+                    $phoneVariants[1] = '0'.substr($digits, 2);
                 } elseif (str_starts_with($digits, '0')) {
-                    $phoneVariants[] = '62'.substr($digits, 1);
+                    $phoneVariants[1] = '62'.substr($digits, 1);
                 }
 
                 $order = $orderQuery
-                    ->whereRaw("REGEXP_REPLACE(customer_phone, '[^0-9]', '') IN (?, ?)", array_values(array_unique(array_pad($phoneVariants, 2, $digits))))
+                    ->whereRaw("REGEXP_REPLACE(customer_phone, '[^0-9]', '') IN (?, ?)", $phoneVariants)
                     ->first();
             }
         }
