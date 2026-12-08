@@ -134,6 +134,7 @@ class CheckoutService
                 'shipping_courier' => $shippingRate['courier'],
                 'shipping_service' => $shippingRate['service'],
                 'shipping_weight_grams' => $weightGrams,
+                'shipping_etd' => (string) ($shippingRate['etd'] ?? ''),
                 'customer_note' => $data['customer_note'] ?? null,
                 'currency' => $store->currency,
                 'subtotal' => number_format($subtotal, 2, '.', ''),
