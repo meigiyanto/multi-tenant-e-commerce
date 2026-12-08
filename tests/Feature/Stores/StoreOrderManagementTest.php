@@ -65,6 +65,7 @@ class StoreOrderManagementTest extends TestCase
     {
         [$user, $team, $store] = $this->ownedStore();
         $order = $this->createOrder($store, 'ORD-SHIP', 'processing', 'paid');
+        $order->update(['shipping_etd' => '2-3']);
 
         $this->actingAs($user)
             ->patch(route('teams.stores.orders.status', ['team' => $team, 'store' => $store, 'order' => $order]), [
@@ -75,6 +76,9 @@ class StoreOrderManagementTest extends TestCase
             ->assertRedirect(route('teams.stores.orders.show', ['team' => $team->slug, 'store' => $store->id, 'order' => $order->id]));
 
         $this->assertDatabaseHas('orders', ['id' => $order->id, 'store_id' => $store->id, 'status' => 'shipped', 'payment_status' => 'paid']);
+        $shippedOrder = $order->fresh();
+        $this->assertSame(2, (int) $shippedOrder->shipped_at->diffInDays($shippedOrder->estimated_delivery_start_at));
+        $this->assertSame(3, (int) $shippedOrder->shipped_at->diffInDays($shippedOrder->estimated_delivery_end_at));
         $this->assertDatabaseHas('order_status_histories', [
             'store_id' => $store->id,
             'order_id' => $order->id,
@@ -106,6 +110,50 @@ class StoreOrderManagementTest extends TestCase
                 ->where('order.order_number', 'ORD-TRACK')
                 ->where('order.status', 'shipped')
                 ->where('order.tracking_number', 'JNE123456789'),
+            );
+    }
+
+
+    public function test_customer_tracking_page_displays_eta_and_live_courier_events(): void
+    {
+        [, , $store] = $this->ownedStore();
+        $order = $this->createOrder($store, 'ORD-LIVE-TRACK', 'shipped', 'paid');
+        $order->update([
+            'shipping_courier' => 'jne',
+            'shipping_etd' => '2-3',
+            'shipping_tracking_number' => 'JNE123456789',
+            'shipped_at' => now()->subDay(),
+            'estimated_delivery_start_at' => now()->addDay(),
+            'estimated_delivery_end_at' => now()->addDays(2),
+        ]);
+        config(['shipping.providers.rajaongkir.api_key' => 'demo-api-key']);
+        Http::fake([
+            'rajaongkir.komerce.id/api/v1/track/waybill*' => Http::response([
+                'meta' => ['status' => 'success'],
+                'data' => [
+                    'summary' => ['status' => 'In Transit'],
+                    'manifest' => [[
+                        'manifest_description' => 'Shipment received',
+                        'manifest_date' => '2026-12-08',
+                        'manifest_time' => '10:30:00',
+                        'city_name' => 'Jakarta',
+                    ]],
+                ],
+            ]),
+        ]);
+        $token = hash_hmac('sha256', 'order-tracking|'.$order->order_number, (string) config('app.key'));
+
+        $this->get(route('storefront.orders.track', [
+            'orderNumber' => $order->order_number,
+            'token' => $token,
+        ]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('storefront/order-tracking')
+                ->where('order.tracking_status', 'In Transit')
+                ->where('order.tracking_events.0.description', 'Shipment received')
+                ->where('order.tracking_events.0.city', 'Jakarta')
+                ->where('order.estimated_delivery_start_at', $order->fresh()->estimated_delivery_start_at->toISOString()),
             );
     }
 
