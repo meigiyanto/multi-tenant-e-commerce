@@ -9,6 +9,7 @@ use App\Services\Notifications\PlatformNotificationService;
 use App\Services\Notifications\StoreNotificationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -29,7 +30,11 @@ class RefundRequestController extends Controller
                     'reason' => $refund->reason,
                     'admin_notes' => $refund->admin_notes,
                     'refund_reference' => $refund->refund_reference,
-                    'result_notes' => $refund->result_notes,\n                    'return_status' => $refund->return_status,\n                    'return_received_at' => $refund->return_received_at?->toISOString(),\n                    'return_inspected_at' => $refund->return_inspected_at?->toISOString(),\n                    'return_notes' => $refund->return_notes,
+                    'result_notes' => $refund->result_notes,
+                    'return_status' => $refund->return_status,
+                    'return_received_at' => $refund->return_received_at?->toISOString(),
+                    'return_inspected_at' => $refund->return_inspected_at?->toISOString(),
+                    'return_notes' => $refund->return_notes,
                     'created_at' => $refund->created_at?->toISOString(),
                     'order' => $refund->order->only(['order_number', 'total', 'currency', 'status', 'payment_status']),
                     'customer' => $refund->customer->only(['name', 'email']),
@@ -146,7 +151,7 @@ class RefundRequestController extends Controller
                         continue;
                     }
 
-                    $inventory = \\App\\Models\\Inventory::query()
+                    $inventory = \App\Models\Inventory::query()
                         ->where('store_id', $order->store_id)
                         ->where('product_variant_id', $item->product_variant_id)
                         ->lockForUpdate()
