@@ -13,6 +13,56 @@ use Throwable;
 
 class OrderTrackingController extends Controller
 {
+    public function lookupForm(): SymfonyResponse
+    {
+        return Inertia::render('storefront/order-tracking-lookup')->toResponse(request());
+    }
+
+    public function lookup(Request $request): \\Illuminate\\Http\\RedirectResponse
+    {
+        $validated = $request->validate([
+            'order_number' => ['required', 'string', 'max:40'],
+            'contact' => ['required', 'string', 'max:180'],
+        ]);
+
+        $orderNumber = trim($validated['order_number']);
+        $contact = trim($validated['contact']);
+        $orderQuery = Order::query()->where('order_number', $orderNumber);
+
+        if (filter_var($contact, FILTER_VALIDATE_EMAIL)) {
+            $order = $orderQuery->whereRaw('LOWER(customer_email) = ?', [mb_strtolower($contact)])->first();
+        } else {
+            $digits = preg_replace('/\\D+/', '', $contact) ?? '';
+            if (strlen($digits) < 8 || strlen($digits) > 15) {
+                $order = null;
+            } else {
+                $phoneVariants = [$digits];
+                if (str_starts_with($digits, '62')) {
+                    $phoneVariants[] = '0'.substr($digits, 2);
+                } elseif (str_starts_with($digits, '0')) {
+                    $phoneVariants[] = '62'.substr($digits, 1);
+                }
+
+                $order = $orderQuery
+                    ->whereRaw("REGEXP_REPLACE(customer_phone, '[^0-9]', '') IN (?, ?)", array_values(array_unique(array_pad($phoneVariants, 2, $digits))))
+                    ->first();
+            }
+        }
+
+        if ($order === null) {
+            return back()
+                ->withErrors(['lookup' => 'Kode pesanan atau email/nomor HP tidak cocok.'])
+                ->withInput(['order_number' => $orderNumber]);
+        }
+
+        $token = hash_hmac('sha256', 'order-tracking|'.$order->order_number, (string) config('app.key'));
+
+        return to_route('storefront.orders.track', [
+            'orderNumber' => $order->order_number,
+            'token' => $token,
+        ]);
+    }
+
     public function show(Request $request, string $orderNumber, ShippingProvider $shippingProvider): SymfonyResponse
     {
         $token = (string) $request->query('token', '');
