@@ -157,6 +157,7 @@ export default function OrderTracking({ store, order }: Props) {
                             </ol>
                         </div>
                         <p className="mt-6 text-xs leading-5 text-slate-500">Delivery estimates are based on the selected courier service. Courier events are retrieved from RajaOngkir and may be delayed or unavailable for some couriers.</p>
+                        <a href="/track" className="mt-4 inline-flex text-sm font-medium text-blue-700 underline">Lacak pesanan lain</a>
                     </section>
                 </div>
             </main>
