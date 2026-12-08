@@ -192,7 +192,7 @@ class StoreOrderManagementTest extends TestCase
                 ->where('order.tracking_events', []),
             );
 
-        Http::assertNotSent(fn (\Illuminate\\Http\\Client\\Request $request): bool => str_contains($request->url(), '/track/waybill'));
+        Http::assertNotSent(fn ($request): bool => str_contains($request->url(), '/track/waybill'));
     }
 
     public function test_customer_cannot_view_order_tracking_with_an_invalid_token(): void
