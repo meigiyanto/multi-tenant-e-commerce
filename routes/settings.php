@@ -41,6 +41,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('settings/teams/{team}/stores/{store}/notifications/{notification}/read', [StoreNotificationController::class, 'read'])->name('teams.stores.notifications.read');
         Route::get('settings/teams/{team}/stores/{store}/orders/{order}', [StoreOrderController::class, 'show'])->name('teams.stores.orders.show');
         Route::patch('settings/teams/{team}/stores/{store}/orders/{order}/status', [StoreOrderController::class, 'updateStatus'])->name('teams.stores.orders.status');
+        Route::post('settings/teams/{team}/stores/{store}/orders/{order}/shipment/simulate', [StoreOrderController::class, 'createShipmentSimulation'])->name('teams.stores.orders.shipment.simulate');
         Route::post('settings/teams/{team}/stores/{store}/orders/{order}/notifications/retry', [StoreOrderController::class, 'retryNotifications'])->name('teams.stores.orders.notifications.retry');
         Route::get('settings/teams/{team}/stores/{store}/settings', [StoreController::class, 'edit'])->name('teams.stores.edit');
         Route::get('settings/teams/{team}/stores/{store}/settings/shipping-destinations', [StoreController::class, 'searchShippingDestinations'])->name('teams.stores.shipping-destinations');
