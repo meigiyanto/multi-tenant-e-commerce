@@ -181,6 +181,7 @@ class StoreOrderManagementTest extends TestCase
                 ->where('order.tracking_status', 'In Transit')
                 ->where('order.tracking_events.0.description', 'Shipment received')
                 ->where('order.tracking_events.0.city', 'Jakarta')
+                ->where('order.timeline.courier_events.0.description', 'Shipment received')
                 ->where('order.estimated_delivery_start_at', $order->fresh()->estimated_delivery_start_at->toISOString()),
             );
     }
