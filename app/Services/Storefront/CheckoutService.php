@@ -19,7 +19,7 @@ class CheckoutService
 {
     /**
      * @phpstan-param array{customer_name: string, customer_email: string, customer_phone: string, shipping_address: string, shipping_city: string, shipping_province: string, shipping_postal_code: string, customer_note?: string|null} $data
-     * @phpstan-param array{courier: string, service: string, amount: int} $shippingRate
+     * @phpstan-param array{courier: string, service: string, amount: int, etd?: string} $shippingRate
      */
     public function place(Store $store, string $sessionId, array $data, array $shippingRate, int $destinationId, string $destinationLabel, int $weightGrams, Customer $customer): Order
     {
