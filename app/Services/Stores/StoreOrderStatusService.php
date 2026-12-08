@@ -65,9 +65,17 @@ class StoreOrderStatusService
             $updates = ['status' => $toStatus];
 
             if ($toStatus === 'shipped') {
+                $shippedAt = now();
                 $updates['shipping_tracking_number'] = trim((string) $trackingNumber);
                 $updates['shipping_tracking_url'] = $trackingUrl;
-                $updates['shipped_at'] = now();
+                $updates['shipped_at'] = $shippedAt;
+
+                if (preg_match('/(\\d+)(?:\\s*-\\s*(\\d+))?/', (string) $lockedOrder->shipping_etd, $matches) === 1) {
+                    $minimumDays = (int) $matches[1];
+                    $maximumDays = isset($matches[2]) ? (int) $matches[2] : $minimumDays;
+                    $updates['estimated_delivery_start_at'] = $shippedAt->addDays($minimumDays);
+                    $updates['estimated_delivery_end_at'] = $shippedAt->addDays(max($minimumDays, $maximumDays));
+                }
             }
 
             if ($toStatus === 'delivered') {
