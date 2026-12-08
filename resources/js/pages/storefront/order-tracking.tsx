@@ -50,8 +50,11 @@ export default function OrderTracking({ store, order }: Props) {
             ? new Date(value).toLocaleString('en-US', {
                   dateStyle: 'medium',
                   timeStyle: 'short',
+                  timeZone: 'Asia/Jakarta',
               })
             : 'Pending';
+    const etaDate = (value: string) =>
+        new Date(value).toLocaleDateString('id-ID', { dateStyle: 'medium', timeZone: 'Asia/Jakarta' });
     return (
         <StorefrontShell storeName={store.name} title="Track your order">
             <main className="min-h-screen bg-[#faf9f6] px-4 py-10 text-slate-900 sm:py-16">
@@ -93,8 +96,8 @@ export default function OrderTracking({ store, order }: Props) {
                                     <p className="mt-1 font-semibold">
                                         {order.estimated_delivery_start_at && order.estimated_delivery_end_at
                                             ? order.estimated_delivery_start_at === order.estimated_delivery_end_at
-                                                ? date(order.estimated_delivery_start_at)
-                                                : date(order.estimated_delivery_start_at) + ' – ' + date(order.estimated_delivery_end_at)
+                                                ? etaDate(order.estimated_delivery_start_at)
+                                                : etaDate(order.estimated_delivery_start_at) + ' – ' + etaDate(order.estimated_delivery_end_at)
                                             : 'Available after the order is shipped and the courier estimate can be calculated'}
                                     </p>
                                 </div>
@@ -110,7 +113,7 @@ export default function OrderTracking({ store, order }: Props) {
                                 {order.destination ? <p className="border-t pt-2 text-slate-500">Destination: {order.destination}</p> : null}
                             </div>
                         </div>
-                        {order.tracking_status || order.tracking_events.length ? (
+                        {order.tracking_number ? (
                             <div className="mt-8">
                                 <h2 className="font-semibold">Courier tracking</h2>
                                 {order.tracking_status ? <p className="mt-2 text-sm font-medium">Latest status: {order.tracking_status}</p> : null}
