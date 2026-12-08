@@ -1,10 +1,10 @@
 <?php
 
-namespace App\\Services\\Shipping;
+namespace App\Services\Shipping;
 
-use App\\Contracts\\Shipping\\ShippingProvider;
-use Illuminate\\Http\\Client\\PendingRequest;
-use Illuminate\\Support\\Facades\\Http;
+use App\Contracts\Shipping\ShippingProvider;
+use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
 /**
@@ -103,7 +103,7 @@ class RajaOngkirShippingProvider implements ShippingProvider
     public function track(string $airwayBill, string $courier, string $recipientPhone): ?array
     {
         $query = http_build_query(['awb' => $airwayBill, 'courier' => $courier]);
-        $phoneDigits = preg_replace('/\\D+/', '', $recipientPhone) ?? '';
+        $phoneDigits = preg_replace('/\D+/', '', $recipientPhone) ?? '';
         $payload = $phoneDigits !== '' ? ['last_phone_number' => substr($phoneDigits, -5)] : [];
 
         $response = $this->client()->asForm()->post('track/waybill?'.$query, $payload);
