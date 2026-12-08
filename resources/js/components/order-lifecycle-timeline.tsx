@@ -57,20 +57,6 @@ export default function OrderLifecycleTimeline({ milestones, courier_events, ref
                     </li>
                 ))}
             </ol>
-            {courier_events.length ? (
-                <div className="mt-3 border-t pt-4">
-                    <div className="flex items-center gap-2 font-semibold"><Truck className="h-4 w-4" /> Riwayat aktual dari ekspedisi</div>
-                    <ol className="mt-4 space-y-4">
-                        {courier_events.map((event, index) => (
-                            <li key={index} className="border-l-2 border-slate-200 pl-4">
-                                <p className="text-sm font-medium">{event.description || 'Pembaruan pengiriman'}</p>
-                                {event.city ? <p className="mt-1 text-xs text-slate-500">{event.city}</p> : null}
-                                <p className="mt-1 text-xs text-slate-500">{event.occurred_at || 'Waktu tidak tersedia'}</p>
-                            </li>
-                        ))}
-                    </ol>
-                </div>
-            ) : null}
             <div className="mt-4 border-t pt-4">
                 <div className="flex items-center gap-2 font-semibold"><RotateCcw className="h-4 w-4" /> Retur dan refund</div>
                 {refund ? (
