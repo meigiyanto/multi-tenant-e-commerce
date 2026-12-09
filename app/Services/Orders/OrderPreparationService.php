@@ -1,12 +1,12 @@
 <?php
 
-namespace App\\Services\\Orders;
+namespace App\Services\Orders;
 
-use App\\Models\\Order;
-use App\\Models\\Store;
-use App\\Models\\User;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Validation\\ValidationException;
+use App\Models\Order;
+use App\Models\Store;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class OrderPreparationService
 {
