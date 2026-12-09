@@ -293,7 +293,7 @@ class StoreOrderController extends Controller
             'preparation_notes' => ['nullable', 'string', 'max:2000'],
         ]);
 
-        $preparationService->update($store, $order, $request->user('web'), $validated);
+        $preparationService->update($store, $order, $validated);
 
         return to_route('teams.stores.orders.show', [
             'team' => $team->slug,
