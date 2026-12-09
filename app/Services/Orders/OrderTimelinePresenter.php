@@ -27,6 +27,7 @@ class OrderTimelinePresenter
         $delivered = filled($order->delivered_at) || $order->status === 'delivered';
         $booked = $order->shipping_booking_status === 'booked';
         $bookingRecorded = $booked || filled($order->shipping_tracking_number);
+        $preparationStatus = $order->preparation_status ?? 'not_started';
 
         $milestones = [
             [
@@ -53,9 +54,13 @@ class OrderTimelinePresenter
             [
                 'key' => 'preparing',
                 'title' => 'Toko menyiapkan pesanan',
-                'description' => 'Toko melakukan pengecekan barang dan pengemasan sebelum pengiriman.',
-                'state' => $cancelled ? 'cancelled' : ($shipped || $bookingRecorded ? 'complete' : ($paid ? 'current' : 'upcoming')),
-                'at' => null,
+                'description' => match ($preparationStatus) {
+                    'ready' => 'Pesanan sudah diperiksa, dikemas, dan siap diserahkan untuk pengiriman.',
+                    'in_progress' => 'Toko sedang memeriksa produk dan menyiapkan paket.',
+                    default => 'Toko akan memeriksa produk dan menyiapkan paket setelah pembayaran dikonfirmasi.',
+                },
+                'state' => $cancelled ? 'cancelled' : ($shipped || $bookingRecorded || $preparationStatus === 'ready' ? 'complete' : ($paid ? 'current' : 'upcoming')),
+                'at' => $order->preparation_ready_at?->toISOString() ?? $order->preparation_started_at?->toISOString(),
             ],
             [
                 'key' => 'booking',
