@@ -9,6 +9,7 @@ use App\Models\Store;
 use App\Models\Team;
 use App\Services\Notifications\OrderNotificationService;
 use App\Services\Orders\OrderTimelinePresenter;
+use App\Services\Orders\OrderPreparationService;
 use App\Services\Shipping\ShipmentBookingService;
 use App\Services\Stores\StoreOrderStatusService;
 use Illuminate\Http\RedirectResponse;
@@ -208,6 +209,19 @@ class StoreOrderController extends Controller
                     'created_at' => $history->created_at?->toISOString(),
                 ]),
                 'timeline' => $timeline,
+                'preparation' => [
+                    'status' => $order->preparation_status ?? 'not_started',
+                    'checklist' => $order->preparation_checklist ?? [],
+                    'package_weight_grams' => $order->package_weight_grams,
+                    'package_length_cm' => $order->package_length_cm,
+                    'package_width_cm' => $order->package_width_cm,
+                    'package_height_cm' => $order->package_height_cm,
+                    'package_count' => $order->package_count ?? 1,
+                    'notes' => $order->preparation_notes,
+                    'started_at' => $order->preparation_started_at?->toISOString(),
+                    'ready_at' => $order->preparation_ready_at?->toISOString(),
+                    'can_update' => $order->status === 'processing' && $order->payment_status === 'paid',
+                ],
                 'next_status' => match (true) {
                     $order->payment_status === 'paid' && $order->status === 'processing' => 'shipped',
                     $order->payment_status === 'paid' && $order->status === 'shipped' => 'delivered',
@@ -250,6 +264,42 @@ class StoreOrderController extends Controller
             'store' => $store->id,
             'order' => $order->id,
         ])->with('success', __('Order status updated.'));
+    }
+
+    public function updatePreparation(
+        Request $request,
+        Team $team,
+        Store $store,
+        Order $order,
+        OrderPreparationService $preparationService,
+    ): RedirectResponse {
+        $this->authorizeOrder($team, $store, $order);
+
+        $validated = $request->validate([
+            'preparation_status' => ['required', Rule::in(['in_progress', 'ready'])],
+            'preparation_checklist' => ['required', 'array:items_verified,stock_verified,items_picked,quality_checked,packed,label_prepared,handover_ready'],
+            'preparation_checklist.items_verified' => ['required', 'boolean'],
+            'preparation_checklist.stock_verified' => ['required', 'boolean'],
+            'preparation_checklist.items_picked' => ['required', 'boolean'],
+            'preparation_checklist.quality_checked' => ['required', 'boolean'],
+            'preparation_checklist.packed' => ['required', 'boolean'],
+            'preparation_checklist.label_prepared' => ['required', 'boolean'],
+            'preparation_checklist.handover_ready' => ['required', 'boolean'],
+            'package_weight_grams' => ['nullable', 'integer', 'min:1', 'max:1000000'],
+            'package_length_cm' => ['nullable', 'numeric', 'gt:0', 'max:10000'],
+            'package_width_cm' => ['nullable', 'numeric', 'gt:0', 'max:10000'],
+            'package_height_cm' => ['nullable', 'numeric', 'gt:0', 'max:10000'],
+            'package_count' => ['required', 'integer', 'min:1', 'max:100'],
+            'preparation_notes' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $preparationService->update($store, $order, $request->user('web'), $validated);
+
+        return to_route('teams.stores.orders.show', [
+            'team' => $team->slug,
+            'store' => $store->id,
+            'order' => $order->id,
+        ])->with('success', __('Order preparation updated.'));
     }
 
     public function createShipmentSimulation(Team $team, Store $store, Order $order, ShipmentBookingService $bookingService): RedirectResponse
