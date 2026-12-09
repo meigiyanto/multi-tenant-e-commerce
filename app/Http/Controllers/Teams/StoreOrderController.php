@@ -277,7 +277,7 @@ class StoreOrderController extends Controller
 
         $validated = $request->validate([
             'preparation_status' => ['required', Rule::in(['in_progress', 'ready'])],
-            'preparation_checklist' => ['required', 'array:items_verified,stock_verified,items_picked,quality_checked,packed,label_prepared,handover_ready'],
+            'preparation_checklist' => ['nullable', 'array:items_verified,stock_verified,items_picked,quality_checked,packed,label_prepared,handover_ready'],
             'preparation_checklist.items_verified' => ['sometimes', 'boolean'],
             'preparation_checklist.stock_verified' => ['sometimes', 'boolean'],
             'preparation_checklist.items_picked' => ['sometimes', 'boolean'],
