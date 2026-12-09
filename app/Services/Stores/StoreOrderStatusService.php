@@ -43,6 +43,12 @@ class StoreOrderStatusService
                 ]);
             }
 
+            if ($toStatus === 'shipped' && $lockedOrder->preparation_status !== 'ready') {
+                throw ValidationException::withMessages([
+                    'status' => 'Complete the order preparation checklist before marking the order as shipped.',
+                ]);
+            }
+
             if ($toStatus === 'shipped' && trim((string) $trackingNumber) === '') {
                 throw ValidationException::withMessages([
                     'tracking_number' => 'A tracking number is required before an order can be marked as shipped.',
