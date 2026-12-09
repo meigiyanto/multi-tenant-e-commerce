@@ -4,7 +4,6 @@ namespace App\Services\Orders;
 
 use App\Models\Order;
 use App\Models\Store;
-use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -23,10 +22,9 @@ class OrderPreparationService
     public function update(
         Store $store,
         Order $order,
-        User $actor,
         array $data,
     ): Order {
-        return DB::transaction(function () use ($store, $order, $actor, $data): Order {
+        return DB::transaction(function () use ($store, $order, $data): Order {
             $lockedOrder = Order::query()
                 ->where('store_id', $store->id)
                 ->whereKey($order->id)
