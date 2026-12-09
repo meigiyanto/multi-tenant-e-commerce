@@ -38,6 +38,19 @@ type Props = {
             shipped_at: string | null;
             delivered_at: string | null;
         };
+        preparation: {
+            status: 'not_started' | 'in_progress' | 'ready';
+            checklist: Record<string, boolean>;
+            package_weight_grams: number | null;
+            package_length_cm: string | number | null;
+            package_width_cm: string | number | null;
+            package_height_cm: string | number | null;
+            package_count: number;
+            notes: string | null;
+            started_at: string | null;
+            ready_at: string | null;
+            can_update: boolean;
+        };
         customer_note: string | null;
         currency: string;
         subtotal: string;
@@ -137,6 +150,100 @@ export default function StoreOrderShow({ team, store, order }: Props) {
 
                 <div className="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)]">
                     <div className="space-y-4">
+                        <section className="rounded-xl border p-4">
+                            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                                <h2 className="font-semibold">Order preparation</h2>
+                                <Badge variant={order.preparation.status === 'ready' ? 'default' : 'secondary'}>
+                                    {title(order.preparation.status)}
+                                </Badge>
+                            </div>
+                            <p className="mb-3 text-sm text-muted-foreground">
+                                {order.preparation.status === 'ready'
+                                    ? 'The package is marked ready for courier handover.'
+                                    : order.preparation.status === 'in_progress'
+                                      ? 'The store is preparing and packing this order.'
+                                      : 'Start checking the products and preparing the package.'}
+                            </p>
+                            {order.preparation.started_at ? (
+                                <p className="mb-1 text-xs text-muted-foreground">Started: {new Date(order.preparation.started_at).toLocaleString('id-ID')}</p>
+                            ) : null}
+                            {order.preparation.ready_at ? (
+                                <p className="mb-3 text-xs text-muted-foreground">Ready: {new Date(order.preparation.ready_at).toLocaleString('id-ID')}</p>
+                            ) : null}
+                            {order.preparation.can_update ? (
+                                <Form action={base + '/orders/' + order.id + '/preparation'} method="patch" className="space-y-4">
+                                    <div className="space-y-2">
+                                        <h3 className="text-sm font-medium">Preparation checklist</h3>
+                                        {([
+                                            ['items_verified', 'Check product names, variants, and quantities'],
+                                            ['stock_verified', 'Verify stock availability'],
+                                            ['items_picked', 'Pick products from inventory'],
+                                            ['quality_checked', 'Inspect product condition and quality'],
+                                            ['packed', 'Pack the order securely'],
+                                            ['label_prepared', 'Prepare shipping label and documents'],
+                                            ['handover_ready', 'Confirm the package is ready for courier handover'],
+                                        ] as [string, string][]).map(([key, label]) => (
+                                            <label key={key} className="flex items-start gap-2 text-sm">
+                                                <input type="hidden" name={'preparation_checklist[' + key + ']'} value="0" />
+                                                <input
+                                                    type="checkbox"
+                                                    name={'preparation_checklist[' + key + ']'}
+                                                    value="1"
+                                                    defaultChecked={Boolean(order.preparation.checklist[key])}
+                                                    className="mt-0.5 h-4 w-4 rounded border-input"
+                                                />
+                                                <span>{label}</span>
+                                            </label>
+                                        ))}
+                                    </div>
+                                    <div className="grid gap-3 sm:grid-cols-2">
+                                        <div>
+                                            <label className="mb-1 block text-sm font-medium" htmlFor="package-weight">Actual package weight (grams)</label>
+                                            <input id="package-weight" name="package_weight_grams" type="number" min="1" max="1000000" defaultValue={order.preparation.package_weight_grams ?? ''} placeholder="e.g. 1250" className="h-10 w-full rounded-md border bg-background px-3 text-sm" />
+                                        </div>
+                                        <div>
+                                            <label className="mb-1 block text-sm font-medium" htmlFor="package-count">Number of packages</label>
+                                            <input id="package-count" name="package_count" type="number" min="1" max="100" required defaultValue={order.preparation.package_count} className="h-10 w-full rounded-md border bg-background px-3 text-sm" />
+                                        </div>
+                                        {([
+                                            ['package-length', 'package_length_cm', 'Length (cm)', order.preparation.package_length_cm],
+                                            ['package-width', 'package_width_cm', 'Width (cm)', order.preparation.package_width_cm],
+                                            ['package-height', 'package_height_cm', 'Height (cm)', order.preparation.package_height_cm],
+                                        ] as [string, string, string, string | number | null][]).map(([id, name, label, value]) => (
+                                            <div key={name}>
+                                                <label className="mb-1 block text-sm font-medium" htmlFor={id}>{label}</label>
+                                                <input id={id} name={name} type="number" min="0.01" max="10000" step="0.01" defaultValue={value ?? ''} placeholder="Optional" className="h-10 w-full rounded-md border bg-background px-3 text-sm" />
+                                            </div>
+                                        ))}
+                                    </div>
+                                    <div>
+                                        <label className="mb-1 block text-sm font-medium" htmlFor="preparation-notes">Preparation notes</label>
+                                        <textarea id="preparation-notes" name="preparation_notes" rows={3} maxLength={2000} defaultValue={order.preparation.notes ?? ''} placeholder="Internal notes about packing or handling" className="w-full rounded-md border bg-background p-3 text-sm" />
+                                    </div>
+                                    <div>
+                                        <label className="mb-1 block text-sm font-medium" htmlFor="preparation-status">Preparation status</label>
+                                        <select id="preparation-status" name="preparation_status" defaultValue={order.preparation.status === 'ready' ? 'ready' : 'in_progress'} className="h-10 w-full rounded-md border bg-background px-3 text-sm">
+                                            <option value="in_progress">In progress</option>
+                                            <option value="ready">Ready for courier handover</option>
+                                        </select>
+                                    </div>
+                                    <p className="rounded-md bg-muted p-2 text-xs text-muted-foreground">
+                                        Marking the order ready does not book a courier, create an AWB, or deduct inventory again. Complete every checklist item before selecting Ready.
+                                    </p>
+                                    <Button type="submit" className="w-full">Save preparation</Button>
+                                </Form>
+                            ) : (
+                                <div className="space-y-2 text-sm">
+                                    <p>Package count: {order.preparation.package_count}</p>
+                                    {order.preparation.package_weight_grams ? <p>Actual weight: {order.preparation.package_weight_grams} g</p> : null}
+                                    {order.preparation.package_length_cm && order.preparation.package_width_cm && order.preparation.package_height_cm ? (
+                                        <p>Dimensions: {order.preparation.package_length_cm} × {order.preparation.package_width_cm} × {order.preparation.package_height_cm} cm</p>
+                                    ) : null}
+                                    {order.preparation.notes ? <p className="text-muted-foreground">{order.preparation.notes}</p> : null}
+                                </div>
+                            )}
+                        </section>
+
                         <section className="rounded-xl border">
                             <div className="border-b p-4">
                                 <h2 className="font-semibold">Items</h2>
