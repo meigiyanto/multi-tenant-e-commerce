@@ -86,7 +86,7 @@ class StoreOrderManagementTest extends TestCase
     {
         [$user, $team, $store] = $this->ownedStore();
         $order = $this->createOrder($store, 'ORD-SHIP', 'processing', 'paid');
-        $order->update(['shipping_etd' => '2-3']);
+        $order->update(['shipping_etd' => '2-3', 'preparation_status' => 'ready', 'preparation_checklist' => ['items_verified' => true, 'stock_verified' => true, 'items_picked' => true, 'quality_checked' => true, 'packed' => true, 'label_prepared' => true, 'handover_ready' => true], 'preparation_ready_at' => now()]);
 
         $this->actingAs($user)
             ->patch(route('teams.stores.orders.status', ['team' => $team, 'store' => $store, 'order' => $order]), [
