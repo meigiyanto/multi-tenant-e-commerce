@@ -184,7 +184,6 @@ export default function StoreOrderShow({ team, store, order }: Props) {
                                             ['handover_ready', 'Confirm the package is ready for courier handover'],
                                         ] as [string, string][]).map(([key, label]) => (
                                             <label key={key} className="flex items-start gap-2 text-sm">
-                                                <input type="hidden" name={'preparation_checklist[' + key + ']'} value="0" />
                                                 <input
                                                     type="checkbox"
                                                     name={'preparation_checklist[' + key + ']'}
