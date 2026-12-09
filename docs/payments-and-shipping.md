@@ -72,6 +72,12 @@ The tracking response is cached for five minutes. Tracking an AWB only reads cou
 
 Checkout stores the courier's ETD string on the order. When the merchant marks the order as shipped, the application derives an estimated arrival date range from that ETD. This is an estimate, not a guaranteed delivery date; actual delivery progress is shown separately from the courier's AWB manifest when the courier provides tracking data.
 
+## Store order preparation
+
+After payment is confirmed, the Store dashboard provides a persisted preparation checklist: verify item names and quantities, verify stock, pick products, inspect quality, pack the order, prepare shipping documents, and confirm handover readiness. The Store records actual package weight, dimensions, package count, and internal preparation notes separately from the checkout shipping quote snapshot.
+
+Preparation moves from `not_started` to `in_progress` and then `ready`. The server requires every checklist item to be complete before an order can be marked ready. A paid order cannot be marked shipped or have a simulated shipment booked until preparation is ready. Preparation data cannot be edited after a shipment booking has been recorded. This workflow does not deduct inventory again, create a live courier booking, or generate a real AWB.
+
 ## Order lifecycle timeline
 
 The customer tracking page and merchant order detail share the same lifecycle presentation. It combines the order creation time, payment transaction, shipment booking/tracking fields, order status history, courier manifest events (when live tracking is enabled), and the latest return/refund request. Pending stages are shown as pending; the application does not invent courier pickup, sorting, or administration events that the carrier has not supplied.
