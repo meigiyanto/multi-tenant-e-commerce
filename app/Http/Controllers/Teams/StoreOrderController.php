@@ -223,7 +223,7 @@ class StoreOrderController extends Controller
                     'can_update' => $order->status === 'processing' && $order->payment_status === 'paid',
                 ],
                 'next_status' => match (true) {
-                    $order->payment_status === 'paid' && $order->status === 'processing' => 'shipped',
+                    $order->payment_status === 'paid' && $order->status === 'processing' && $order->preparation_status === 'ready' => 'shipped',
                     $order->payment_status === 'paid' && $order->status === 'shipped' => 'delivered',
                     default => null,
                 },
