@@ -33,6 +33,12 @@ class OrderPreparationService
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            if ($lockedOrder->shipping_booking_status === 'booked') {
+                throw ValidationException::withMessages([
+                    'preparation_status' => 'Preparation cannot be changed after a shipment has been booked.',
+                ]);
+            }
+
             if ($lockedOrder->payment_status !== 'paid' || $lockedOrder->status !== 'processing') {
                 throw ValidationException::withMessages([
                     'preparation_status' => 'Only paid orders that are still processing can be prepared.',
@@ -41,7 +47,7 @@ class OrderPreparationService
 
             $status = $data['preparation_status'];
             $checklist = collect(self::CHECKLIST_KEYS)
-                ->mapWithKeys(fn (string $key): array => [$key => (bool) ($data['preparation_checklist'][$key] ?? false)])
+                ->mapWithKeys(fn (string $key): array => [$key => (bool) (($data['preparation_checklist'] ?? [])[$key] ?? false)])
                 ->all();
 
             if ($status === 'ready' && in_array(false, $checklist, true)) {
