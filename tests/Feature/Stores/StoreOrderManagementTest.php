@@ -319,7 +319,7 @@ class StoreOrderManagementTest extends TestCase
     {
         [$user, $team, $store] = $this->ownedStore();
         $order = $this->createOrder($store, 'ORD-SIM-SHIP', 'processing', 'paid');
-        $order->update(['shipping_courier' => 'jne', 'shipping_service' => 'REG']);
+        $order->update(['shipping_courier' => 'jne', 'shipping_service' => 'REG', 'preparation_status' => 'ready', 'preparation_checklist' => ['items_verified' => true, 'stock_verified' => true, 'items_picked' => true, 'quality_checked' => true, 'packed' => true, 'label_prepared' => true, 'handover_ready' => true]]);
 
         Http::fake();
 
