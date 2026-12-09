@@ -118,7 +118,7 @@ class StoreOrderPreparationTest extends TestCase
             ->from(route('teams.stores.orders.show', ['team' => $team, 'store' => $store, 'order' => $order]))
             ->patch(route('teams.stores.orders.preparation', ['team' => $team, 'store' => $store, 'order' => $order]), [
                 'preparation_status' => 'in_progress',
-                'preparation_checklist' => [],
+                'preparation_checklist' => ['items_verified' => false],
                 'package_count' => 1,
             ])
             ->assertSessionHasErrors('preparation_status');
