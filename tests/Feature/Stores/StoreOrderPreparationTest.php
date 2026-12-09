@@ -109,6 +109,22 @@ class StoreOrderPreparationTest extends TestCase
             );
     }
 
+    public function test_order_cannot_be_marked_shipped_before_preparation_is_ready(): void
+    {
+        [$user, $team, $store] = $this->ownedStore();
+        $order = $this->createOrder($store, 'ORD-SHIP-BEFORE-PREP');
+
+        $this->actingAs($user)
+            ->from(route('teams.stores.orders.show', ['team' => $team, 'store' => $store, 'order' => $order]))
+            ->patch(route('teams.stores.orders.status', ['team' => $team, 'store' => $store, 'order' => $order]), [
+                'status' => 'shipped',
+                'tracking_number' => 'JNE123456789',
+            ])
+            ->assertSessionHasErrors('status');
+
+        $this->assertSame('processing', $order->fresh()->status);
+    }
+
     public function test_unpaid_order_cannot_be_prepared(): void
     {
         [$user, $team, $store] = $this->ownedStore();
