@@ -31,6 +31,12 @@ class ShipmentBookingService
                 ]);
             }
 
+            if ($lockedOrder->preparation_status !== 'ready') {
+                throw ValidationException::withMessages([
+                    'shipment' => 'Complete order preparation before booking a shipment.',
+                ]);
+            }
+
             if ($lockedOrder->shipping_booking_status === 'booked') {
                 throw ValidationException::withMessages([
                     'shipment' => 'A shipment has already been booked for this order.',
