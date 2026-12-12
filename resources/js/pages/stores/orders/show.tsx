@@ -35,6 +35,9 @@ type Props = {
             handed_over_at: string | null;
             can_confirm_handover: boolean;
             can_simulate_handover: boolean;
+            can_advance_simulation: boolean;
+            simulation_next_step: { key: string; status: string; description: string } | null;
+            simulation_events: { event_key: string; description: string; occurred_at: string | null }[];
             can_simulate_booking: boolean;
             etd: string | null;
             estimated_delivery_start_at: string | null;
@@ -422,6 +425,35 @@ export default function StoreOrderShow({ team, store, order }: Props) {
                             )}
                             {order.shipping.handover_method === 'simulation' ? <p className="mt-3 rounded-md bg-amber-500/10 p-2 text-xs text-amber-800">Development simulation only. No real courier received this package and no live tracking request is made.</p> : null}
                         </section>
+
+                        {order.shipping.mode === 'simulation' && order.shipping.handover_method === 'simulation' ? (
+                            <section className="rounded-xl border border-amber-300 p-4">
+                                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                                    <h2 className="font-semibold">Simulasi proses ekspedisi</h2>
+                                    <Badge variant="secondary">SIMULASI</Badge>
+                                </div>
+                                <p className="mb-3 text-sm text-muted-foreground">Majukan satu tahap setiap kali untuk mensimulasikan perjalanan paket. Tidak ada API ekspedisi atau kurir sungguhan yang dipanggil.</p>
+                                {order.shipping.simulation_events.length ? (
+                                    <ol className="mb-4 space-y-3 border-l-2 border-amber-200 pl-4">
+                                        {order.shipping.simulation_events.map((event) => (
+                                            <li key={event.event_key}>
+                                                <p className="text-sm font-medium">{event.description}</p>
+                                                <p className="text-xs text-muted-foreground">{event.occurred_at ? new Date(event.occurred_at).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }) : '—'}</p>
+                                            </li>
+                                        ))}
+                                    </ol>
+                                ) : <p className="mb-3 text-sm text-muted-foreground">Belum ada peristiwa ekspedisi yang disimulasikan.</p>}
+                                {order.shipping.can_advance_simulation && order.shipping.simulation_next_step ? (
+                                    <Form action={base + '/orders/' + order.id + '/shipment/simulation/advance'} method="post">
+                                        <Button type="submit" className="w-full">Jalankan tahap berikutnya</Button>
+                                    </Form>
+                                ) : order.shipping.simulation_events.some((event) => event.event_key === 'out_for_delivery') ? (
+                                    <p className="rounded-md bg-emerald-50 p-3 text-sm text-emerald-800">Paket sedang diantarkan. Customer dapat mengonfirmasi penerimaan melalui halaman tracking.</p>
+                                ) : (
+                                    <p className="text-sm text-muted-foreground">Simulasi belum dapat dijalankan.</p>
+                                )}
+                            </section>
+                        ) : null}
 
                         <section className="rounded-xl border p-4">
                             <h2 className="mb-3 font-semibold">Customer</h2>
