@@ -1,15 +1,15 @@
 <?php
 
-namespace App\\Http\\Controllers;
+namespace App\Http\Controllers;
 
-use App\\Models\\Order;
-use App\\Models\\Product;
-use App\\Models\\Store;
-use App\\Models\\TeamInvitation;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\Gate;
-use Inertia\\Inertia;
-use Inertia\\Response;
+use App\Models\Order;
+use App\Models\Product;
+use App\Models\Store;
+use App\Models\TeamInvitation;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class DashboardController extends Controller
 {
