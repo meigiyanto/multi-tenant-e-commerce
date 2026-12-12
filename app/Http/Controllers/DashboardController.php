@@ -63,6 +63,7 @@ class DashboardController extends Controller
         $recentOrders = (clone $orders)
             ->with('store:id,name,team_id')
             ->orderByDesc('placed_at')
+            ->orderByDesc('id')
             ->limit(8)
             ->get()
             ->map(fn (Order $order): array => [
