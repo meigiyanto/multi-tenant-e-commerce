@@ -89,10 +89,10 @@ class StoreOrderManagementTest extends TestCase
         $order->update(['shipping_etd' => '2-3', 'preparation_status' => 'ready', 'preparation_checklist' => ['items_verified' => true, 'stock_verified' => true, 'items_picked' => true, 'quality_checked' => true, 'packed' => true, 'label_prepared' => true, 'handover_ready' => true], 'preparation_ready_at' => now()]);
 
         $this->actingAs($user)
-            ->patch(route('teams.stores.orders.status', ['team' => $team, 'store' => $store, 'order' => $order]), [
-                'status' => 'shipped',
+            ->post(route('teams.stores.orders.shipment.handover', ['team' => $team, 'store' => $store, 'order' => $order]), [
+                'shipping_handover_method' => 'pickup',
                 'tracking_number' => 'JNE123456789',
-                'note' => 'Handed to courier.',
+                'shipping_handover_notes' => 'Handed to courier.',
             ])
             ->assertRedirect(route('teams.stores.orders.show', ['team' => $team->slug, 'store' => $store->id, 'order' => $order->id]));
 
