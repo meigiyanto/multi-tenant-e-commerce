@@ -44,6 +44,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::patch('settings/teams/{team}/stores/{store}/orders/{order}/preparation', [StoreOrderController::class, 'updatePreparation'])->name('teams.stores.orders.preparation');
         Route::post('settings/teams/{team}/stores/{store}/orders/{order}/shipment/simulate', [StoreOrderController::class, 'createShipmentSimulation'])->name('teams.stores.orders.shipment.simulate');
         Route::post('settings/teams/{team}/stores/{store}/orders/{order}/shipment/handover', [StoreOrderController::class, 'confirmShipmentHandover'])->name('teams.stores.orders.shipment.handover');
+        Route::post('settings/teams/{team}/stores/{store}/orders/{order}/shipment/simulation/advance', [StoreOrderController::class, 'advanceShipmentSimulation'])->name('teams.stores.orders.shipment.simulation.advance');
         Route::post('settings/teams/{team}/stores/{store}/orders/{order}/notifications/retry', [StoreOrderController::class, 'retryNotifications'])->name('teams.stores.orders.notifications.retry');
         Route::get('settings/teams/{team}/stores/{store}/settings', [StoreController::class, 'edit'])->name('teams.stores.edit');
         Route::get('settings/teams/{team}/stores/{store}/settings/shipping-destinations', [StoreController::class, 'searchShippingDestinations'])->name('teams.stores.shipping-destinations');
