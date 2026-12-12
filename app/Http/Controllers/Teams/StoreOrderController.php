@@ -132,6 +132,7 @@ class StoreOrderController extends Controller
             'city' => $event->city,
             'occurred_at' => $event->occurred_at?->toISOString() ?? '',
             'source' => 'simulation',
+            'status' => $event->status,
         ])->all();
         $timeline = app(OrderTimelinePresenter::class)->present($order, [...$trackingEvents->all(), ...$timelineEvents]);
 
