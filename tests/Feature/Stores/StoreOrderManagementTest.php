@@ -432,6 +432,75 @@ class StoreOrderManagementTest extends TestCase
         $this->assertNull($order->fresh()->shipping_handed_over_at);
     }
 
+    public function test_simulated_shipment_can_progress_through_carrier_events_and_customer_confirmation(): void
+    {
+        [$user, $team, $store] = $this->ownedStore();
+        $order = $this->createOrder($store, 'ORD-SIM-FULL-TRACK', 'processing', 'paid');
+        $order->update([
+            'shipping_courier' => 'jne',
+            'shipping_service' => 'REG',
+            'preparation_status' => 'ready',
+            'preparation_checklist' => ['items_verified' => true, 'stock_verified' => true, 'items_picked' => true, 'quality_checked' => true, 'packed' => true, 'label_prepared' => true, 'handover_ready' => true],
+        ]);
+
+        app(ShipmentBookingService::class)->createSimulation($store, $order);
+        $this->actingAs($user)->post(route('teams.stores.orders.shipment.handover', [
+            'team' => $team, 'store' => $store, 'order' => $order,
+        ]), [
+            'shipping_handover_method' => 'simulation',
+            'tracking_number' => $order->fresh()->shipping_tracking_number,
+        ])->assertRedirect();
+
+        for ($step = 0; $step < 4; $step++) {
+            $this->actingAs($user)->post(route('teams.stores.orders.shipment.simulation.advance', [
+                'team' => $team, 'store' => $store, 'order' => $order,
+            ]))->assertRedirect();
+        }
+
+        $this->assertDatabaseCount('shipment_tracking_events', 4);
+        $token = hash_hmac('sha256', 'order-tracking|'.$order->order_number, (string) config('app.key'));
+        $this->get(route('storefront.orders.track', ['orderNumber' => $order->order_number, 'token' => $token]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('order.customer_can_confirm_delivery', true)
+                ->where('order.timeline.milestones.6.state', 'complete')
+                ->has('order.timeline.courier_events', 4),
+            );
+
+        $this->post(route('storefront.orders.track.confirm-delivery', ['orderNumber' => $order->order_number]), [
+            'token' => $token,
+        ])->assertRedirect(route('storefront.orders.track', ['orderNumber' => $order->order_number, 'token' => $token]));
+
+        $this->assertDatabaseHas('orders', ['id' => $order->id, 'status' => 'delivered']);
+        $this->assertDatabaseCount('shipment_tracking_events', 5);
+    }
+
+    public function test_simulated_delivery_cannot_be_confirmed_before_out_for_delivery(): void
+    {
+        [$user, $team, $store] = $this->ownedStore();
+        $order = $this->createOrder($store, 'ORD-SIM-EARLY-CONFIRM', 'processing', 'paid');
+        $order->update([
+            'shipping_courier' => 'jne',
+            'shipping_service' => 'REG',
+            'preparation_status' => 'ready',
+            'preparation_checklist' => ['items_verified' => true, 'stock_verified' => true, 'items_picked' => true, 'quality_checked' => true, 'packed' => true, 'label_prepared' => true, 'handover_ready' => true],
+        ]);
+        app(ShipmentBookingService::class)->createSimulation($store, $order);
+        $this->actingAs($user)->post(route('teams.stores.orders.shipment.handover', [
+            'team' => $team, 'store' => $store, 'order' => $order,
+        ]), [
+            'shipping_handover_method' => 'simulation',
+            'tracking_number' => $order->fresh()->shipping_tracking_number,
+        ])->assertRedirect();
+
+        $token = hash_hmac('sha256', 'order-tracking|'.$order->order_number, (string) config('app.key'));
+        $this->from('/track/'.$order->order_number.'?token='.$token)
+            ->post(route('storefront.orders.track.confirm-delivery', ['orderNumber' => $order->order_number]), ['token' => $token])
+            ->assertSessionHasErrors('delivery');
+
+        $this->assertDatabaseHas('orders', ['id' => $order->id, 'status' => 'shipped']);
+    }
+
     private function ownedStore(): array
     {
         $user = User::factory()->create();
