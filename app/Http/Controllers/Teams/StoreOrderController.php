@@ -152,6 +152,13 @@ class StoreOrderController extends Controller
                     'booking_reference' => $order->shipping_booking_reference,
                     'can_simulate_booking' => ! app()->environment('production') && $order->preparation_status === 'ready',
                     'booked_at' => $order->shipping_booked_at?->toISOString(),
+                    'handover_method' => $order->shipping_handover_method,
+                    'handover_recipient' => $order->shipping_handover_recipient,
+                    'handover_reference' => $order->shipping_handover_reference,
+                    'handover_notes' => $order->shipping_handover_notes,
+                    'handed_over_at' => $order->shipping_handed_over_at?->toISOString(),
+                    'can_confirm_handover' => $order->status === 'processing' && $order->payment_status === 'paid' && $order->preparation_status === 'ready',
+                    'can_simulate_handover' => ! app()->environment('production'),
                     'etd' => $order->shipping_etd,
                     'estimated_delivery_start_at' => $order->estimated_delivery_start_at?->toISOString(),
                     'estimated_delivery_end_at' => $order->estimated_delivery_end_at?->toISOString(),
@@ -312,6 +319,35 @@ class StoreOrderController extends Controller
             'store' => $store->id,
             'order' => $order->id,
         ])->with('success', __('Simulated shipment booked. The tracking number is not valid with a real courier.'));
+    }
+
+    public function confirmShipmentHandover(
+        Request $request,
+        Team $team,
+        Store $store,
+        Order $order,
+        ShipmentHandoverService $handoverService,
+        OrderNotificationService $notificationService,
+    ): RedirectResponse {
+        $this->authorizeOrder($team, $store, $order);
+
+        $validated = $request->validate([
+            'shipping_handover_method' => ['required', Rule::in(['pickup', 'drop_off', 'simulation'])],
+            'tracking_number' => ['required', 'string', 'max:100'],
+            'tracking_url' => ['nullable', 'url', 'regex:/^https?:\\/\\//i', 'max:2048'],
+            'shipping_handover_recipient' => ['nullable', 'string', 'max:120'],
+            'shipping_handover_reference' => ['nullable', 'string', 'max:100'],
+            'shipping_handover_notes' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $handoverService->confirm($store, $order, $request->user('web'), $validated);
+        $notificationService->queueOrderStatusUpdated((int) $order->id, 'shipped');
+
+        return to_route('teams.stores.orders.show', [
+            'team' => $team->slug,
+            'store' => $store->id,
+            'order' => $order->id,
+        ])->with('success', __('Shipment handover confirmed.'));
     }
 
     public function retryNotifications(Team $team, Store $store, Order $order, OrderNotificationService $notificationService): RedirectResponse
