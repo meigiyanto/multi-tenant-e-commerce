@@ -90,6 +90,7 @@ Route::get('/orders/{orderNumber}', [CheckoutController::class, 'finish'])->midd
 Route::get('/track', [OrderTrackingController::class, 'lookupForm'])->name('storefront.orders.track.lookup');
 Route::post('/track', [OrderTrackingController::class, 'lookup'])->middleware('throttle:5,1')->name('storefront.orders.track.lookup.submit');
 Route::get('/track/{orderNumber}', [OrderTrackingController::class, 'show'])->name('storefront.orders.track');
+Route::post('/track/{orderNumber}/confirm-delivery', [OrderTrackingController::class, 'confirmSimulatedReceipt'])->middleware('throttle:5,1')->name('storefront.orders.track.confirm-delivery');
 Route::post('/payments/midtrans/notification', [PaymentController::class, 'notification'])->name('payments.midtrans.notification');
 Route::post('/webhooks/fonnte/{secret}', FonnteDeliveryWebhookController::class)->name('webhooks.fonnte');
 Route::post('/webhooks/notification-deliveries/{uuid}', NotificationDeliveryWebhookController::class)->name('webhooks.notification-deliveries');
