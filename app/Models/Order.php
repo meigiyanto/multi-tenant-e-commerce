@@ -109,4 +109,10 @@ class Order extends Model
     {
         return $this->hasMany(RefundRequest::class);
     }
+
+    /** @return HasMany<ShipmentTrackingEvent, $this> */
+    public function shipmentTrackingEvents(): HasMany
+    {
+        return $this->hasMany(ShipmentTrackingEvent::class)->orderBy('occurred_at')->orderBy('id');
+    }
 }
