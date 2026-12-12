@@ -28,6 +28,13 @@ type Props = {
             mode: string | null;
             booking_reference: string | null;
             booked_at: string | null;
+            handover_method: string | null;
+            handover_recipient: string | null;
+            handover_reference: string | null;
+            handover_notes: string | null;
+            handed_over_at: string | null;
+            can_confirm_handover: boolean;
+            can_simulate_handover: boolean;
             can_simulate_booking: boolean;
             etd: string | null;
             estimated_delivery_start_at: string | null;
@@ -308,7 +315,7 @@ export default function StoreOrderShow({ team, store, order }: Props) {
                     </div>
 
                     <aside className="space-y-4">
-                        {order.next_status ? (
+                        {order.next_status && order.next_status !== 'shipped' ? (
                             <section className="rounded-xl border p-4">
                                 <div className="mb-3 flex items-center gap-2">
                                     <Truck className="h-4 w-4 text-muted-foreground" />
@@ -376,6 +383,44 @@ export default function StoreOrderShow({ team, store, order }: Props) {
                                     <Button type="submit" variant="outline" className="w-full">Create simulated shipment</Button>
                                 </Form>
                             ) : null}
+                        </section>
+
+                        <section className="rounded-xl border p-4">
+                            <h2 className="mb-3 font-semibold">Courier handover</h2>
+                            {order.shipping.handed_over_at ? (
+                                <div className="space-y-1 text-sm">
+                                    <Badge>Handover confirmed</Badge>
+                                    <p>Method: {title(order.shipping.handover_method ?? '—')}</p>
+                                    {order.shipping.handover_recipient ? <p>Received by: {order.shipping.handover_recipient}</p> : null}
+                                    {order.shipping.handover_reference ? <p>Receipt/reference: {order.shipping.handover_reference}</p> : null}
+                                    {order.shipping.handover_notes ? <p>Notes: {order.shipping.handover_notes}</p> : null}
+                                    <p className="text-xs text-muted-foreground">{new Date(order.shipping.handed_over_at).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' })}</p>
+                                </div>
+                            ) : order.shipping.can_confirm_handover ? (
+                                <Form action={base + '/orders/' + order.id + '/shipment/handover'} method="post" className="space-y-3">
+                                    <p className="text-sm text-muted-foreground">Confirm this only after the package has physically been handed to the courier. Booking alone does not mean the courier has received the package.</p>
+                                    <label className="block text-sm font-medium" htmlFor="handover-method">Handover method</label>
+                                    <select id="handover-method" name="shipping_handover_method" required defaultValue={order.shipping.mode === 'simulation' ? 'simulation' : 'pickup'} className="h-10 w-full rounded-md border bg-background px-3 text-sm">
+                                        <option value="pickup">Courier pickup at store</option>
+                                        <option value="drop_off">Store drop-off at courier branch</option>
+                                        {order.shipping.mode === 'simulation' && order.shipping.can_simulate_handover ? <option value="simulation">Development simulation (not a real handover)</option> : null}
+                                    </select>
+                                    <label className="block text-sm font-medium" htmlFor="handover-tracking">Tracking number / shipment reference</label>
+                                    <input id="handover-tracking" name="tracking_number" required maxLength={100} defaultValue={order.shipping.tracking_number ?? ''} placeholder="Enter actual AWB or simulated reference" className="h-10 w-full rounded-md border bg-background px-3 text-sm" />
+                                    <label className="block text-sm font-medium" htmlFor="handover-tracking-url">Courier tracking URL (optional)</label>
+                                    <input id="handover-tracking-url" name="tracking_url" type="url" maxLength={2048} defaultValue={order.shipping.tracking_url ?? ''} placeholder="https://courier.example/track" className="h-10 w-full rounded-md border bg-background px-3 text-sm" />
+                                    <label className="block text-sm font-medium" htmlFor="handover-recipient">Courier staff / receiving officer (optional)</label>
+                                    <input id="handover-recipient" name="shipping_handover_recipient" maxLength={120} placeholder="Name of recipient" className="h-10 w-full rounded-md border bg-background px-3 text-sm" />
+                                    <label className="block text-sm font-medium" htmlFor="handover-reference">Handover receipt/reference (optional)</label>
+                                    <input id="handover-reference" name="shipping_handover_reference" maxLength={100} placeholder="Pickup receipt or drop-off reference" className="h-10 w-full rounded-md border bg-background px-3 text-sm" />
+                                    <label className="block text-sm font-medium" htmlFor="handover-notes">Handover notes (optional)</label>
+                                    <textarea id="handover-notes" name="shipping_handover_notes" rows={2} maxLength={2000} placeholder="Additional handover details" className="w-full rounded-md border bg-background p-3 text-sm" />
+                                    <Button type="submit" className="w-full">Confirm package handover</Button>
+                                </Form>
+                            ) : (
+                                <p className="text-sm text-muted-foreground">Complete preparation and record a shipment reference before confirming handover.</p>
+                            )}
+                            {order.shipping.handover_method === 'simulation' ? <p className="mt-3 rounded-md bg-amber-500/10 p-2 text-xs text-amber-800">Development simulation only. No real courier received this package and no live tracking request is made.</p> : null}
                         </section>
 
                         <section className="rounded-xl border p-4">
