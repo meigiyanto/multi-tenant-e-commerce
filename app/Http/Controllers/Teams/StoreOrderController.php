@@ -6,12 +6,14 @@ use App\Contracts\Shipping\ShippingProvider;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\Store;
+use App\Models\ShipmentTrackingEvent;
 use App\Models\Team;
 use App\Services\Notifications\OrderNotificationService;
 use App\Services\Orders\OrderTimelinePresenter;
 use App\Services\Orders\OrderPreparationService;
 use App\Services\Shipping\ShipmentBookingService;
 use App\Services\Shipping\ShipmentHandoverService;
+use App\Services\Shipping\ShipmentSimulationService;
 use App\Services\Stores\StoreOrderStatusService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -124,7 +126,14 @@ class StoreOrderController extends Controller
             }
         }
 
-        $timeline = app(OrderTimelinePresenter::class)->present($order, $trackingEvents->all());
+        $simulationEvents = $order->shipmentTrackingEvents()->where('source', 'simulation')->get();
+        $timelineEvents = $simulationEvents->map(fn (ShipmentTrackingEvent $event): array => [
+            'description' => $event->description,
+            'city' => $event->city,
+            'occurred_at' => $event->occurred_at?->toISOString() ?? '',
+            'source' => 'simulation',
+        ])->all();
+        $timeline = app(OrderTimelinePresenter::class)->present($order, [...$trackingEvents->all(), ...$timelineEvents]);
 
         return Inertia::render('stores/orders/show', [
             'team' => ['name' => $team->name, 'slug' => $team->slug],
@@ -160,6 +169,9 @@ class StoreOrderController extends Controller
                     'handed_over_at' => $order->shipping_handed_over_at?->toISOString(),
                     'can_confirm_handover' => $order->status === 'processing' && $order->payment_status === 'paid' && $order->preparation_status === 'ready',
                     'can_simulate_handover' => ! app()->environment('production'),
+                    'can_advance_simulation' => ! app()->environment('production') && $order->status === 'shipped' && $order->shipping_mode === 'simulation' && $order->shipping_handover_method === 'simulation' && $simulationEvents->where('event_key', 'out_for_delivery')->isEmpty(),
+                    'simulation_next_step' => app(ShipmentSimulationService::class)->nextStep($order),
+                    'simulation_events' => $simulationEvents->map(fn (ShipmentTrackingEvent $event): array => ['event_key' => $event->event_key, 'description' => $event->description, 'occurred_at' => $event->occurred_at?->toISOString()])->values(),
                     'etd' => $order->shipping_etd,
                     'estimated_delivery_start_at' => $order->estimated_delivery_start_at?->toISOString(),
                     'estimated_delivery_end_at' => $order->estimated_delivery_end_at?->toISOString(),
@@ -349,6 +361,18 @@ class StoreOrderController extends Controller
             'store' => $store->id,
             'order' => $order->id,
         ])->with('success', __('Shipment handover confirmed.'));
+    }
+
+    public function advanceShipmentSimulation(Team $team, Store $store, Order $order, Request $request, ShipmentSimulationService $simulationService): RedirectResponse
+    {
+        $this->authorizeOrder($team, $store, $order);
+        $simulationService->advance($store, $order, $request->user('web'));
+
+        return to_route('teams.stores.orders.show', [
+            'team' => $team->slug,
+            'store' => $store->id,
+            'order' => $order->id,
+        ])->with('success', __('Simulated shipment status advanced.'));
     }
 
     public function retryNotifications(Team $team, Store $store, Order $order, OrderNotificationService $notificationService): RedirectResponse
