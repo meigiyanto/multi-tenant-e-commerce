@@ -90,3 +90,8 @@ A simulated shipment is clearly labeled as a simulation and is excluded from liv
 After preparation is marked ready, the store records the physical handover to the courier. The handover form records the method (courier pickup or store drop-off), tracking number, optional receiving officer, receipt/reference, notes, and timestamp. The order moves to `shipped` only through this handover workflow; the legacy direct status transition is rejected. The delivery ETA is calculated from the configured courier estimate when the handover is confirmed.
 
 Development can record a clearly labeled simulated handover only for a simulated shipment booking. It never contacts a courier provider and must not be treated as a real package receipt. Production rejects simulated handovers. Real pickup/drop-off records are merchant attestations; a provider webhook or verified tracking event should be integrated later if automatic proof of courier acceptance is required.
+
+
+## Simulated shipment progress
+
+In non-production environments, orders handed over with the `simulation` method can advance through persisted tracking events: courier received, sorting, arrival at destination hub, and out for delivery. Store staff advances one event at a time from the order detail page. The customer tracking page then offers a signed-token receipt confirmation; confirming receipt changes the order to `delivered` and records a final simulation event. These events are explicitly labeled as simulation, do not represent real courier activity, and never call courier booking or tracking APIs. The simulation service rejects all actions in production.
