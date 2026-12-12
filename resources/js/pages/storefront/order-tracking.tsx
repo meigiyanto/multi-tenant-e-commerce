@@ -1,4 +1,4 @@
-import { router } from '@inertiajs/react';
+import { Form, router } from '@inertiajs/react';
 import StorefrontShell from '@/layouts/storefront/storefront-shell';
 import { useEffect } from 'react';
 import { Package } from 'lucide-react';
@@ -25,6 +25,8 @@ type Props = {
         courier_received_by: string | null;
         tracking_events: { description: string; city: string; occurred_at: string }[];
         destination: string | null;
+        tracking_token: string;
+        customer_can_confirm_delivery: boolean;
         timeline: {
             milestones: { key: string; title: string; description: string; state: 'complete' | 'current' | 'upcoming' | 'cancelled'; at: string | null }[];
             courier_events: { description: string; city?: string; occurred_at: string }[];
@@ -124,6 +126,16 @@ export default function OrderTracking({ store, order }: Props) {
                             </div>
                         ) : null}
                         <div className="mt-8"><OrderLifecycleTimeline {...order.timeline} /></div>
+                        {order.customer_can_confirm_delivery ? (
+                            <div className="mt-5 rounded-lg border border-emerald-200 bg-emerald-50 p-4">
+                                <h2 className="font-semibold text-emerald-900">Paket sudah diterima?</h2>
+                                <p className="mt-1 text-sm text-emerald-800">Konfirmasikan hanya jika paket benar-benar sudah sampai kepada Anda. Ini adalah konfirmasi untuk simulasi pengiriman.</p>
+                                <Form action={'/track/' + order.order_number + '/confirm-delivery'} method="post" className="mt-3">
+                                    <input type="hidden" name="token" value={order.tracking_token} />
+                                    <button type="submit" className="w-full rounded-md bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white">Konfirmasi Pesanan Diterima</button>
+                                </Form>
+                            </div>
+                        ) : null}
                         <p className="mt-6 text-xs leading-5 text-slate-500">Delivery estimates are based on the selected courier service. Manifest updates are shown only when the courier provider makes them available.</p>
                         <a href="/track" className="mt-4 inline-flex text-sm font-medium text-blue-700 underline">Lacak pesanan lain</a>
                     </section>
