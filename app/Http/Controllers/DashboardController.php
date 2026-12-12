@@ -36,9 +36,12 @@ class DashboardController extends Controller
         $stores = $team->stores()->latest()->get();
         $storeIds = $stores->modelKeys();
         $orders = Order::query()->whereIn('store_id', $storeIds);
-        $paidRevenue = (string) (clone $orders)->where('payment_status', 'paid')->sum('total');
-        [$whole, $fraction] = array_pad(explode('.', $paidRevenue, 2), 2, '');
-        $paidRevenue = $whole.'.'.str_pad(substr($fraction, 0, 2), 2, '0');
+        $paidRevenueByCurrency = (clone $orders)->where('payment_status', 'paid')
+            ->selectRaw('currency, SUM(total) as amount')
+            ->groupBy('currency')
+            ->orderBy('currency')
+            ->get()
+            ->map(fn ($row): array => ['currency' => $row->currency, 'amount' => number_format((float) $row->amount, 2, '.', '')]);
 
         $storeSummaries = $stores->map(function (Store $store): array {
             $storeOrders = Order::query()->where('store_id', $store->id);
@@ -85,7 +88,7 @@ class DashboardController extends Controller
                 'total_orders' => (clone $orders)->count(),
                 'pending_orders' => (clone $orders)->where('status', 'pending')->count(),
                 'paid_orders' => (clone $orders)->where('payment_status', 'paid')->count(),
-                'paid_revenue' => $paidRevenue,
+                'paid_revenue_by_currency' => $paidRevenueByCurrency,
             ],
             'stores' => $storeSummaries,
             'recentOrders' => $recentOrders,
