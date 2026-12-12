@@ -106,7 +106,7 @@ class StoreOrderManagementTest extends TestCase
             'user_id' => $user->id,
             'from_status' => 'processing',
             'to_status' => 'shipped',
-            'note' => 'Handed to courier.',
+            'note' => 'Package handover confirmed by the store. Handed to courier.',
         ]);
     }
 
