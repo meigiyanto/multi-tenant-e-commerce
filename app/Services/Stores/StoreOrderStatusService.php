@@ -43,6 +43,12 @@ class StoreOrderStatusService
                 ]);
             }
 
+            if ($toStatus === 'shipped') {
+                throw ValidationException::withMessages([
+                    'status' => 'Confirm the physical courier handover through the shipment handover workflow.',
+                ]);
+            }
+
             if ($toStatus === 'shipped' && $lockedOrder->preparation_status !== 'ready') {
                 throw ValidationException::withMessages([
                     'status' => 'Complete the order preparation checklist before marking the order as shipped.',
