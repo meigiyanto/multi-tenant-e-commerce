@@ -186,7 +186,7 @@ class DashboardTest extends TestCase
         ]);
     }
 
-    private function activateMerchantWorkspace(User $user): void
+    private function activateMerchantWorkspace(User $user): Team
     {
         MerchantApplication::query()->create([
             'user_id' => $user->id,
