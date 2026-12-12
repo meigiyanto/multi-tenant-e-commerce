@@ -59,6 +59,13 @@ class ShipmentHandoverService
 
             $now = now();
             $fromStatus = $lockedOrder->status;
+            $etaUpdates = [];
+            if (preg_match('/(\d+)(?:\s*-\s*(\d+))?/', (string) $lockedOrder->shipping_etd, $matches) === 1) {
+                $minimumDays = (int) $matches[1];
+                $maximumDays = isset($matches[2]) ? (int) $matches[2] : $minimumDays;
+                $etaUpdates['estimated_delivery_start_at'] = $now->copy()->addDays($minimumDays);
+                $etaUpdates['estimated_delivery_end_at'] = $now->copy()->addDays(max($minimumDays, $maximumDays));
+            }
             $lockedOrder->update([
                 'status' => 'shipped',
                 'shipping_tracking_number' => trim((string) ($data['tracking_number'] ?? $lockedOrder->shipping_tracking_number)),
@@ -69,6 +76,7 @@ class ShipmentHandoverService
                 'shipping_handover_notes' => $data['shipping_handover_notes'] ?? null,
                 'shipping_handed_over_at' => $now,
                 'shipped_at' => $now,
+                ...$etaUpdates,
             ]);
 
             $lockedOrder->statusHistories()->create([
