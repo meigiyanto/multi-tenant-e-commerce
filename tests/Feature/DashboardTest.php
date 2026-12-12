@@ -36,6 +36,39 @@ class DashboardTest extends TestCase
         $response->assertOk();
     }
 
+    public function test_dashboard_shows_aggregated_metrics_and_stores_for_current_team(): void
+    {
+        $user = User::factory()->create();
+        $team = $this->activateMerchantWorkspace($user);
+        $firstStore = $team->stores()->create(['name' => 'Store One', 'slug' => 'store-one', 'currency' => 'IDR', 'status' => 'active']);
+        $secondStore = $team->stores()->create(['name' => 'Store Two', 'slug' => 'store-two', 'currency' => 'IDR', 'status' => 'draft']);
+        $otherTeam = Team::factory()->create();
+        $otherStore = $otherTeam->stores()->create(['name' => 'Outside Store', 'slug' => 'outside-store', 'currency' => 'IDR']);
+
+        foreach ([[$firstStore, 'ORD-ONE', 'paid', 'paid', '120000.00'], [$secondStore, 'ORD-TWO', 'pending', 'pending', '50000.00'], [$otherStore, 'ORD-OUTSIDE', 'paid', 'paid', '999999.00']] as [$store, $number, $status, $payment, $total]) {
+            \\App\\Models\\Order::query()->create([
+                'store_id' => $store->id, 'order_number' => $number, 'status' => $status, 'payment_status' => $payment,
+                'customer_name' => 'Customer', 'customer_email' => 'customer@example.test', 'customer_phone' => '08123456789',
+                'shipping_address' => 'Jalan Merdeka 1', 'shipping_city' => 'Jakarta', 'shipping_province' => 'DKI Jakarta',
+                'shipping_postal_code' => '10110', 'currency' => 'IDR', 'subtotal' => $total, 'shipping_amount' => '0.00',
+                'discount_amount' => '0.00', 'total' => $total, 'placed_at' => now(),
+            ]);
+        }
+
+        $this->actingAs($user)->get(route('dashboard'))->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('dashboard')
+            ->where('stats.total_stores', 2)
+            ->where('stats.active_stores', 1)
+            ->where('stats.total_orders', 2)
+            ->where('stats.pending_orders', 1)
+            ->where('stats.paid_orders', 1)
+            ->where('stats.paid_revenue', '120000.00')
+            ->has('stores', 2)
+            ->has('recentOrders', 2)
+            ->where('recentOrders.0.store_name', 'Store Two')
+        );
+    }
+
     public function test_dashboard_includes_pending_invitations_for_the_authenticated_user()
     {
         $owner = User::factory()->create(['name' => 'Taylor Otwell']);
@@ -164,5 +197,7 @@ class DashboardTest extends TestCase
         $team = Team::factory()->create(['name' => 'Merchant Workspace '.$user->id]);
         $team->members()->attach($user, ['role' => TeamRole::Owner->value]);
         $user->switchTeam($team);
+
+        return $team;
     }
 }
