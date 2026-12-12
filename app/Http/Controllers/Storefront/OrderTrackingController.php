@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Storefront;
 use App\Contracts\Shipping\ShippingProvider;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Models\ShipmentTrackingEvent;
 use App\Services\Orders\OrderTimelinePresenter;
+use App\Services\Shipping\ShipmentSimulationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Inertia\Inertia;
@@ -62,6 +64,21 @@ class OrderTrackingController extends Controller
             'orderNumber' => $order->order_number,
             'token' => $token,
         ]);
+    }
+
+    public function confirmSimulatedReceipt(Request $request, string $orderNumber, ShipmentSimulationService $simulationService): \Illuminate\Http\RedirectResponse
+    {
+        $token = (string) $request->input('token', '');
+        $appKey = (string) config('app.key');
+        abort_if($token === '' || $appKey === '', 404);
+        $expectedToken = hash_hmac('sha256', 'order-tracking|'.$orderNumber, $appKey);
+        abort_unless(hash_equals($expectedToken, $token), 404);
+
+        $order = Order::query()->where('order_number', $orderNumber)->firstOrFail();
+        $simulationService->confirmCustomerReceipt($order);
+
+        return to_route('storefront.orders.track', ['orderNumber' => $orderNumber, 'token' => $token])
+            ->with('success', 'Penerimaan paket berhasil dikonfirmasi.');
     }
 
     public function show(Request $request, string $orderNumber, ShippingProvider $shippingProvider): SymfonyResponse
@@ -122,7 +139,15 @@ class OrderTrackingController extends Controller
             ->sortBy('occurred_at')
             ->values();
 
-        $timeline = app(OrderTimelinePresenter::class)->present($order, $trackingEvents->all());
+        $simulationEvents = $order->shipmentTrackingEvents()->where('source', 'simulation')->get();
+        $timelineEvents = $simulationEvents->map(fn (ShipmentTrackingEvent $event): array => [
+            'description' => $event->description,
+            'city' => $event->city,
+            'occurred_at' => $event->occurred_at?->toISOString() ?? '',
+            'source' => 'simulation',
+            'status' => $event->status,
+        ])->all();
+        $timeline = app(OrderTimelinePresenter::class)->present($order, [...$trackingEvents->all(), ...$timelineEvents]);
 
         $response = Inertia::render('storefront/order-tracking', [
             'store' => [
@@ -148,6 +173,11 @@ class OrderTrackingController extends Controller
                 'courier_received_by' => data_get($tracking, 'delivery_status.pod_receiver'),
                 'tracking_events' => $trackingEvents,
                 'timeline' => $timeline,
+                'customer_can_confirm_delivery' => ! app()->environment('production')
+                    && $order->status === 'shipped'
+                    && $order->shipping_mode === 'simulation'
+                    && $order->shipping_handover_method === 'simulation'
+                    && $simulationEvents->contains('event_key', 'out_for_delivery'),
                 'destination' => $order->shipping_destination_label,
                 'history' => $order->statusHistories->map(fn ($history): array => [
                     'status' => $history->to_status,
