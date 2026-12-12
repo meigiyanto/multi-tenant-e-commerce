@@ -74,9 +74,11 @@ class OrderTimelinePresenter
             [
                 'key' => 'handover',
                 'title' => 'Paket diserahkan untuk pengiriman',
-                'description' => $shipped ? 'Toko telah menandai pesanan sebagai dikirim.' : 'Belum ada konfirmasi paket diserahkan untuk pengiriman.',
+                'description' => $shipped
+                    ? ($order->shipping_handover_method === 'simulation' ? 'Simulasi serah terima dicatat; paket tidak diserahkan kepada kurir sungguhan.' : 'Toko mengonfirmasi paket telah diserahkan kepada kurir atau petugas ekspedisi.')
+                    : 'Belum ada konfirmasi paket diserahkan untuk pengiriman.',
                 'state' => $cancelled ? 'cancelled' : ($shipped ? 'complete' : 'upcoming'),
-                'at' => $order->shipped_at?->toISOString(),
+                'at' => $order->shipping_handed_over_at?->toISOString() ?? $order->shipped_at?->toISOString(),
             ],
             [
                 'key' => 'carrier',
