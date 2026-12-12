@@ -83,3 +83,10 @@ Preparation moves from `not_started` to `in_progress` and then `ready`. The serv
 The customer tracking page and merchant order detail share the same lifecycle presentation. It combines the order creation time, payment transaction, shipment booking/tracking fields, order status history, courier manifest events (when live tracking is enabled), and the latest return/refund request. Pending stages are shown as pending; the application does not invent courier pickup, sorting, or administration events that the carrier has not supplied.
 
 A simulated shipment is clearly labeled as a simulation and is excluded from live tracking. Courier manifest lookups are performed only in production when `SHIPPING_TRACKING_ENABLED=true`, and are cached for five minutes. Return/refund milestones are based on the recorded request, review, return receipt, inspection, and resolution timestamps. Inventory is restored only when the existing return-inspection workflow records an accepted return; rejected goods are not shown as restored to sellable stock. Reverse-shipment booking is not yet integrated.
+
+
+## Shipment handover
+
+After preparation is marked ready, the store records the physical handover to the courier. The handover form records the method (courier pickup or store drop-off), tracking number, optional receiving officer, receipt/reference, notes, and timestamp. The order moves to `shipped` only through this handover workflow; the legacy direct status transition is rejected. The delivery ETA is calculated from the configured courier estimate when the handover is confirmed.
+
+Development can record a clearly labeled simulated handover only for a simulated shipment booking. It never contacts a courier provider and must not be treated as a real package receipt. Production rejects simulated handovers. Real pickup/drop-off records are merchant attestations; a provider webhook or verified tracking event should be integrated later if automatic proof of courier acceptance is required.
