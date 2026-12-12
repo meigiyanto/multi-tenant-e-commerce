@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\TeamRole;
 use App\Models\MerchantApplication;
+use App\Models\Order;
 use App\Models\Team;
 use App\Models\TeamInvitation;
 use App\Models\User;
@@ -46,7 +47,7 @@ class DashboardTest extends TestCase
         $otherStore = $otherTeam->stores()->create(['name' => 'Outside Store', 'slug' => 'outside-store', 'currency' => 'IDR']);
 
         foreach ([[$firstStore, 'ORD-ONE', 'paid', 'paid', '120000.00'], [$secondStore, 'ORD-TWO', 'pending', 'pending', '50000.00'], [$otherStore, 'ORD-OUTSIDE', 'paid', 'paid', '999999.00']] as [$store, $number, $status, $payment, $total]) {
-            \\App\\Models\\Order::query()->create([
+            Order::query()->create([
                 'store_id' => $store->id, 'order_number' => $number, 'status' => $status, 'payment_status' => $payment,
                 'customer_name' => 'Customer', 'customer_email' => 'customer@example.test', 'customer_phone' => '08123456789',
                 'shipping_address' => 'Jalan Merdeka 1', 'shipping_city' => 'Jakarta', 'shipping_province' => 'DKI Jakarta',
