@@ -7,7 +7,7 @@ type Milestone = {
     state: 'complete' | 'current' | 'upcoming' | 'cancelled';
     at: string | null;
 };
-type CourierEvent = { description: string; city?: string; occurred_at: string };
+type CourierEvent = { description: string; city?: string; occurred_at: string; source?: 'simulation' | 'provider'; status?: string };
 type Refund = {
     status: string;
     reason: string;
@@ -59,11 +59,12 @@ export default function OrderLifecycleTimeline({ milestones, courier_events, ref
             </ol>
             {courier_events.length ? (
                 <div className="mt-3 border-t pt-4">
-                    <div className="flex items-center gap-2 font-semibold"><Truck className="h-4 w-4" /> Riwayat aktual dari ekspedisi</div>
+                    <div className="flex items-center gap-2 font-semibold"><Truck className="h-4 w-4" /> {courier_events.some((event) => event.source === 'simulation') ? 'Riwayat simulasi pengiriman' : 'Riwayat aktual dari ekspedisi'}</div>
                     <ol className="mt-4 space-y-4">
                         {courier_events.map((event, index) => (
                             <li key={index} className="border-l-2 border-slate-200 pl-4">
                                 <p className="text-sm font-medium">{event.description || 'Pembaruan pengiriman'}</p>
+                                {event.source === 'simulation' ? <span className="mt-1 inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-[11px] text-amber-800">SIMULASI</span> : null}
                                 {event.city ? <p className="mt-1 text-xs text-slate-500">{event.city}</p> : null}
                                 <p className="mt-1 text-xs text-slate-500">{event.occurred_at || 'Waktu tidak tersedia'}</p>
                             </li>
