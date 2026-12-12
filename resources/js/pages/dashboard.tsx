@@ -21,7 +21,7 @@ type Props = {
     pendingInvitations?: DashboardInvitation[];
     team: { id: number; name: string; slug: string };
     storesUrl: string;
-    stats: { total_stores: number; active_stores: number; total_orders: number; pending_orders: number; paid_orders: number; paid_revenue: string };
+    stats: { total_stores: number; active_stores: number; total_orders: number; pending_orders: number; paid_orders: number; paid_revenue_by_currency: { currency: string; amount: string }[] };
     stores: StoreSummary[];
     recentOrders: RecentOrder[];
 };
@@ -66,8 +66,8 @@ export default function Dashboard({ pendingInvitations = [], team, storesUrl, st
                 </section>
 
                 <section className="rounded-xl border p-4">
-                    <p className="text-sm text-muted-foreground">Total omzet dari pesanan yang sudah dibayar</p>
-                    <p className="mt-2 text-2xl font-semibold tabular-nums">{money(stats.paid_revenue, stores[0]?.currency ?? 'IDR')}</p>
+                    <p className="text-sm text-muted-foreground">Omzet dari pesanan yang sudah dibayar</p>
+                    {stats.paid_revenue_by_currency.length ? <div className="mt-2 flex flex-wrap gap-6">{stats.paid_revenue_by_currency.map((item) => <div key={item.currency}><p className="text-2xl font-semibold tabular-nums">{money(item.amount, item.currency)}</p><p className="text-xs text-muted-foreground">{item.currency}</p></div>)}</div> : <p className="mt-2 text-sm text-muted-foreground">Belum ada pembayaran diterima.</p>}
                 </section>
 
                 <section className="space-y-3">
