@@ -28,6 +28,8 @@ class OrderTimelinePresenter
         $booked = $order->shipping_booking_status === 'booked';
         $bookingRecorded = $booked || filled($order->shipping_tracking_number);
         $preparationStatus = $order->preparation_status ?? 'not_started';
+        $simulationEvents = collect($courierEvents)->where('source', 'simulation');
+        $carrierReachedDelivery = collect($courierEvents)->contains(fn (array $event): bool => ($event['status'] ?? null) === 'out_for_delivery');
 
         $milestones = [
             [
@@ -83,16 +85,16 @@ class OrderTimelinePresenter
             [
                 'key' => 'carrier',
                 'title' => 'Proses di ekspedisi',
-                'description' => count($courierEvents) > 0
-                    ? 'Riwayat di bawah menampilkan pembaruan yang benar-benar diterbitkan ekspedisi.'
-                    : 'Belum ada pembaruan manifest dari ekspedisi. Detail administrasi internal ekspedisi mungkin tidak tersedia melalui API.',
-                'state' => $delivered ? 'complete' : ($shipped ? 'current' : 'upcoming'),
+                'description' => $simulationEvents->isNotEmpty()
+                    ? 'Perkembangan proses ekspedisi simulasi. Tidak ada paket atau kurir sungguhan yang terlibat.'
+                    : (count($courierEvents) > 0 ? 'Riwayat di bawah menampilkan pembaruan yang diterbitkan ekspedisi.' : 'Belum ada pembaruan manifest dari ekspedisi. Detail administrasi internal ekspedisi mungkin tidak tersedia melalui API.'),
+                'state' => $delivered || $carrierReachedDelivery ? 'complete' : ($shipped ? 'current' : 'upcoming'),
                 'at' => null,
             ],
             [
                 'key' => 'delivery',
                 'title' => 'Pengantaran ke customer',
-                'description' => $delivered ? 'Pesanan telah ditandai diterima customer.' : 'Menunggu proses pengantaran dan konfirmasi penerimaan.',
+                'description' => $delivered ? 'Customer telah mengonfirmasi paket diterima.' : ($carrierReachedDelivery ? 'Paket sedang diantarkan. Customer dapat mengonfirmasi setelah paket diterima.' : 'Menunggu proses pengantaran dan konfirmasi penerimaan.'),
                 'state' => $delivered ? 'complete' : ($shipped ? 'current' : 'upcoming'),
                 'at' => $order->delivered_at?->toISOString(),
             ],
