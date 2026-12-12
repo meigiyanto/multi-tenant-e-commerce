@@ -173,6 +173,7 @@ class OrderTrackingController extends Controller
                 'courier_received_by' => data_get($tracking, 'delivery_status.pod_receiver'),
                 'tracking_events' => $trackingEvents,
                 'timeline' => $timeline,
+                'tracking_token' => $token,
                 'customer_can_confirm_delivery' => ! app()->environment('production')
                     && $order->status === 'shipped'
                     && $order->shipping_mode === 'simulation'
