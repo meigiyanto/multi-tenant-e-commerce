@@ -358,6 +358,80 @@ class StoreOrderManagementTest extends TestCase
         ]);
     }
 
+    public function test_store_owner_can_confirm_real_courier_handover_and_mark_order_shipped(): void
+    {
+        [$user, $team, $store] = $this->ownedStore();
+        $order = $this->createOrder($store, 'ORD-HANDOVER-PICKUP', 'processing', 'paid');
+        $order->update([
+            'preparation_status' => 'ready',
+            'preparation_checklist' => ['items_verified' => true, 'stock_verified' => true, 'items_picked' => true, 'quality_checked' => true, 'packed' => true, 'label_prepared' => true, 'handover_ready' => true],
+        ]);
+
+        $this->actingAs($user)
+            ->post(route('teams.stores.orders.shipment.handover', ['team' => $team, 'store' => $store, 'order' => $order]), [
+                'shipping_handover_method' => 'pickup',
+                'tracking_number' => 'JNE123456789',
+                'shipping_handover_recipient' => 'Courier Officer',
+                'shipping_handover_reference' => 'PICKUP-001',
+                'shipping_handover_notes' => 'Package checked at pickup.',
+            ])
+            ->assertRedirect(route('teams.stores.orders.show', ['team' => $team->slug, 'store' => $store->id, 'order' => $order->id]));
+
+        $shipped = $order->fresh();
+        $this->assertSame('shipped', $shipped->status);
+        $this->assertSame('JNE123456789', $shipped->shipping_tracking_number);
+        $this->assertSame('pickup', $shipped->shipping_handover_method);
+        $this->assertSame('Courier Officer', $shipped->shipping_handover_recipient);
+        $this->assertNotNull($shipped->shipping_handed_over_at);
+        $this->assertDatabaseHas('order_status_histories', ['order_id' => $order->id, 'to_status' => 'shipped']);
+    }
+
+    public function test_simulated_shipment_can_only_use_simulated_handover_in_development(): void
+    {
+        [$user, $team, $store] = $this->ownedStore();
+        $order = $this->createOrder($store, 'ORD-HANDOVER-SIM', 'processing', 'paid');
+        $order->update([
+            'shipping_courier' => 'jne',
+            'shipping_service' => 'REG',
+            'preparation_status' => 'ready',
+            'preparation_checklist' => ['items_verified' => true, 'stock_verified' => true, 'items_picked' => true, 'quality_checked' => true, 'packed' => true, 'label_prepared' => true, 'handover_ready' => true],
+        ]);
+        app(ShipmentBookingService::class)->createSimulation($store, $order);
+
+        $this->actingAs($user)
+            ->post(route('teams.stores.orders.shipment.handover', ['team' => $team, 'store' => $store, 'order' => $order]), [
+                'shipping_handover_method' => 'pickup',
+                'tracking_number' => $order->fresh()->shipping_tracking_number,
+            ])
+            ->assertSessionHasErrors('shipping_handover_method');
+
+        $this->actingAs($user)
+            ->post(route('teams.stores.orders.shipment.handover', ['team' => $team, 'store' => $store, 'order' => $order]), [
+                'shipping_handover_method' => 'simulation',
+                'tracking_number' => $order->fresh()->shipping_tracking_number,
+            ])
+            ->assertRedirect();
+
+        $this->assertSame('shipped', $order->fresh()->status);
+        $this->assertSame('simulation', $order->fresh()->shipping_handover_method);
+    }
+
+    public function test_handover_cannot_be_confirmed_before_preparation_is_ready(): void
+    {
+        [$user, $team, $store] = $this->ownedStore();
+        $order = $this->createOrder($store, 'ORD-HANDOVER-NOT-READY', 'processing', 'paid');
+
+        $this->actingAs($user)
+            ->post(route('teams.stores.orders.shipment.handover', ['team' => $team, 'store' => $store, 'order' => $order]), [
+                'shipping_handover_method' => 'pickup',
+                'tracking_number' => 'JNE123456789',
+            ])
+            ->assertSessionHasErrors('shipping_handover_method');
+
+        $this->assertSame('processing', $order->fresh()->status);
+        $this->assertNull($order->fresh()->shipping_handed_over_at);
+    }
+
     private function ownedStore(): array
     {
         $user = User::factory()->create();
