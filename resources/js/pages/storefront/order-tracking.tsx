@@ -19,6 +19,8 @@ type Props = {
         shipping_courier: string | null;
         shipping_service: string | null;
         tracking_number: string | null;
+        shipping_mode: string | null;
+        is_simulated_shipment: boolean;
         tracking_url: string | null;
         tracking_status: string | null;
         courier_delivered_at: string | null;
@@ -68,6 +70,15 @@ export default function OrderTracking({ store, order }: Props) {
                                 <h1 className="text-2xl font-semibold">Track your order</h1>
                             </div>
                         </div>
+                        {order.is_simulated_shipment ? (
+                            <div className="mt-5 rounded-lg border border-amber-300 bg-amber-50 p-4 text-amber-950">
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <span className="rounded-full bg-amber-200 px-2 py-1 text-xs font-bold tracking-wide">SIMULASI</span>
+                                    <p className="font-semibold">Pesanan dummy — tidak ada pengiriman fisik</p>
+                                </div>
+                                <p className="mt-2 text-sm">Seluruh status ekspedisi, perjalanan kurir, dan konfirmasi penerimaan di halaman ini hanya untuk menguji alur Nuvora. Tidak ada paket yang diserahkan kepada ekspedisi atau dikirim ke alamat customer.</p>
+                            </div>
+                        ) : null}
                         <div className="mt-6 flex flex-wrap items-center gap-3 rounded-lg bg-slate-50 p-4">
                             <div className="min-w-0 flex-1">
                                 <p className="text-xs text-slate-500">Order number</p>
@@ -88,9 +99,9 @@ export default function OrderTracking({ store, order }: Props) {
                         <div className="mt-8">
                             <h2 className="font-semibold">Delivery details</h2>
                             <div className="mt-3 space-y-2 rounded-lg border p-4 text-sm">
-                                <p>{[order.shipping_courier, order.shipping_service].filter(Boolean).join(' · ') || 'Courier not assigned yet'}</p>
+                                <p>{order.is_simulated_shipment ? 'Ekspedisi simulasi · ' + (order.shipping_service ?? 'Layanan dummy') : [order.shipping_courier, order.shipping_service].filter(Boolean).join(' · ') || 'Courier not assigned yet'}</p>
                                 <div className="rounded-md bg-blue-50 p-3">
-                                    <p className="text-xs text-slate-600">Estimated delivery</p>
+                                    <p className="text-xs text-slate-600">{order.is_simulated_shipment ? 'Estimasi simulasi (bukan jadwal pengiriman nyata)' : 'Estimated delivery'}</p>
                                     <p className="mt-1 font-semibold">
                                         {order.estimated_delivery_start_at && order.estimated_delivery_end_at
                                             ? order.estimated_delivery_start_at === order.estimated_delivery_end_at
@@ -100,7 +111,7 @@ export default function OrderTracking({ store, order }: Props) {
                                     </p>
                                 </div>
                                 <div>
-                                    <p className="text-slate-500">Tracking number</p>
+                                    <p className="text-slate-500">{order.is_simulated_shipment ? 'Referensi simulasi (bukan nomor resi)' : 'Tracking number'}</p>
                                     <p className="font-semibold">{order.tracking_number ?? 'Not available yet'}</p>
                                 </div>
                                 {order.tracking_url ? (
@@ -129,14 +140,14 @@ export default function OrderTracking({ store, order }: Props) {
                         {order.customer_can_confirm_delivery ? (
                             <div className="mt-5 rounded-lg border border-emerald-200 bg-emerald-50 p-4">
                                 <h2 className="font-semibold text-emerald-900">Paket sudah diterima?</h2>
-                                <p className="mt-1 text-sm text-emerald-800">Konfirmasikan hanya jika paket benar-benar sudah sampai kepada Anda. Ini adalah konfirmasi untuk simulasi pengiriman.</p>
+                                <p className="mt-1 text-sm text-emerald-800">Ini pesanan dummy. Tombol ini hanya menguji perubahan status menjadi selesai di Nuvora; tidak menyatakan bahwa barang fisik telah diterima.</p>
                                 <Form action={'/track/' + order.order_number + '/confirm-delivery'} method="post" className="mt-3">
                                     <input type="hidden" name="token" value={order.tracking_token} />
-                                    <button type="submit" className="w-full rounded-md bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white">Konfirmasi Pesanan Diterima</button>
+                                    <button type="submit" className="w-full rounded-md bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white">Konfirmasi Penerimaan (Simulasi)</button>
                                 </Form>
                             </div>
                         ) : null}
-                        <p className="mt-6 text-xs leading-5 text-slate-500">Delivery estimates are based on the selected courier service. Manifest updates are shown only when the courier provider makes them available.</p>
+                        <p className="mt-6 text-xs leading-5 text-slate-500">{order.is_simulated_shipment ? 'Seluruh data perjalanan pada pesanan ini merupakan data simulasi dan bukan bukti pengiriman.' : 'Delivery estimates are based on the selected courier service. Manifest updates are shown only when the courier provider makes them available.'}</p>
                         <a href="/track" className="mt-4 inline-flex text-sm font-medium text-blue-700 underline">Lacak pesanan lain</a>
                     </section>
                 </div>
