@@ -166,6 +166,8 @@ class OrderTrackingController extends Controller
                 'shipping_courier' => $order->shipping_courier,
                 'shipping_service' => $order->shipping_service,
                 'tracking_number' => $order->shipping_tracking_number,
+                'shipping_mode' => $order->shipping_mode,
+                'is_simulated_shipment' => $order->shipping_mode === 'simulation' || $order->shipping_handover_method === 'simulation',
                 'tracking_url' => $order->shipping_tracking_url,
                 'tracking_status' => data_get($tracking, 'summary.status')
                     ?? data_get($tracking, 'delivery_status.status'),
