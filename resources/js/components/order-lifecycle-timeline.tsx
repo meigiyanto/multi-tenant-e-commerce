@@ -40,6 +40,12 @@ export default function OrderLifecycleTimeline({ milestones, courier_events, ref
     return (
         <section className="rounded-xl border bg-white p-4 sm:p-5">
             <h2 className="font-semibold">Timeline perjalanan pesanan</h2>
+            {courier_events.some((event) => event.source === 'simulation') ? (
+                <div className="mt-3 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
+                    <p className="font-semibold">SIMULASI — bukan pengiriman nyata</p>
+                    <p className="mt-1">Peristiwa ekspedisi di bawah dibuat oleh sistem untuk pengujian. Tidak ada paket fisik, petugas ekspedisi, atau kurir yang terlibat.</p>
+                </div>
+            ) : null}
             <ol className="mt-5 space-y-5">
                 {milestones.map((item) => (
                     <li key={item.key} className="flex gap-3">
