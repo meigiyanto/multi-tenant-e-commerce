@@ -131,6 +131,7 @@ class StoreOrderManagementTest extends TestCase
                 ->where('order.order_number', 'ORD-TRACK')
                 ->where('order.status', 'shipped')
                 ->where('order.tracking_number', 'JNE123456789')
+                ->where('order.is_simulated_shipment', false)
                 ->has('order.timeline.milestones', 8)
                 ->where('order.timeline.milestones.0.title', 'Pesanan dibuat')
                 ->where('order.timeline.milestones.2.state', 'complete'),
@@ -463,6 +464,8 @@ class StoreOrderManagementTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('order.customer_can_confirm_delivery', true)
+                ->where('order.is_simulated_shipment', true)
+                ->where('order.shipping_mode', 'simulation')
                 ->where('order.timeline.milestones.6.state', 'complete')
                 ->has('order.timeline.courier_events', 4),
             );
