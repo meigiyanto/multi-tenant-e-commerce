@@ -51,13 +51,19 @@ class MigrateLegacyStorefrontCustomers extends Command
         });
 
         $legacyUsers = (clone $legacyUsersQuery)->get(['users.id', 'users.email', 'users.current_team_id']);
-        $users = DB::table('users')
+        $usersQuery = DB::table('users')
             ->whereNull('current_team_id')
             ->whereNotExists(fn ($query) => $query->selectRaw('1')
                 ->from('platform_admins')->whereColumn('platform_admins.user_id', 'users.id'))
             ->whereNotExists(fn ($query) => $query->selectRaw('1')
-                ->from('team_members')->whereColumn('team_members.user_id', 'users.id'))
-            ->where(function ($query): void {
+                ->from('team_members')->whereColumn('team_members.user_id', 'users.id'));
+
+        if (Schema::hasTable('merchant_applications')) {
+            $usersQuery->whereNotExists(fn ($query) => $query->selectRaw('1')
+                ->from('merchant_applications')->whereColumn('merchant_applications.user_id', 'users.id'));
+        }
+
+        $users = $usersQuery->where(function ($query): void {
                 $query->whereExists(fn ($orders) => $orders->selectRaw('1')
                     ->from('orders')->whereColumn('orders.user_id', 'users.id')->whereNull('orders.customer_id'))
                     ->orWhereExists(fn ($carts) => $carts->selectRaw('1')
@@ -79,6 +85,9 @@ class MigrateLegacyStorefrontCustomers extends Command
             }
             if (DB::table('team_members')->where('user_id', $user->id)->exists()) {
                 $reasons[] = 'team membership exists';
+            }
+            if (Schema::hasTable('merchant_applications') && DB::table('merchant_applications')->where('user_id', $user->id)->exists()) {
+                $reasons[] = 'merchant application exists';
             }
             $this->warn("Manual review required for user {$user->id} ({$user->email}): ".implode(', ', $reasons ?: ['identity is not eligible for automatic mapping']).'.');
         }
@@ -158,6 +167,8 @@ class MigrateLegacyStorefrontCustomers extends Command
 
         $unresolvedOrders = DB::table('orders')->whereNull('customer_id')->count();
         $orphanedOrders = DB::table('orders')->whereNull('customer_id')->whereNull('user_id')->count();
+        $unresolvedLegacyCarts = DB::table('carts')->whereNull('customer_id')->whereNotNull('user_id')->count();
+        $anonymousCarts = DB::table('carts')->whereNull('customer_id')->whereNull('user_id')->count();
         $this->newLine();
         $this->info($apply ? 'Legacy customer mapping completed for eligible records.' : 'Dry-run only; no database rows were changed.');
         $this->table(['Metric', 'Count'], [
@@ -168,6 +179,8 @@ class MigrateLegacyStorefrontCustomers extends Command
             ['Carts mapped', $apply ? $linkedCarts : 'not applied'],
             ['Orders still missing customer_id', $unresolvedOrders],
             ['Orders with no legacy user_id (orphaned)', $orphanedOrders],
+            ['Legacy carts still missing customer_id', $unresolvedLegacyCarts],
+            ['Anonymous session carts (expected)', $anonymousCarts],
         ]);
 
         if (! $apply) {
@@ -175,6 +188,6 @@ class MigrateLegacyStorefrontCustomers extends Command
         }
         $this->comment('The command never deletes users, changes team memberships, clears user_id references, or guesses ownership from email alone.');
 
-        return $apply && $unresolvedOrders > 0 ? self::FAILURE : self::SUCCESS;
+        return $apply && ($unresolvedOrders > 0 || $unresolvedLegacyCarts > 0) ? self::FAILURE : self::SUCCESS;
     }
 }
