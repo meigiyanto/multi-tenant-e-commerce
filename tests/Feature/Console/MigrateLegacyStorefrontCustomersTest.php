@@ -5,6 +5,7 @@ namespace Tests\Feature\Console;
 use App\Models\Cart;
 use App\Models\Customer;
 use App\Models\Order;
+use App\Models\PlatformAdmin;
 use App\Models\Store;
 use App\Models\Team;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -50,19 +51,24 @@ class MigrateLegacyStorefrontCustomersTest extends TestCase
         $this->assertDatabaseCount('customers', 2);
     }
 
-    public function test_platform_and_merchant_users_are_not_automatically_mapped(): void
+    public function test_platform_admin_and_team_members_are_not_automatically_mapped(): void
     {
         $team = Team::factory()->create();
         $store = $team->stores()->create(['name' => 'Protected Store', 'slug' => 'protected-store']);
-        $userId = $this->legacyUser('merchant@example.test');
-        $team->members()->attach($userId, ['role' => 'owner']);
-        $order = $this->order($store, $userId, 'ORD-PROTECTED-USER');
+        $merchantUserId = $this->legacyUser('merchant@example.test');
+        $team->members()->attach($merchantUserId, ['role' => 'owner']);
+        $platformUserId = $this->legacyUser('platform@example.test');
+        PlatformAdmin::query()->create(['user_id' => $platformUserId]);
+        $merchantOrder = $this->order($store, $merchantUserId, 'ORD-PROTECTED-MERCHANT');
+        $platformOrder = $this->order($store, $platformUserId, 'ORD-PROTECTED-PLATFORM');
 
         $this->artisan('customers:migrate-legacy', ['--apply' => true])->assertExitCode(1);
 
         $this->assertDatabaseCount('customers', 0);
-        $this->assertDatabaseHas('orders', ['id' => $order->id, 'customer_id' => null, 'user_id' => $userId]);
-        $this->assertDatabaseHas('users', ['id' => $userId, 'email' => 'merchant@example.test']);
+        $this->assertDatabaseHas('orders', ['id' => $merchantOrder->id, 'customer_id' => null, 'user_id' => $merchantUserId]);
+        $this->assertDatabaseHas('orders', ['id' => $platformOrder->id, 'customer_id' => null, 'user_id' => $platformUserId]);
+        $this->assertDatabaseHas('users', ['id' => $merchantUserId, 'email' => 'merchant@example.test']);
+        $this->assertDatabaseHas('users', ['id' => $platformUserId, 'email' => 'platform@example.test']);
     }
 
     public function test_orphaned_orders_are_reported_and_block_completion(): void
