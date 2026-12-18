@@ -8,6 +8,7 @@ use App\Models\Team;
 use App\Models\User;
 use App\Notifications\Storefront\VerifyCustomerEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
