@@ -63,13 +63,23 @@ record's numeric ID.
 
 ## 4. Core commerce ownership
 
-For authenticated checkout, each cart and order belongs to exactly one store
-and one customer. The required ownership tuple is
-`(store_id, customer_id)`. A customer can only view or mutate their own carts
-and orders within the active store.
+Every cart and order belongs to exactly one store. A cart may exist before
+customer authentication and is then bound to its store and opaque
+`session_id`; its `customer_id` remains null until a customer signs in.
+After authentication, the cart may be linked only to a customer belonging to
+the same store. A cart already owned by another customer must never be reused.
 
-Guest carts are out of scope for the initial rebuild. Checkout requires a
-customer session. This keeps ownership and payment state explicit.
+Guest checkout is out of scope. Checkout requires an authenticated customer
+session and every newly created order must have a non-null `customer_id`.
+Order customer name, email, phone, and shipping details remain immutable
+snapshots. Historical orders may temporarily retain a null `customer_id`
+while the separately reviewed legacy mapping process is pending; those rows
+must be reported and must not be guessed from snapshot email alone.
+
+The legacy `user_id` columns on carts and orders are compatibility references
+only. New storefront checkout must set order `user_id` to null. Existing
+`user_id` values remain intact until customer mapping is reconciled and a
+separate migration to retire those references is reviewed.
 
 Catalog, variants, inventory, carts, orders, order items, payments, and
 fulfilments must all be store-scoped. Child records must be validated against
@@ -85,6 +95,9 @@ schema to modify casually.
 - Never disable foreign-key checks or null historical order ownership merely
   to get a migration through.
 - Keep existing order/payment totals, statuses, timestamps, and references.
+- Keep legacy `user_id` foreign-key values intact while customer ownership is
+  backfilled and reconciled; retire the old columns only in a later reviewed
+  migration.
 - Build a separately executable migration/import process that maps each
   eligible legacy customer to a customer record per store.
 - One legacy user may map to multiple customer records when that person has
@@ -98,7 +111,11 @@ schema to modify casually.
 
 The conversion must be repeatable or safely resumable, transactional in
 bounded batches, and tested against a copy of the legacy database before any
-production execution.
+production execution. The current `customers:migrate-legacy` command provides
+a dry-run by default; review its conflicts and unresolved-order counts, take
+a database backup, and only then use `--apply`. It preserves source
+`user_id` values. It does not resolve orders without a trustworthy legacy
+user mapping.
 
 ## 6. Implementation sequence
 
@@ -131,6 +148,8 @@ At minimum, automated tests must prove:
 - a customer has no team membership and no `current_team_id` attribute;
 - the same email can register in two different stores;
 - duplicate email in the same store is rejected;
+- an anonymous session cart is isolated by store and cannot be checked out
+  without an authenticated customer;
 - a customer cannot access another customer's cart or order;
 - a customer cannot access another store's catalog, cart, or order by changing
   a URL or numeric ID;
