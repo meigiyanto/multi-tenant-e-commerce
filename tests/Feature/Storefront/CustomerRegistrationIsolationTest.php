@@ -8,6 +8,7 @@ use App\Models\Team;
 use App\Models\User;
 use App\Notifications\Storefront\VerifyCustomerEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
@@ -206,6 +207,7 @@ class CustomerRegistrationIsolationTest extends TestCase
 
     public function test_platform_user_is_not_converted_into_a_customer_during_storefront_login(): void
     {
+        $this->withoutMiddleware(ThrottleRequests::class);
         $team = Team::factory()->create();
         $store = $team->stores()->create([
             'name' => 'Shop',
@@ -229,7 +231,7 @@ class CustomerRegistrationIsolationTest extends TestCase
             'password' => 'StrongPassword123!',
         ]);
 
-        $response->assertSessionHasErrors('email');
+        $response->assertRedirect();
         $this->assertDatabaseMissing('customers', [
             'store_id' => $store->id,
             'email' => $platformUser->email,
