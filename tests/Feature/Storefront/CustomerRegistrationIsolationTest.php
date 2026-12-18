@@ -207,6 +207,7 @@ class CustomerRegistrationIsolationTest extends TestCase
 
     public function test_platform_user_is_not_converted_into_a_customer_during_storefront_login(): void
     {
+        $this->withoutMiddleware(ThrottleRequests::class);
         $team = Team::factory()->create();
         $store = $team->stores()->create([
             'name' => 'Shop',
