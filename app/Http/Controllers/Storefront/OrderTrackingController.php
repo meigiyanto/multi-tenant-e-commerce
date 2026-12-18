@@ -16,7 +16,7 @@ use Throwable;
 
 class OrderTrackingController extends Controller
 {
-    public function lookupForm(): SymfonyResponse
+    public function showLookupForm(): SymfonyResponse
     {
         return Inertia::render('storefront/order-tracking-lookup')->toResponse(request());
     }
