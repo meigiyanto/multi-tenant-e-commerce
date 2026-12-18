@@ -2,12 +2,14 @@ import { Head, useForm } from '@inertiajs/react';
 import { PackageSearch } from 'lucide-react';
 import type { FormEvent } from 'react';
 
+type LookupForm = { order_number: string; contact: string; lookup?: string };
+
 export default function OrderTrackingLookup() {
-    const form = useForm({ order_number: '', contact: '' });
+    const form = useForm<LookupForm>({ order_number: '', contact: '' });
 
     const submit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-        form.post(route('storefront.orders.track.lookup.submit'));
+        form.post('/track');
     };
 
     return (
