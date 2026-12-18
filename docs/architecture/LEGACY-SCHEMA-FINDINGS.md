@@ -8,7 +8,7 @@ not an endorsement of the legacy design.
 | Area | Current schema | Rebuild requirement |
 |---|---|---|
 | Stores | `stores.team_id` is required | Keep store ownership with the merchant/team; do not attach customers to teams |
-| Customers | A later migration creates `customers` and adds nullable ownership columns | Create customer identity before commerce tables in the clean schema |
+| Customers | A later additive migration creates `customers`, then adds composite ownership foreign keys to existing carts and orders | Keep `UNIQUE(store_id, email)` and `UNIQUE(store_id, id)`; do not reorder already-recorded migrations |
 | Carts | `carts.user_id` nullable plus `session_id`; later `customer_id` nullable | A cart is always store-scoped. Before login it is session-bound; after login it may be linked to a same-store customer. Guest checkout remains disabled. |
 | Orders | `orders.user_id` nullable; later `customer_id` nullable; customer details are also snapshotted | New checkout orders must reference a same-store `customer_id`. Existing null `customer_id` rows remain transitional until safely mapped; preserve their `user_id` reference and customer snapshots. |
 | Auth | Separate customer guard/provider already exists in config | Preserve the separation, then remove any runtime legacy-user fallback |
