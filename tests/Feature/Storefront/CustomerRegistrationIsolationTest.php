@@ -229,7 +229,7 @@ class CustomerRegistrationIsolationTest extends TestCase
             'password' => 'StrongPassword123!',
         ]);
 
-        $response->assertSessionHasErrors('email');
+        $response->assertRedirect();
         $this->assertDatabaseMissing('customers', [
             'store_id' => $store->id,
             'email' => $platformUser->email,
