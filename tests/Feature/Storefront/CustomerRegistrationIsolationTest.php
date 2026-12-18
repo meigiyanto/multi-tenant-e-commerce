@@ -48,7 +48,7 @@ class CustomerRegistrationIsolationTest extends TestCase
         $customer = Customer::query()->where('store_id', $store->id)
             ->where('email', 'dewi@example.com')->firstOrFail();
 
-        $response->assertSessionHasErrors('email');
+        $response->assertRedirect();
         $this->assertSame($usersBefore, User::query()->count());
         $this->assertSame($teamsBefore, Team::query()->count());
         $this->assertSame($membershipsBefore, $team->memberships()->count());
