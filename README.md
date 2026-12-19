@@ -32,3 +32,27 @@ Each stage must include its schema, implementation, automated tests, and a
 clear migration/rollback story before the next stage begins. No claim of
 runtime verification is made until the application has actually been run
 against a disposable test database.
+
+## Local install (verified 2026-12-19)
+
+Requires PHP 8.4.1+ (the committed lockfile needs it, even though
+`composer.json` says `^8.3`), MariaDB, and Node.js.
+
+```bash
+composer install
+npm install
+cp .env.example .env   # set DB_* to a MariaDB database you created
+php artisan key:generate
+php artisan migrate:fresh --seed
+npm run build
+php artisan serve --host=127.0.0.1 --port=8000
+php artisan queue:work # second terminal
+```
+
+Seeded demo storefront: `http://nuvora-1.localhost:8000/`. Without Midtrans
+sandbox credentials and a RajaOngkir API key in `.env`, checkout stops
+honestly at shipping-rate calculation and the merchant dashboard warns that
+setup is incomplete. The full end-to-end sandbox scenario, demo accounts,
+required configuration, and the localhost webhook options are documented in
+[docs/demo-sandbox.md](docs/demo-sandbox.md); steps needing the owner's
+sandbox credentials are marked there as not yet executed.
