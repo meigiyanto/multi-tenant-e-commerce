@@ -8,13 +8,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable([
     'store_id', 'customer_id', 'label', 'type', 'recipient_name', 'phone',
-    'address', 'city', 'province', 'postal_code', 'is_default',
+    'address', 'city', 'province', 'postal_code',
+    'shipping_destination_id', 'shipping_destination_label', 'is_default',
 ])]
 class CustomerAddress extends Model
 {
     protected function casts(): array
     {
-        return ['is_default' => 'boolean'];
+        return ['is_default' => 'boolean', 'shipping_destination_id' => 'integer'];
     }
 
     /** @return BelongsTo<Customer, $this> */

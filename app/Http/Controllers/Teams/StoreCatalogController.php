@@ -116,6 +116,10 @@ class StoreCatalogController extends Controller
                 'price' => $product->price,
                 'compare_at_price' => $product->compare_at_price,
                 'track_inventory' => $product->track_inventory,
+                'weight_grams' => $product->weight_grams,
+                'length_cm' => $product->length_cm,
+                'width_cm' => $product->width_cm,
+                'height_cm' => $product->height_cm,
                 'variants' => $product->variants->map(fn (ProductVariant $variant) => [
                     'id' => $variant->id, 'name' => $variant->name, 'sku' => $variant->sku,
                     'options' => $variant->options ?? [], 'price' => $variant->price,
@@ -273,6 +277,11 @@ class StoreCatalogController extends Controller
             'price' => ['required', 'numeric', 'min:0', 'max:999999999999.99'],
             'compare_at_price' => ['nullable', 'numeric', 'gte:price', 'max:999999999999.99'],
             'track_inventory' => ['required', 'boolean'],
+            'weight_grams' => ['nullable', 'integer', 'min:1', 'max:1000000'],
+            // Dimensions are all-or-nothing: volumetric weight needs all three.
+            'length_cm' => ['nullable', 'integer', 'min:1', 'max:1000', 'required_with:width_cm,height_cm'],
+            'width_cm' => ['nullable', 'integer', 'min:1', 'max:1000', 'required_with:length_cm,height_cm'],
+            'height_cm' => ['nullable', 'integer', 'min:1', 'max:1000', 'required_with:length_cm,width_cm'],
             'variants' => ['nullable', 'array', 'min:1', 'max:100'],
             'variants.*.id' => ['nullable', 'integer'],
             'variants.*.name' => ['required', 'string', 'max:120'],
@@ -303,6 +312,10 @@ class StoreCatalogController extends Controller
             'price' => $data['price'],
             'compare_at_price' => $data['compare_at_price'] ?? null,
             'track_inventory' => (bool) $data['track_inventory'],
+            'weight_grams' => $data['weight_grams'] ?? $product?->weight_grams ?? 1000,
+            'length_cm' => $data['length_cm'] ?? null,
+            'width_cm' => $data['width_cm'] ?? null,
+            'height_cm' => $data['height_cm'] ?? null,
         ];
     }
 

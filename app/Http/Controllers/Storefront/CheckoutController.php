@@ -89,6 +89,8 @@ class CheckoutController extends Controller
                 'shipping_city' => $defaultAddress->city,
                 'shipping_province' => $defaultAddress->province,
                 'shipping_postal_code' => $defaultAddress->postal_code ?? '',
+                'shipping_destination_id' => $defaultAddress->shipping_destination_id,
+                'shipping_destination_label' => $defaultAddress->shipping_destination_label,
                 'address_label' => $defaultAddress->label,
                 'recipient_name' => $defaultAddress->recipient_name,
                 'address_phone' => $defaultAddress->phone,
@@ -113,11 +115,40 @@ class CheckoutController extends Controller
             'shipping_city' => ['required', 'string', 'max:120'],
             'shipping_province' => ['required', 'string', 'max:120'],
             'shipping_destination_id' => ['required', 'integer', 'min:1'],
-            'shipping_destination_label' => ['required', 'string', 'max:180'],
+            // Only a search hint; the stored label is resolved server-side.
+            'shipping_destination_label' => ['nullable', 'string', 'max:180'],
             'shipping_courier' => ['required', 'string', 'max:40'],
             'shipping_service' => ['required', 'string', 'max:80'],
             'customer_note' => ['nullable', 'string', 'max:2000'],
         ]);
+
+        $destinationId = (int) $data['shipping_destination_id'];
+        if ($defaultAddress->shipping_destination_id === $destinationId && filled($defaultAddress->shipping_destination_label)) {
+            // Destination verified when the address was saved; trust the
+            // stored record, not anything the client sent now.
+            $destinationLabel = $defaultAddress->shipping_destination_label;
+            $data['shipping_city'] = $defaultAddress->city;
+            $data['shipping_province'] = $defaultAddress->province;
+        } else {
+            $destination = $this->shipping->verifiedDestination($destinationId, $data['shipping_destination_label'] ?? null);
+            $destinationLabel = $destination['label'];
+            if ($destination['city_name'] !== '') {
+                $data['shipping_city'] = $destination['city_name'];
+            }
+            if ($destination['province_name'] !== '') {
+                $data['shipping_province'] = $destination['province_name'];
+            }
+            // Store the verified destination back on the saved address so
+            // the next checkout is prefilled (legacy fallback addresses
+            // without an ID cannot be updated).
+            if ($defaultAddress->exists) {
+                $defaultAddress->update([
+                    'shipping_destination_id' => $destinationId,
+                    'shipping_destination_label' => $destinationLabel,
+                ]);
+            }
+        }
+        unset($data['shipping_destination_label']);
 
         /** @var array{customer_name: string, customer_email: string, customer_phone: string, shipping_address: string, shipping_city: string, shipping_province: string, shipping_postal_code: string, customer_note?: string|null} $checkoutData */
         $checkoutData = [
@@ -136,10 +167,9 @@ class CheckoutController extends Controller
             ->with('items.product')
             ->firstOrFail();
 
-        $destinationId = (int) $data['shipping_destination_id'];
         $rate = $this->shipping->selectedRate($store, $cart, $destinationId, $data['shipping_courier'], $data['shipping_service']);
         $weight = $this->shipping->weight($cart);
-        $order = $this->checkout->place($store, $this->cartSessions->id($request), $checkoutData, $rate, $destinationId, $data['shipping_destination_label'], $weight, $user);
+        $order = $this->checkout->place($store, $this->cartSessions->id($request), $checkoutData, $rate, $destinationId, $destinationLabel, $weight, $user);
 
         app(PlatformNotificationService::class)->notifyAdmins([
             'event' => 'order_created', 'title' => 'New order received',

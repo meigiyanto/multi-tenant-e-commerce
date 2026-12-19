@@ -16,6 +16,7 @@ type Props = {
         active_products: number;
     };
     unreadNotifications: number;
+    setupWarnings: { key: string; message: string }[];
     recentOrders: {
         id: number;
         order_number: string;
@@ -43,7 +44,7 @@ function statusVariant(status: string): 'default' | 'secondary' | 'destructive' 
     return 'outline';
 }
 
-export default function StoreDashboard({ team, store, stats, recentOrders, unreadNotifications }: Props) {
+export default function StoreDashboard({ team, store, stats, recentOrders, unreadNotifications, setupWarnings }: Props) {
     const base = '/settings/teams/' + team.slug + '/stores/' + store.id;
     const cards = [
         {
@@ -99,6 +100,20 @@ export default function StoreDashboard({ team, store, stats, recentOrders, unrea
                         </div>
                     </div>
                 </div>
+
+                {setupWarnings.length > 0 ? (
+                    <section className="rounded-xl border border-amber-300 bg-amber-50 p-4 sm:p-5" role="alert">
+                        <h2 className="font-semibold text-amber-900">Store setup incomplete</h2>
+                        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-amber-900">
+                            {setupWarnings.map((warning) => (
+                                <li key={warning.key}>{warning.message}</li>
+                            ))}
+                        </ul>
+                        <Button asChild variant="outline" size="sm" className="mt-3">
+                            <Link href={base + '/settings'}>Open store settings</Link>
+                        </Button>
+                    </section>
+                ) : null}
 
                 <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                     {cards.map((card) => {

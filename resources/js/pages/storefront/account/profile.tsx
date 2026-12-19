@@ -15,7 +15,18 @@ type CustomerAddress = {
     city: string;
     province: string;
     postal_code: string | null;
+    shipping_destination_id: number | null;
+    shipping_destination_label: string | null;
     is_default: boolean;
+};
+type Destination = {
+    id: number;
+    label: string;
+    province_name?: string;
+    city_name?: string;
+    province?: string;
+    city?: string;
+    zip_code?: string;
 };
 type Props = {
     store: { name: string };
@@ -53,8 +64,46 @@ export default function CustomerProfile({ store, profile, avatar_url, addresses 
         city: '',
         province: '',
         postal_code: '',
+        shipping_destination_id: '' as string,
+        shipping_destination_label: '',
         is_default: addresses.length === 0,
     });
+    const [destinationQuery, setDestinationQuery] = useState('');
+    const [destinations, setDestinations] = useState<Destination[]>([]);
+    const [destinationError, setDestinationError] = useState('');
+    useEffect(() => {
+        if (addressForm.data.shipping_destination_id || destinationQuery.trim().length < 3) {
+            setDestinations([]);
+            return;
+        }
+        const timer = window.setTimeout(async () => {
+            try {
+                const response = await fetch('/shipping/destinations?search=' + encodeURIComponent(destinationQuery), {
+                    headers: { Accept: 'application/json' },
+                });
+                const payload = await response.json();
+                if (!response.ok) throw new Error(payload.message || 'Failed to search destinations.');
+                setDestinations(payload.data || []);
+                setDestinationError('');
+            } catch (error) {
+                setDestinationError(error instanceof Error ? error.message : 'Failed to search destinations.');
+            }
+        }, 350);
+        return () => window.clearTimeout(timer);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [destinationQuery, addressForm.data.shipping_destination_id]);
+    const selectDestination = (destination: Destination) => {
+        addressForm.setData((data) => ({
+            ...data,
+            shipping_destination_id: String(destination.id),
+            shipping_destination_label: destination.label,
+            city: destination.city_name || destination.city || data.city,
+            province: destination.province_name || destination.province || data.province,
+            postal_code: data.postal_code || destination.zip_code || '',
+        }));
+        setDestinationQuery(destination.label);
+        setDestinations([]);
+    };
     const submitProfile = (event: FormEvent) => {
         event.preventDefault();
         profileForm.transform((data) => ({ ...data, _method: 'patch' }));
@@ -67,13 +116,14 @@ export default function CustomerProfile({ store, profile, avatar_url, addresses 
     };
     const submitAddress = (event: FormEvent) => {
         event.preventDefault();
-        const options = { preserveScroll: true, onSuccess: () => { addressForm.reset(); addressForm.setData('is_default', false); setEditingAddressId(null); }, onError: () => toast.error('Unable to save this address. Please check the highlighted fields.') };
+        const options = { preserveScroll: true, onSuccess: () => { addressForm.reset(); addressForm.setData('is_default', false); setEditingAddressId(null); setDestinationQuery(''); }, onError: () => toast.error('Unable to save this address. Please check the highlighted fields.') };
         if (editingAddressId) addressForm.patch('/account/addresses/' + editingAddressId, options);
         else addressForm.post('/account/addresses', options);
     };
     const editAddress = (address: CustomerAddress) => {
         setEditingAddressId(address.id);
-        addressForm.setData({ label: address.label, type: address.type, recipient_name: address.recipient_name, phone: address.phone, address: address.address, city: address.city, province: address.province, postal_code: address.postal_code ?? '', is_default: address.is_default });
+        addressForm.setData({ label: address.label, type: address.type, recipient_name: address.recipient_name, phone: address.phone, address: address.address, city: address.city, province: address.province, postal_code: address.postal_code ?? '', shipping_destination_id: address.shipping_destination_id ? String(address.shipping_destination_id) : '', shipping_destination_label: address.shipping_destination_label ?? '', is_default: address.is_default });
+        setDestinationQuery(address.shipping_destination_label ?? '');
     };
 
     return (
@@ -190,6 +240,7 @@ export default function CustomerProfile({ store, profile, avatar_url, addresses 
                                             </p>
                                             <p className="mt-1 whitespace-pre-line text-sm text-slate-600">{address.address}</p>
                                             <p className="mt-1 text-sm text-slate-600">{[address.city, address.province, address.postal_code].filter(Boolean).join(', ')}</p>
+                                            {address.shipping_destination_label ? <p className="mt-1 text-xs text-slate-500">Courier destination: {address.shipping_destination_label}</p> : <p className="mt-1 text-xs text-amber-700">No courier destination saved yet — you will be asked to select one at checkout.</p>}
                                         </div>
                                         <div className="flex shrink-0 flex-wrap gap-2">
                                             <button type="button" onClick={() => editAddress(address)} className="rounded-md border border-black/15 px-3 py-2 text-xs font-medium hover:bg-slate-50">Edit</button>
@@ -302,6 +353,34 @@ export default function CustomerProfile({ store, profile, avatar_url, addresses 
                             <input id="province" value={addressForm.data.province} onChange={(event) => addressForm.setData('province', event.target.value)} required className={inputClass} />
                             {addressForm.errors.province ? <p className="mt-1 text-xs text-rose-600">{addressForm.errors.province}</p> : null}
                         </div>
+                        <div className="relative sm:col-span-2">
+                            <label htmlFor="shipping_destination" className={labelClass}>
+                                Courier destination city / district
+                            </label>
+                            <input
+                                id="shipping_destination"
+                                value={destinationQuery}
+                                onChange={(event) => {
+                                    setDestinationQuery(event.target.value);
+                                    addressForm.setData((data) => ({ ...data, shipping_destination_id: '', shipping_destination_label: '' }));
+                                }}
+                                placeholder="Search city, district, or postal code"
+                                autoComplete="off"
+                                className={inputClass}
+                            />
+                            {destinations.length ? (
+                                <div className="absolute z-20 mt-1 max-h-56 w-full overflow-y-auto rounded-md border border-black/10 bg-white shadow-lg">
+                                    {destinations.map((destination) => (
+                                        <button key={destination.id} type="button" onClick={() => selectDestination(destination)} className="block w-full border-b border-black/5 px-3 py-2.5 text-left text-sm last:border-0 hover:bg-slate-50">
+                                            {destination.label}
+                                        </button>
+                                    ))}
+                                </div>
+                            ) : null}
+                            {addressForm.data.shipping_destination_id ? <p className="mt-1 text-xs text-emerald-700">Saved with this address and prefilled at checkout.</p> : <p className="mt-1 text-xs text-slate-500">Optional now; selecting it here makes checkout faster.</p>}
+                            {destinationError ? <p className="mt-1 text-xs text-rose-600">{destinationError}</p> : null}
+                            {addressForm.errors.shipping_destination_id ? <p className="mt-1 text-xs text-rose-600">{addressForm.errors.shipping_destination_id}</p> : null}
+                        </div>
                         <div>
                             <label htmlFor="postal_code" className={labelClass}>
                                 Postal code
@@ -326,7 +405,7 @@ export default function CustomerProfile({ store, profile, avatar_url, addresses 
                                 {addressForm.processing ? 'Saving...' : editingAddressId ? 'Save changes' : 'Add address'}
                             </button>
                         </div>
-                        {editingAddressId ? <button type="button" onClick={() => { setEditingAddressId(null); addressForm.reset(); }} className="rounded-md border border-black/15 px-5 py-3 text-sm font-semibold">Cancel editing</button> : null}
+                        {editingAddressId ? <button type="button" onClick={() => { setEditingAddressId(null); addressForm.reset(); setDestinationQuery(''); }} className="rounded-md border border-black/15 px-5 py-3 text-sm font-semibold">Cancel editing</button> : null}
                     </form>
                 </section>
             </div>

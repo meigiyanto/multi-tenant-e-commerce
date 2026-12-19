@@ -51,8 +51,24 @@ class TeamSeeder extends Seeder
                     'status' => 'draft',
                     'timezone' => 'Asia/Jakarta',
                     'currency' => 'IDR',
+                    // Demo shipping origin (Gambir, Jakarta Pusat) so the
+                    // seeded store can be activated and quote rates once a
+                    // real RajaOngkir API key is configured. Verify or
+                    // change it in store settings before real use.
+                    'settings' => [
+                        'shipping' => [
+                            'origin_destination_id' => 31711,
+                            'origin_destination_name' => 'Gambir, Jakarta Pusat, DKI Jakarta 10110',
+                        ],
+                    ],
                 ],
             );
+            if ((int) data_get($store->settings ?? [], 'shipping.origin_destination_id', 0) < 1) {
+                $settings = $store->settings ?? [];
+                data_set($settings, 'shipping.origin_destination_id', 31711);
+                data_set($settings, 'shipping.origin_destination_name', 'Gambir, Jakarta Pusat, DKI Jakarta 10110');
+                $store->update(['settings' => $settings]);
+            }
             $platformDomains->ensureFor($store);
         }
     }

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Storefront\CustomerProfileUpdateRequest;
 use App\Models\Customer;
 use App\Models\CustomerAddress;
+use App\Services\Shipping\ShippingQuoteService;
 use App\Support\Stores\StoreContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -33,6 +34,8 @@ class CustomerProfileController extends Controller
                     'recipient_name' => $address->recipient_name, 'phone' => $address->phone,
                     'address' => $address->address, 'city' => $address->city,
                     'province' => $address->province, 'postal_code' => $address->postal_code,
+                    'shipping_destination_id' => $address->shipping_destination_id,
+                    'shipping_destination_label' => $address->shipping_destination_label,
                     'is_default' => $address->is_default,
                 ]),
         ]);
@@ -96,8 +99,11 @@ class CustomerProfileController extends Controller
             'city' => ['required', 'string', 'max:120'],
             'province' => ['required', 'string', 'max:120'],
             'postal_code' => ['nullable', 'string', 'max:30'],
+            'shipping_destination_id' => ['nullable', 'integer', 'min:1', 'required_with:shipping_destination_label'],
+            'shipping_destination_label' => ['nullable', 'string', 'max:180', 'required_with:shipping_destination_id'],
             'is_default' => ['sometimes', 'boolean'],
         ]);
+        $data = $this->withVerifiedDestination($data);
         DB::transaction(function () use ($customer, $store, $data): void {
             $makeDefault = (bool) ($data['is_default'] ?? false) || ! $customer->addresses()->exists();
             if ($makeDefault) {
@@ -110,6 +116,7 @@ class CustomerProfileController extends Controller
         });
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Address added successfully.')]);
+
         return back();
     }
 
@@ -128,8 +135,11 @@ class CustomerProfileController extends Controller
             'city' => ['required', 'string', 'max:120'],
             'province' => ['required', 'string', 'max:120'],
             'postal_code' => ['nullable', 'string', 'max:30'],
+            'shipping_destination_id' => ['nullable', 'integer', 'min:1', 'required_with:shipping_destination_label'],
+            'shipping_destination_label' => ['nullable', 'string', 'max:180', 'required_with:shipping_destination_id'],
             'is_default' => ['sometimes', 'boolean'],
         ]);
+        $data = $this->withVerifiedDestination($data);
         DB::transaction(function () use ($customer, $record, $data): void {
             $makeDefault = (bool) ($data['is_default'] ?? false) || $record->is_default;
             if ($makeDefault) {
@@ -142,6 +152,7 @@ class CustomerProfileController extends Controller
         });
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Address updated successfully.')]);
+
         return back();
     }
 
@@ -158,7 +169,44 @@ class CustomerProfileController extends Controller
         });
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Default shipping address updated.')]);
+
         return back();
+    }
+
+    /**
+     * When a courier destination is supplied, replace the client-sent label
+     * with the provider's canonical record so stored labels cannot be
+     * forged. Addresses without a destination stay valid; checkout asks
+     * for one and stores it back.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function withVerifiedDestination(array $data): array
+    {
+        if (empty($data['shipping_destination_id'])) {
+            $data['shipping_destination_id'] = null;
+            $data['shipping_destination_label'] = null;
+
+            return $data;
+        }
+
+        $destination = app(ShippingQuoteService::class)->verifiedDestination(
+            (int) $data['shipping_destination_id'],
+            $data['shipping_destination_label'] ?? null,
+        );
+        $data['shipping_destination_label'] = $destination['label'];
+        if ($destination['city_name'] !== '') {
+            $data['city'] = $destination['city_name'];
+        }
+        if ($destination['province_name'] !== '') {
+            $data['province'] = $destination['province_name'];
+        }
+        if (empty($data['postal_code']) && $destination['zip_code'] !== '') {
+            $data['postal_code'] = $destination['zip_code'];
+        }
+
+        return $data;
     }
 
     private function syncLegacyCustomerAddress(Customer $customer, CustomerAddress $address): void
@@ -200,6 +248,7 @@ class CustomerProfileController extends Controller
         });
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Address deleted successfully.')]);
+
         return back();
     }
 }

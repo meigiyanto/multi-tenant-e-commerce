@@ -21,9 +21,47 @@ class ShippingQuoteService
     public function weight(Cart $cart): int
     {
         $cart->loadMissing('items.product');
-        $weight = $cart->items->sum(fn ($item): int => (int) ($item->product->weight_grams ?? 1000) * (int) $item->quantity);
+        // Chargeable weight: max(actual, volumetric) per product, so bulky
+        // light parcels are quoted the way couriers bill them.
+        $weight = $cart->items->sum(fn ($item): int => $item->product->chargeableWeightGrams() * (int) $item->quantity);
 
         return max(1, (int) $weight);
+    }
+
+    /**
+     * Resolve a destination ID to the provider's canonical record so labels
+     * stored on addresses/orders come from the provider, not from a
+     * client-supplied string. The label hint is only used as the search
+     * query; the returned record must match the requested ID.
+     *
+     * @return array{id: int, label: string, city_name: string, province_name: string, zip_code: string}
+     */
+    public function verifiedDestination(int $destinationId, ?string $labelHint): array
+    {
+        $query = trim((string) $labelHint);
+        if (mb_strlen($query) < 3) {
+            throw ValidationException::withMessages(['shipping_destination_id' => 'Please select a shipping destination from the search results.']);
+        }
+
+        try {
+            $results = $this->provider->searchDestinations($query);
+        } catch (\RuntimeException $exception) {
+            throw ValidationException::withMessages(['shipping_destination_id' => $exception->getMessage()]);
+        }
+
+        foreach ($results as $result) {
+            if ((int) ($result['id'] ?? 0) === $destinationId) {
+                return [
+                    'id' => $destinationId,
+                    'label' => (string) ($result['label'] ?? $result['text'] ?? $query),
+                    'city_name' => (string) ($result['city_name'] ?? $result['city'] ?? ''),
+                    'province_name' => (string) ($result['province_name'] ?? $result['province'] ?? ''),
+                    'zip_code' => (string) ($result['zip_code'] ?? ''),
+                ];
+            }
+        }
+
+        throw ValidationException::withMessages(['shipping_destination_id' => 'The selected shipping destination could not be verified. Please search and select it again.']);
     }
 
     /** @return list<array{courier: string, courier_name: string, service: string, description: string, amount: int, etd: string}> */

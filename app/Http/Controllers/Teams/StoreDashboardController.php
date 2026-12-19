@@ -63,7 +63,43 @@ class StoreDashboardController extends Controller
             ],
             'stats' => $stats,
             'recentOrders' => $recentOrders,
+            'setupWarnings' => $this->setupWarnings($store),
             'unreadNotifications' => $request->user()->unreadNotifications()->where('data->store_id', $store->id)->count(),
         ]);
+    }
+
+    /**
+     * Configuration gaps that would break checkout, shown only to the
+     * merchant who manages this store. Only presence is reported, never
+     * credential values.
+     *
+     * @return list<array{key: string, message: string}>
+     */
+    private function setupWarnings(Store $store): array
+    {
+        $warnings = [];
+
+        if ((int) data_get($store->settings ?? [], 'shipping.origin_destination_id', 0) < 1) {
+            $warnings[] = [
+                'key' => 'shipping_origin',
+                'message' => 'Shipping origin is not configured. Set it in store settings; the store cannot be activated or quote courier rates without it.',
+            ];
+        }
+
+        if (blank(config('shipping.providers.rajaongkir.api_key'))) {
+            $warnings[] = [
+                'key' => 'shipping_api_key',
+                'message' => 'The RajaOngkir API key is not configured on the platform, so shipping rates cannot be calculated at checkout.',
+            ];
+        }
+
+        if (blank(config('payments.gateways.midtrans.server_key')) || blank(config('payments.gateways.midtrans.client_key'))) {
+            $warnings[] = [
+                'key' => 'payment_keys',
+                'message' => 'Midtrans payment keys are not configured on the platform, so customers cannot complete payment.',
+            ];
+        }
+
+        return $warnings;
     }
 }

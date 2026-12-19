@@ -41,6 +41,8 @@ type Props = {
         shipping_city: string;
         shipping_province: string;
         shipping_postal_code: string;
+        shipping_destination_id: number | null;
+        shipping_destination_label: string | null;
         address_label: string;
         recipient_name: string;
         address_phone: string;
@@ -52,15 +54,19 @@ export default function StorefrontCheckout({ store, items, subtotal, weight_gram
         shipping_city: customer.shipping_city,
         shipping_province: customer.shipping_province,
         shipping_postal_code: customer.shipping_postal_code,
-        shipping_destination_id: '',
-        shipping_destination_label: '',
+        shipping_destination_id: customer.shipping_destination_id ? String(customer.shipping_destination_id) : '',
+        shipping_destination_label: customer.shipping_destination_label ?? '',
         shipping_courier: '',
         shipping_service: '',
         customer_note: '',
     });
-    const [destinationQuery, setDestinationQuery] = useState(customer.shipping_city);
+    const [destinationQuery, setDestinationQuery] = useState(customer.shipping_destination_label ?? customer.shipping_city);
     const [destinations, setDestinations] = useState<Destination[]>([]);
-    const [selectedDestination, setSelectedDestination] = useState<Destination | null>(null);
+    const [selectedDestination, setSelectedDestination] = useState<Destination | null>(
+        customer.shipping_destination_id && customer.shipping_destination_label
+            ? { id: customer.shipping_destination_id, label: customer.shipping_destination_label }
+            : null,
+    );
     const [rates, setRates] = useState<ShippingRate[]>([]);
     const [loadingDestinations, setLoadingDestinations] = useState(false);
     const [loadingRates, setLoadingRates] = useState(false);
@@ -179,7 +185,7 @@ export default function StorefrontCheckout({ store, items, subtotal, weight_gram
                             </p>
                             <p className="mt-2 whitespace-pre-line text-sm font-medium">{customer.shipping_address}</p>
                             <p className="mt-1 text-sm text-slate-600">{[customer.shipping_city, customer.shipping_province, customer.shipping_postal_code].filter(Boolean).join(', ')}</p>
-                            <p className="mt-3 text-xs text-slate-500">The saved street address and postal code will be used for this order. Select the matching courier destination below.</p>
+                            <p className="mt-3 text-xs text-slate-500">The saved street address and postal code will be used for this order. The courier destination saved with this address is prefilled; change it only if this order ships elsewhere.</p>
                             <div className="relative mt-5">
                                 <label className="block">
                                     <span className="mb-1.5 block text-sm font-medium">Courier destination city / district</span>

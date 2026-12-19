@@ -19,6 +19,7 @@ class StoreLifecycleTest extends TestCase
             'name' => 'Lifecycle Store',
             'slug' => 'lifecycle-store',
             'status' => StoreStatus::Draft->value,
+            'settings' => ['shipping' => ['origin_destination_id' => 31711, 'origin_destination_name' => 'Gambir, Jakarta Pusat, DKI Jakarta 10110']],
         ]);
         $service = app(StoreLifecycleService::class);
 

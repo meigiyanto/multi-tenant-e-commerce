@@ -31,6 +31,16 @@ class StoreLifecycleService
                     ]);
                 }
 
+                // A store cannot start selling until its shipping origin is
+                // configured; otherwise every checkout fails at the courier
+                // quote. Draft/suspended stores keep full dashboard access
+                // so the merchant can fix this in store settings.
+                if ((int) data_get($lockedStore->settings ?? [], 'shipping.origin_destination_id', 0) < 1) {
+                    throw ValidationException::withMessages([
+                        'status' => __('Set the shipping origin destination in store settings before activating the store.'),
+                    ]);
+                }
+
                 $this->platformDomains->ensureFor($lockedStore);
             }
 

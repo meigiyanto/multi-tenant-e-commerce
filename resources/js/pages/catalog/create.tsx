@@ -96,6 +96,29 @@ export default function CatalogCreate({ team, store, categories }: Props) {
                                         <InputError message={errors.compare_at_price} />
                                     </div>
                                 </div>
+                                <div className="grid gap-3 sm:grid-cols-4">
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="weight_grams">Weight (grams)</Label>
+                                        <Input id="weight_grams" name="weight_grams" type="number" min="1" max="1000000" placeholder="1000" />
+                                        <InputError message={errors.weight_grams} />
+                                    </div>
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="length_cm">Length (cm)</Label>
+                                        <Input id="length_cm" name="length_cm" type="number" min="1" max="1000" />
+                                        <InputError message={errors.length_cm} />
+                                    </div>
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="width_cm">Width (cm)</Label>
+                                        <Input id="width_cm" name="width_cm" type="number" min="1" max="1000" />
+                                        <InputError message={errors.width_cm} />
+                                    </div>
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="height_cm">Height (cm)</Label>
+                                        <Input id="height_cm" name="height_cm" type="number" min="1" max="1000" />
+                                        <InputError message={errors.height_cm} />
+                                    </div>
+                                </div>
+                                <p className="text-xs text-muted-foreground">Package dimensions are optional, but must be filled together. Shipping is charged on the greater of actual and volumetric weight (L × W × H / 6000 kg).</p>
                                 <div className="grid gap-2">
                                     <Label htmlFor="status">Status</Label>
                                     <select id="status" name="status" className="h-10 rounded-sm border bg-background px-3 text-sm">
