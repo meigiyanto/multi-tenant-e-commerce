@@ -7,6 +7,7 @@ use App\Models\Order;
 use App\Models\Store;
 use App\Models\Team;
 use App\Services\Notifications\OrderNotificationService;
+use App\Services\Shipping\CourierTracking;
 use App\Services\Stores\StoreOrderStatusService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -68,12 +69,13 @@ class StoreOrderController extends Controller
         ]);
     }
 
-    public function show(Team $team, Store $store, Order $order): Response
+    public function show(Team $team, Store $store, Order $order, CourierTracking $courierTracking): Response
     {
         $this->authorizeOrder($team, $store, $order);
 
         $order->load([
             'items',
+            'latestShipment',
             'statusHistories' => fn ($query) => $query->with('user:id,name')->orderByDesc('created_at')->orderByDesc('id'),
             'notificationDeliveries' => fn ($query) => $query->orderByDesc('created_at')->orderByDesc('id'),
             'paymentTransactions' => fn ($query) => $query->select([
@@ -108,7 +110,20 @@ class StoreOrderController extends Controller
                     'tracking_url' => $order->shipping_tracking_url,
                     'shipped_at' => $order->shipped_at?->toISOString(),
                     'delivered_at' => $order->delivered_at?->toISOString(),
+                    'shipment' => $order->latestShipment === null ? null : [
+                        'id' => $order->latestShipment->id,
+                        'courier' => $order->latestShipment->courier,
+                        'courier_label' => $courierTracking->label($order->latestShipment->courier),
+                        'service' => $order->latestShipment->service,
+                        'tracking_number' => $order->latestShipment->tracking_number,
+                        'tracking_url' => $order->latestShipment->tracking_url,
+                        'status' => $order->latestShipment->status,
+                        'shipped_at' => $order->latestShipment->shipped_at?->toISOString(),
+                        'delivered_at' => $order->latestShipment->delivered_at?->toISOString(),
+                        'notes' => $order->latestShipment->notes,
+                    ],
                 ],
+                'couriers' => $courierTracking->couriers(),
                 'customer_note' => $order->customer_note,
                 'currency' => $order->currency,
                 'subtotal' => (string) $order->subtotal,
@@ -180,6 +195,8 @@ class StoreOrderController extends Controller
             'note' => ['required_if:status,delivered', 'nullable', 'string', 'max:1000'],
             'tracking_number' => ['required_if:status,shipped', 'nullable', 'string', 'max:100'],
             'tracking_url' => ['nullable', 'url', 'regex:/^https?:\/\//i', 'max:2048'],
+            'courier' => ['required_if:status,shipped', 'nullable', 'string', Rule::in(app(CourierTracking::class)->codes())],
+            'service' => ['nullable', 'string', 'max:80'],
         ]);
 
         $statusService->transition(
@@ -190,6 +207,8 @@ class StoreOrderController extends Controller
             $validated['note'] ?? null,
             $validated['tracking_number'] ?? null,
             $validated['tracking_url'] ?? null,
+            $validated['courier'] ?? null,
+            $validated['service'] ?? null,
         );
         $notificationService->queueOrderStatusUpdated((int) $order->id, $validated['status']);
 

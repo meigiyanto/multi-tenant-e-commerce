@@ -54,3 +54,35 @@ Replace `12345` with the real subdistrict destination ID returned by the API. St
 Product weight is stored in grams in `products.weight_grams` and defaults to 1000 grams for existing products. Update product weights to improve quote accuracy. Checkout calculates total package weight from product weight multiplied by quantity, asks RajaOngkir for available services, and recalculates the selected courier/service on the server before creating the order. The final destination, courier, service, weight, and shipping amount are snapshotted on the order.
 
 RajaOngkir Shipping Cost API uses live rates; its dashboard Sandbox/Live switch does not make shipping-cost requests sandboxed. The adapter requests each configured courier separately and caches matching quotes for 90 seconds, so choose the courier list with the account's API quota in mind. Confirm API quota and pricing with the RajaOngkir account before enabling it for a high-traffic Store.
+
+## Manual fulfillment (current stage)
+
+Shipping rates are quoted through RajaOngkir, but parcels are **not** booked
+with a courier by the system yet. Fulfillment is manual and works like this:
+
+1. After payment is confirmed, the order moves to `processing`.
+2. The merchant hands the parcel to the courier outside the system (drop-off
+   or the courier's own pickup channel) and receives a tracking number
+   (resi/AWB) on the courier receipt.
+3. In the merchant order page, the merchant records the shipment: courier
+   (prefilled from the checkout snapshot, correctable), service, and the
+   tracking number. The tracking number format is validated per courier, a
+   `shipments` record is created, and the order moves to `shipped` in the
+   same transaction.
+4. The customer sees the courier, service, tracking number, shipment status,
+   and shipped/delivered timestamps on the order tracking page, plus a link
+   to the courier's official tracking page (JNE, SiCepat, J&T Express, Pos
+   Indonesia, or TIKI) where they enter the tracking number to see the parcel
+   journey. Shipped/delivered notifications include the tracking number and
+   that link. None of these couriers exposes a verified deep link embedding
+   the tracking number, so the link opens the official tracking page rather
+   than a pre-filled result.
+5. When the parcel arrives, the merchant marks the order `delivered` with a
+   confirmation note; the shipment record is updated with `delivered_at`.
+
+What is **not** implemented yet: courier booking/pickup requests, AWB/label
+generation, courier tracking API or webhook status sync, partial shipments,
+and return shipping. Shipment status therefore reflects merchant declarations,
+not live courier events. A future aggregator integration (booking, pickup,
+webhooks) can build on the `shipments` entity without changing the customer
+tracking experience.

@@ -80,6 +80,7 @@ class SendOrderPaidEmail implements ShouldQueue
                 'Order status: '.$order->status,
                 'Total: '.$order->currency.' '.$order->total,
                 $order->shipping_tracking_number ? 'Tracking number: '.$order->shipping_tracking_number : '',
+                $order->shipping_tracking_url ? 'Track with the courier: '.$order->shipping_tracking_url : '',
                 'Track your order: '.$trackingUrl,
                 '',
                 'Thank you for shopping at '.$delivery->store->name.'.',

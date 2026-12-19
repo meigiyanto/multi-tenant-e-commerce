@@ -22,6 +22,16 @@ type Props = {
         shipping_service: string | null;
         tracking_number: string | null;
         tracking_url: string | null;
+        shipment: {
+            courier: string;
+            courier_label: string;
+            service: string | null;
+            tracking_number: string;
+            tracking_url: string | null;
+            status: string;
+            shipped_at: string | null;
+            delivered_at: string | null;
+        } | null;
         destination: string | null;
         history: HistoryEntry[];
     };
@@ -83,14 +93,32 @@ export default function OrderTracking({ store, order }: Props) {
                         <div className="mt-8">
                             <h2 className="font-semibold">Delivery details</h2>
                             <div className="mt-3 space-y-2 rounded-lg border p-4 text-sm">
-                                <p>{[order.shipping_courier, order.shipping_service].filter(Boolean).join(' · ') || 'Courier not assigned yet'}</p>
+                                <p>{[order.shipment?.courier_label ?? order.shipping_courier, order.shipment?.service ?? order.shipping_service].filter(Boolean).join(' · ') || 'Courier not assigned yet'}</p>
+                                {order.shipment ? (
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <div>
+                                            <p className="text-slate-500">Shipment status</p>
+                                            <p className="font-semibold capitalize">{order.shipment.status}</p>
+                                        </div>
+                                        <div>
+                                            <p className="text-slate-500">Shipped</p>
+                                            <p className="font-semibold">{date(order.shipment.shipped_at)}</p>
+                                        </div>
+                                        {order.shipment.delivered_at ? (
+                                            <div>
+                                                <p className="text-slate-500">Delivered</p>
+                                                <p className="font-semibold">{date(order.shipment.delivered_at)}</p>
+                                            </div>
+                                        ) : null}
+                                    </div>
+                                ) : null}
                                 <div>
                                     <p className="text-slate-500">Tracking number</p>
                                     <p className="font-semibold">{order.tracking_number ?? 'Not available yet'}</p>
                                 </div>
                                 {order.tracking_url ? (
                                     <a href={order.tracking_url} target="_blank" rel="noreferrer" className="inline-flex font-medium text-blue-700 underline">
-                                        Open courier tracking
+                                        Track on the courier website
                                     </a>
                                 ) : null}
                                 {order.destination ? <p className="border-t pt-2 text-slate-500">Destination: {order.destination}</p> : null}
@@ -113,7 +141,9 @@ export default function OrderTracking({ store, order }: Props) {
                                 ))}
                             </ol>
                         </div>
-                        <p className="mt-6 text-xs leading-5 text-slate-500">Tracking information is updated by the store. Courier tracking details are provided by the courier when available.</p>
+                        <p className="mt-6 text-xs leading-5 text-slate-500">
+                            The store records the shipment and tracking number here. For the parcel journey itself, open the courier tracking page and enter the tracking number above.
+                        </p>
                     </section>
                 </div>
             </main>

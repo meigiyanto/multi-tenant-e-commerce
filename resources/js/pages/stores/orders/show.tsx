@@ -2,6 +2,7 @@ import { Form, Head, Link } from '@inertiajs/react';
 import { ArrowLeft, Bell, RefreshCw, Truck } from 'lucide-react';
 import OrderNumberCopy from '@/components/order-number-copy';
 import Heading from '@/components/heading';
+import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 
@@ -28,7 +29,20 @@ type Props = {
             customer_tracking_url: string;
             shipped_at: string | null;
             delivered_at: string | null;
+            shipment: {
+                id: number;
+                courier: string;
+                courier_label: string;
+                service: string | null;
+                tracking_number: string;
+                tracking_url: string | null;
+                status: string;
+                shipped_at: string | null;
+                delivered_at: string | null;
+                notes: string | null;
+            } | null;
         };
+        couriers: { code: string; label: string }[];
         customer_note: string | null;
         currency: string;
         subtotal: string;
@@ -189,52 +203,86 @@ export default function StoreOrderShow({ team, store, order }: Props) {
                                     <Truck className="h-4 w-4 text-muted-foreground" />
                                     <h2 className="font-semibold">Fulfillment</h2>
                                 </div>
-                                <p className="mb-3 text-sm text-muted-foreground">Payment is confirmed. Update the order when this fulfillment step is complete.</p>
+                                <p className="mb-3 text-sm text-muted-foreground">
+                                    {order.next_status === 'shipped'
+                                        ? 'Hand the parcel to the courier, then record the courier and the tracking number from the receipt. The customer receives the tracking number and a link to the courier tracking page.'
+                                        : 'Payment is confirmed. Update the order when this fulfillment step is complete.'}
+                                </p>
                                 <Form action={base + '/orders/' + order.id + '/status'} method="patch" className="space-y-3">
-                                    <input type="hidden" name="status" value={order.next_status} />
-                                    {order.next_status === 'shipped' ? (
+                                    {({ errors, processing }) => (
                                         <>
-                                            <label className="block text-sm font-medium" htmlFor="tracking-number">
-                                                Tracking number
+                                            <input type="hidden" name="status" value={order.next_status ?? ''} />
+                                            {order.next_status === 'shipped' ? (
+                                                <>
+                                                    <label className="block text-sm font-medium" htmlFor="courier">
+                                                        Courier
+                                                    </label>
+                                                    <select id="courier" name="courier" required defaultValue={order.shipping.courier ?? 'jne'} className="h-10 w-full rounded-md border bg-background px-3 text-sm">
+                                                        {order.couriers.map((courier) => (
+                                                            <option key={courier.code} value={courier.code}>
+                                                                {courier.label}
+                                                            </option>
+                                                        ))}
+                                                    </select>
+                                                    <InputError message={errors.courier} />
+                                                    <label className="block text-sm font-medium" htmlFor="service">
+                                                        Service (optional)
+                                                    </label>
+                                                    <input
+                                                        id="service"
+                                                        name="service"
+                                                        maxLength={80}
+                                                        defaultValue={order.shipping.service ?? ''}
+                                                        placeholder="e.g. REG, YES, EZ"
+                                                        className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                                    />
+                                                    <InputError message={errors.service} />
+                                                    <label className="block text-sm font-medium" htmlFor="tracking-number">
+                                                        Tracking number
+                                                    </label>
+                                                    <input
+                                                        id="tracking-number"
+                                                        name="tracking_number"
+                                                        required
+                                                        maxLength={100}
+                                                        defaultValue={order.shipping.tracking_number ?? ''}
+                                                        placeholder="Enter the courier tracking number"
+                                                        className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                                    />
+                                                    <InputError message={errors.tracking_number} />
+                                                    <label className="block text-sm font-medium" htmlFor="tracking-url">
+                                                        Courier tracking URL (optional)
+                                                    </label>
+                                                    <input
+                                                        id="tracking-url"
+                                                        name="tracking_url"
+                                                        type="url"
+                                                        maxLength={2048}
+                                                        placeholder="Leave empty to link to the courier tracking page automatically"
+                                                        className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                                    />
+                                                    <InputError message={errors.tracking_url} />
+                                                </>
+                                            ) : null}
+                                            <label className="block text-sm font-medium" htmlFor="status-note">
+                                                {order.next_status === 'delivered' ? 'Delivery confirmation (required)' : 'Note (optional)'}
                                             </label>
-                                            <input
-                                                id="tracking-number"
-                                                name="tracking_number"
-                                                required
-                                                maxLength={100}
-                                                defaultValue={order.shipping.tracking_number ?? ''}
-                                                placeholder="Enter the courier tracking number"
-                                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                            <textarea
+                                                id="status-note"
+                                                name="note"
+                                                rows={3}
+                                                maxLength={1000}
+                                                required={order.next_status === 'delivered'}
+                                                placeholder={order.next_status === 'delivered' ? 'Confirm how receipt was verified' : 'Add fulfillment details'}
+                                                className="w-full rounded-md border bg-background p-3 text-sm"
                                             />
-                                            <label className="block text-sm font-medium" htmlFor="tracking-url">
-                                                Courier tracking URL (optional)
-                                            </label>
-                                            <input
-                                                id="tracking-url"
-                                                name="tracking_url"
-                                                type="url"
-                                                maxLength={2048}
-                                                defaultValue={order.shipping.tracking_url ?? ''}
-                                                placeholder="https://courier.example/track"
-                                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                                            />
+                                            <InputError message={errors.note} />
+                                            <InputError message={errors.status} />
+                                            <Button type="submit" className="w-full" disabled={processing}>
+                                                {order.next_status === 'shipped' ? 'Ship order' : 'Mark as ' + title(order.next_status ?? '')}
+                                            </Button>
                                         </>
-                                    ) : null}
-                                    <label className="block text-sm font-medium" htmlFor="status-note">
-                                        {order.next_status === 'delivered' ? 'Delivery confirmation (required)' : 'Note (optional)'}
-                                    </label>
-                                    <textarea
-                                        id="status-note"
-                                        name="note"
-                                        rows={3}
-                                        maxLength={1000}
-                                        required={order.next_status === 'delivered'}
-                                        placeholder={order.next_status === 'delivered' ? 'Confirm how receipt was verified' : 'Add fulfillment details'}
-                                        className="w-full rounded-md border bg-background p-3 text-sm"
-                                    />
-                                    <Button type="submit" className="w-full">
-                                        Mark as {title(order.next_status)}
-                                    </Button>
+                                    )}
                                 </Form>
                             </section>
                         ) : null}
@@ -252,9 +300,20 @@ export default function StoreOrderShow({ team, store, order }: Props) {
                             <p className="text-sm">{address}</p>
                             {order.shipping.destination_label ? <p className="mt-1 text-sm text-muted-foreground">{order.shipping.destination_label}</p> : null}
                             <p className="mt-2 text-sm text-muted-foreground">{[order.shipping.provider, order.shipping.courier, order.shipping.service].filter(Boolean).join(' · ') || 'Shipping service not recorded'}</p>
-                            <p className="mt-3 text-sm">
-                                Tracking number: <span className="font-medium">{order.shipping.tracking_number ?? 'Not assigned'}</span>
-                            </p>
+                            {order.shipping.shipment ? (
+                                <div className="mt-3 space-y-1 border-t pt-3 text-sm">
+                                    <p className="font-medium">Shipment · {title(order.shipping.shipment.status)}</p>
+                                    <p className="text-muted-foreground">{[order.shipping.shipment.courier_label, order.shipping.shipment.service].filter(Boolean).join(' · ')}</p>
+                                    <p>
+                                        Tracking number: <span className="font-medium">{order.shipping.shipment.tracking_number}</span>
+                                    </p>
+                                    {order.shipping.shipment.notes ? <p className="text-muted-foreground">Note: {order.shipping.shipment.notes}</p> : null}
+                                </div>
+                            ) : (
+                                <p className="mt-3 text-sm">
+                                    Tracking number: <span className="font-medium">{order.shipping.tracking_number ?? 'Not assigned'}</span>
+                                </p>
+                            )}
                             {order.shipping.tracking_url ? (
                                 <a href={order.shipping.tracking_url} target="_blank" rel="noreferrer" className="mt-2 inline-flex text-sm text-blue-700 underline">
                                     Open courier tracking

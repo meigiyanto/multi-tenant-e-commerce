@@ -4,6 +4,7 @@ namespace Tests\Feature\Stores;
 
 use App\Enums\TeamRole;
 use App\Models\Order;
+use App\Models\Shipment;
 use App\Models\Store;
 use App\Models\Team;
 use App\Models\User;
@@ -69,12 +70,31 @@ class StoreOrderManagementTest extends TestCase
         $this->actingAs($user)
             ->patch(route('teams.stores.orders.status', ['team' => $team, 'store' => $store, 'order' => $order]), [
                 'status' => 'shipped',
+                'courier' => 'jne',
+                'service' => 'REG',
                 'tracking_number' => 'JNE123456789',
                 'note' => 'Handed to courier.',
             ])
             ->assertRedirect(route('teams.stores.orders.show', ['team' => $team->slug, 'store' => $store->id, 'order' => $order->id]));
 
-        $this->assertDatabaseHas('orders', ['id' => $order->id, 'store_id' => $store->id, 'status' => 'shipped', 'payment_status' => 'paid']);
+        $this->assertDatabaseHas('orders', [
+            'id' => $order->id,
+            'store_id' => $store->id,
+            'status' => 'shipped',
+            'payment_status' => 'paid',
+            'shipping_tracking_number' => 'JNE123456789',
+            'shipping_tracking_url' => 'https://www.jne.co.id/id/tracking/trace',
+        ]);
+        $this->assertDatabaseHas('shipments', [
+            'store_id' => $store->id,
+            'order_id' => $order->id,
+            'courier' => 'jne',
+            'service' => 'REG',
+            'tracking_number' => 'JNE123456789',
+            'tracking_url' => 'https://www.jne.co.id/id/tracking/trace',
+            'status' => 'shipped',
+        ]);
+        $this->assertNotNull(Shipment::query()->where('order_id', $order->id)->value('shipped_at'));
         $this->assertDatabaseHas('order_status_histories', [
             'store_id' => $store->id,
             'order_id' => $order->id,
@@ -83,6 +103,113 @@ class StoreOrderManagementTest extends TestCase
             'to_status' => 'shipped',
             'note' => 'Handed to courier.',
         ]);
+    }
+
+    public function test_merchant_from_another_store_cannot_ship_this_stores_order(): void
+    {
+        [, , $store] = $this->ownedStore();
+        $order = $this->createOrder($store, 'ORD-VICTIM', 'processing', 'paid');
+        [$otherUser, $otherTeam, $otherStore] = $this->ownedStore();
+
+        $this->actingAs($otherUser)
+            ->patch(route('teams.stores.orders.status', ['team' => $otherTeam, 'store' => $otherStore, 'order' => $order]), [
+                'status' => 'shipped',
+                'courier' => 'jne',
+                'tracking_number' => 'JNE123456789',
+            ])
+            ->assertNotFound();
+
+        $this->assertDatabaseHas('orders', ['id' => $order->id, 'status' => 'processing']);
+        $this->assertDatabaseCount('shipments', 0);
+    }
+
+    public function test_invalid_tracking_number_for_the_courier_is_rejected(): void
+    {
+        [$user, $team, $store] = $this->ownedStore();
+        $order = $this->createOrder($store, 'ORD-BAD-RESI', 'processing', 'paid');
+
+        $this->actingAs($user)
+            ->from(route('teams.stores.orders.show', ['team' => $team, 'store' => $store, 'order' => $order]))
+            ->patch(route('teams.stores.orders.status', ['team' => $team, 'store' => $store, 'order' => $order]), [
+                'status' => 'shipped',
+                'courier' => 'jne',
+                'tracking_number' => 'ABC!',
+            ])
+            ->assertSessionHasErrors('tracking_number');
+
+        $this->assertDatabaseHas('orders', ['id' => $order->id, 'status' => 'processing']);
+        $this->assertDatabaseCount('shipments', 0);
+    }
+
+    public function test_delivered_transition_updates_the_shipment(): void
+    {
+        [$user, $team, $store] = $this->ownedStore();
+        $order = $this->createOrder($store, 'ORD-DELIVER', 'processing', 'paid');
+
+        $this->actingAs($user)
+            ->patch(route('teams.stores.orders.status', ['team' => $team, 'store' => $store, 'order' => $order]), [
+                'status' => 'shipped',
+                'courier' => 'sicepat',
+                'service' => 'BEST',
+                'tracking_number' => '001234567890',
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('shipments', [
+            'order_id' => $order->id,
+            'courier' => 'sicepat',
+            'tracking_url' => 'https://www.sicepat.com/checkAwb',
+            'status' => 'shipped',
+        ]);
+
+        $this->actingAs($user)
+            ->patch(route('teams.stores.orders.status', ['team' => $team, 'store' => $store, 'order' => $order]), [
+                'status' => 'delivered',
+                'note' => 'Received by customer.',
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('orders', ['id' => $order->id, 'status' => 'delivered']);
+        $this->assertDatabaseHas('shipments', [
+            'order_id' => $order->id,
+            'status' => 'delivered',
+            'notes' => 'Received by customer.',
+        ]);
+        $this->assertNotNull(Shipment::query()->where('order_id', $order->id)->value('delivered_at'));
+    }
+
+    public function test_customer_tracking_page_shows_shipment_details(): void
+    {
+        [$user, $team, $store] = $this->ownedStore();
+        $order = $this->createOrder($store, 'ORD-SHIP-TRACK', 'processing', 'paid');
+
+        $this->actingAs($user)
+            ->patch(route('teams.stores.orders.status', ['team' => $team, 'store' => $store, 'order' => $order]), [
+                'status' => 'shipped',
+                'courier' => 'jnt',
+                'service' => 'EZ',
+                'tracking_number' => 'JP1234567890',
+            ])
+            ->assertRedirect();
+
+        $token = hash_hmac('sha256', 'order-tracking|'.$order->order_number, (string) config('app.key'));
+
+        $this->get(route('storefront.orders.track', [
+            'orderNumber' => $order->order_number,
+            'token' => $token,
+        ]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('storefront/order-tracking')
+                ->where('order.tracking_number', 'JP1234567890')
+                ->where('order.tracking_url', 'https://www.jet.co.id/track')
+                ->where('order.shipment.courier', 'jnt')
+                ->where('order.shipment.courier_label', 'J&T Express')
+                ->where('order.shipment.service', 'EZ')
+                ->where('order.shipment.tracking_number', 'JP1234567890')
+                ->where('order.shipment.tracking_url', 'https://www.jet.co.id/track')
+                ->where('order.shipment.status', 'shipped'),
+            );
     }
 
     public function test_customer_can_view_order_tracking_with_a_valid_token(): void
@@ -182,6 +309,8 @@ class StoreOrderManagementTest extends TestCase
             'shipping_city' => 'Jakarta',
             'shipping_province' => 'DKI Jakarta',
             'shipping_postal_code' => '10110',
+            'shipping_courier' => 'jne',
+            'shipping_service' => 'REG',
             'currency' => $store->currency,
             'subtotal' => '100000.00',
             'shipping_amount' => '10000.00',
