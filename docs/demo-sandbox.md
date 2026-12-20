@@ -7,10 +7,12 @@ order `processing` → merchant records a manual shipment → customer tracking 
 
 Status of this runbook: the local setup, seeding, storefront, merchant
 dashboard warnings, and checkout behavior **without** API keys were verified
-on 2026-12-19 (see “Verified locally”). Steps that need the owner's Midtrans
-sandbox credentials and RajaOngkir API key are marked
-**[pending credentials]** and have **not** been executed yet. Do not claim the
-end-to-end chain is proven until those steps have actually run.
+on 2026-12-19. The full chain **with** the owner's Midtrans sandbox
+credentials and RajaOngkir API key was executed and verified on 2026-12-20
+(see “Verified with sandbox credentials”). The payment landed through the
+reconciliation command; the Midtrans webhook HTTP path itself was **not**
+exercised (no public tunnel was used), and shipment/delivery remain manual
+merchant declarations, not courier API events.
 
 ## Prerequisites
 
@@ -174,7 +176,7 @@ the webhook landing is the strongest honest combination.
    incomplete” banner naming the missing RajaOngkir and Midtrans keys
    (presence only, never values).
 
-### [pending credentials] Full chain
+### Verified with sandbox credentials (2026-12-20)
 
 5. Fill in the `.env` values above and restart serve + queue. Confirm the
    dashboard banner is gone.
@@ -205,15 +207,30 @@ the webhook landing is the strongest honest combination.
     Expected: shipment `delivered_at` is set and the customer tracking page
     reflects it.
 
-Record screenshots/video at steps 6–12 for the portfolio; only then update
-the README status claims.
+Verified run, 2026-12-20 (Asia/Jakarta): order `ORD-20261220-2WIECPZY`,
+Linen Relaxed Blouse Ivory/S Rp 329.000, destination SUKAMAJU, CIBEUNYING
+KIDUL, BANDUNG, JAWA BARAT, 40121, live RajaOngkir rate JNE REG Rp 18.000
+(1,000 g from the Gambir demo origin), total Rp 347.000. The dashboard
+setup banner disappeared once the keys were configured. The order was
+placed at 18:35 WIB, paid in Midtrans Snap sandbox with the public test
+card, and confirmed by `php artisan payments:reconcile-pending` at
+18:40 WIB: payment `paid`, order `processing`, stock reservation consumed,
+paid-order email sent via the log mailer (WhatsApp delivery failed because
+no Fonnte token was configured; Fonnte is optional). The merchant then
+recorded a manual JNE shipment (tracking number `JNE202612200001`, a demo
+declaration, not a courier-issued AWB) at 18:41 WIB, the customer tracking
+page showed courier/service/tracking number/official tracking link, and
+the order was marked `delivered` with a confirmation note, reflected on
+the customer tracking page. Two earlier attempts the same evening timed
+out while creating the Midtrans Snap session (20 s gateway timeout) and
+left pending orders; the third attempt succeeded. Screenshots of each step
+were recorded during the run.
 
-## What remains after credentials are available
+## What remains
 
-- Execute steps 5–12 above and record the evidence (screenshots, order
-  number, timestamps).
-- Decide the webhook story for any public demo (tunnel vs reconciliation)
-  and document which one was used.
+- Exercise the Midtrans webhook HTTP path once through a temporary public
+  tunnel; the 2026-12-20 run used reconciliation only.
+- Decide the webhook story for any public demo (tunnel vs reconciliation).
 - Replace the demo origin (Gambir 31711) with the merchant's real origin
   before taking real orders.
 - Known unrelated gaps at preparation time: pre-existing test failures in
