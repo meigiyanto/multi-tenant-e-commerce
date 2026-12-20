@@ -16,6 +16,7 @@ use App\Services\Stores\PlatformStorefrontDomainService;
 use App\Services\Stores\StoreDomainLifecycleService;
 use App\Services\Stores\StoreLifecycleService;
 use App\Services\Shipping\ShippingQuoteService;
+use App\Support\IndonesianPhoneNumber;
 use RuntimeException;
 use Carbon\CarbonInterface;
 use Illuminate\Http\RedirectResponse;
@@ -158,6 +159,9 @@ class StoreController extends Controller
                 'shipping' => [
                     'origin_destination_id' => (int) data_get($store->settings ?? [], 'shipping.origin_destination_id', 0),
                     'origin_destination_name' => (string) data_get($store->settings ?? [], 'shipping.origin_destination_name', ''),
+                    'pickup_name' => $store->pickupSettings()['name'],
+                    'pickup_phone' => $store->pickupSettings()['phone'],
+                    'pickup_address' => $store->pickupSettings()['address'],
                 ],
             ],
         ]);
@@ -266,11 +270,26 @@ class StoreController extends Controller
             'contact.address' => ['nullable', 'string', 'max:500'],
             'shipping.origin_destination_id' => ['nullable', 'integer', 'min:1'],
             'shipping.origin_destination_name' => ['nullable', 'string', 'max:255'],
+            // Pickup shipper identity for courier booking: either all three
+            // are filled or none, so a store is never half-configured.
+            'shipping.pickup_name' => ['nullable', 'string', 'max:255', 'required_with:shipping.pickup_phone,shipping.pickup_address'],
+            'shipping.pickup_phone' => ['nullable', 'string', 'max:30', 'required_with:shipping.pickup_name,shipping.pickup_address'],
+            'shipping.pickup_address' => ['nullable', 'string', 'max:500', 'required_with:shipping.pickup_name,shipping.pickup_phone'],
             'logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'banner' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
             'remove_logo' => ['sometimes', 'boolean'],
             'remove_banner' => ['sometimes', 'boolean'],
         ]);
+        $pickupPhone = trim((string) ($validated['shipping']['pickup_phone'] ?? ''));
+        if ($pickupPhone !== '') {
+            $normalizedPhone = IndonesianPhoneNumber::normalize($pickupPhone);
+            if ($normalizedPhone === null) {
+                throw ValidationException::withMessages([
+                    'shipping.pickup_phone' => __('Enter a valid Indonesian phone number starting with 0 or 62 (for example 081234567890).'),
+                ]);
+            }
+            $validated['shipping']['pickup_phone'] = $normalizedPhone;
+        }
         $settings = $store->settings ?? [];
         $storefront = $store->storefrontSettings();
         $oldFiles = [];
@@ -306,6 +325,9 @@ class StoreController extends Controller
         $settings['shipping'] = array_merge((array) ($settings['shipping'] ?? []), [
             'origin_destination_id' => (int) ($validated['shipping']['origin_destination_id'] ?? 0),
             'origin_destination_name' => (string) ($validated['shipping']['origin_destination_name'] ?? ''),
+            'pickup_name' => trim((string) ($validated['shipping']['pickup_name'] ?? '')),
+            'pickup_phone' => (string) ($validated['shipping']['pickup_phone'] ?? ''),
+            'pickup_address' => trim((string) ($validated['shipping']['pickup_address'] ?? '')),
         ]);
         unset($validated['shipping']);
         $store->update($validated + ['settings' => $settings]);

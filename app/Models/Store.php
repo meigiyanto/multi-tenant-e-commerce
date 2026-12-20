@@ -78,6 +78,30 @@ class Store extends Model
         return is_array($storefront) ? $storefront : [];
     }
 
+    /**
+     * Shipper identity for courier pickup booking (stage 4): the origin
+     * destination ID alone is not enough, the aggregator also needs the
+     * sender name, phone (0/62 format), and full pickup address. Stores
+     * without these keep working with manual fulfillment.
+     *
+     * @return array{name: string, phone: string, address: string}
+     */
+    public function pickupSettings(): array
+    {
+        return [
+            'name' => (string) data_get($this->settings ?? [], 'shipping.pickup_name', ''),
+            'phone' => (string) data_get($this->settings ?? [], 'shipping.pickup_phone', ''),
+            'address' => (string) data_get($this->settings ?? [], 'shipping.pickup_address', ''),
+        ];
+    }
+
+    public function hasPickupSettings(): bool
+    {
+        $pickup = $this->pickupSettings();
+
+        return $pickup['name'] !== '' && $pickup['phone'] !== '' && $pickup['address'] !== '';
+    }
+
     protected function casts(): array
     {
         return ['settings' => 'array'];

@@ -27,7 +27,7 @@ type Props = {
         timezone: string;
         currency: string;
         storefront: StorefrontSettings;
-        shipping: { origin_destination_id: number; origin_destination_name: string };
+        shipping: { origin_destination_id: number; origin_destination_name: string; pickup_name: string; pickup_phone: string; pickup_address: string };
     };
 };
 
@@ -221,6 +221,31 @@ export default function StoreSettings({ team, store }: Props) {
                                     <input type="hidden" name="shipping[origin_destination_name]" value={selectedDestination.name} />
                                     {selectedDestination.id > 0 ? <p className="text-sm text-emerald-600">Selected shipping origin: {selectedDestination.name} (ID: {selectedDestination.id})</p> : <p className="text-xs text-muted-foreground">No shipping origin selected. Shipping quotes will remain unavailable until you select a destination.</p>}
                                     <InputError message={(errors as Record<string, string>)['shipping.origin_destination_id']} />
+                                </div>
+                                <div className="grid gap-2">
+                                    <Label htmlFor="shipping-pickup-name">Pickup shipper name</Label>
+                                    <Input id="shipping-pickup-name" name="shipping[pickup_name]" defaultValue={store.shipping.pickup_name} maxLength={255} placeholder="Name printed on the shipping label" />
+                                    <InputError message={(errors as Record<string, string>)['shipping.pickup_name']} />
+                                </div>
+                                <div className="grid gap-2">
+                                    <Label htmlFor="shipping-pickup-phone">Pickup phone</Label>
+                                    <Input id="shipping-pickup-phone" name="shipping[pickup_phone]" defaultValue={store.shipping.pickup_phone} maxLength={30} placeholder="081234567890" />
+                                    <p className="text-xs text-muted-foreground">Indonesian number starting with 0 or 62; couriers reject the +62 form.</p>
+                                    <InputError message={(errors as Record<string, string>)['shipping.pickup_phone']} />
+                                </div>
+                                <div className="grid gap-2">
+                                    <Label htmlFor="shipping-pickup-address">Pickup address</Label>
+                                    <textarea
+                                        id="shipping-pickup-address"
+                                        name="shipping[pickup_address]"
+                                        defaultValue={store.shipping.pickup_address}
+                                        maxLength={500}
+                                        rows={2}
+                                        className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                        placeholder="Full address where the courier picks up parcels"
+                                    />
+                                    <p className="text-xs text-muted-foreground">Required for automatic courier booking; manual shipment recording works without it.</p>
+                                    <InputError message={(errors as Record<string, string>)['shipping.pickup_address']} />
                                 </div>
                             </section>
                             <section className="space-y-5 rounded-xl border p-5">

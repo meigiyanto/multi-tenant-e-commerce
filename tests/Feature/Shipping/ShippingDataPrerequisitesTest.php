@@ -225,14 +225,18 @@ class ShippingDataPrerequisitesTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('stores/dashboard')
-                ->has('setupWarnings', 3)
+                ->has('setupWarnings', 4)
                 ->where('setupWarnings.0.key', 'shipping_origin')
-                ->where('setupWarnings.1.key', 'shipping_api_key')
-                ->where('setupWarnings.2.key', 'payment_keys'),
+                ->where('setupWarnings.1.key', 'shipping_pickup')
+                ->where('setupWarnings.2.key', 'shipping_api_key')
+                ->where('setupWarnings.3.key', 'payment_keys'),
             );
 
         $settings = $store->settings ?? [];
         data_set($settings, 'shipping.origin_destination_id', 31711);
+        data_set($settings, 'shipping.pickup_name', 'Warn Store');
+        data_set($settings, 'shipping.pickup_phone', '081234567890');
+        data_set($settings, 'shipping.pickup_address', 'Jl. Merdeka No. 1');
         $store->update(['settings' => $settings]);
         config([
             'shipping.providers.rajaongkir.api_key' => 'configured',

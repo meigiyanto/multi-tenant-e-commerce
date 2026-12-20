@@ -4,7 +4,7 @@
 
 Payment drivers implement `App\Contracts\Payments\PaymentGateway` and are registered in `config/payments.php`. Enable a driver through `PAYMENT_GATEWAYS_ENABLED` and select the default with `PAYMENT_GATEWAY`. To add another gateway, install its optional Composer package (if needed), implement the contract, register the class in `drivers`, and enable it. To disable or uninstall a gateway, remove it from the enabled list and remove its driver registration before removing its package. Order and payment transaction records remain provider-neutral.
 
-Shipping drivers implement `App\Contracts\Shipping\ShippingProvider` and are selected through `SHIPPING_PROVIDER` and `config/shipping.php`. The shipping provider can be changed independently from the payment gateway.
+Shipping rate drivers implement `App\Contracts\Shipping\ShippingProvider` and are selected through `SHIPPING_PROVIDER` and `config/shipping.php`. Courier fulfillment (booking/pickup/label/tracking) has its own contract, `App\Contracts\Shipping\FulfillmentProvider`, selected through `FULFILLMENT_PROVIDER`; see the stage 4a section below. Both can be changed independently from the payment gateway and from each other.
 
 ## Midtrans
 
@@ -89,6 +89,44 @@ with a courier by the system yet. Fulfillment is manual and works like this:
 What is **not** implemented yet: courier booking/pickup requests, AWB/label
 generation, courier tracking API or webhook status sync, partial shipments,
 and return shipping. Shipment status therefore reflects merchant declarations,
-not live courier events. A future aggregator integration (booking, pickup,
-webhooks) can build on the `shipments` entity without changing the customer
-tracking experience.
+not live courier events.
+
+## Courier aggregator fulfillment (stage 4a: contract and schema)
+
+Stage 4 integrates the Komerce Delivery Order API (booking, pickup, label,
+tracking) in sub-stages. Stage 4a landed the foundation only — **automatic
+booking does not run yet** and the manual flow above remains the way parcels
+ship:
+
+- `App\Contracts\Shipping\FulfillmentProvider` (`bookShipment`,
+  `requestPickup`, `cancelShipment`, `printLabel`, `trackShipment`) is
+  separate from the rate contract, so quoting and fulfillment can use
+  different providers. Drivers register under `shipping.fulfillment` in
+  `config/shipping.php`, selected by `FULFILLMENT_PROVIDER`; the Komerce
+  driver class arrives in stage 4b, so resolving it currently fails with a
+  friendly `FulfillmentUnavailableException` pointing at the manual flow.
+- Credentials come from `KOMERCE_API_KEY` / `KOMERCE_BASE_URL`. The base URL
+  defaults to the Komerce sandbox
+  (`https://api-sandbox.collaborator.komerce.id`); production is
+  `https://api.collaborator.komerce.id`. The RajaOngkir rate key is not
+  automatically a Shipping API key — verify coverage in the Komerce
+  dashboard before stage 4b.
+- `shipments` gained nullable provider bookkeeping columns (`provider`,
+  `provider_order_no` unique per provider, `label_url`, `provider_status`,
+  `booked_at`, `pickup_scheduled_at`, `cancelled_at`); manual shipments keep
+  them null. The new `shipment_events` table stores provider tracking
+  milestones under the same composite `(store_id, order_id)` /
+  `(store_id, shipment_id)` tenant integrity as `shipments`.
+- `KomerceCourierMap` maps checkout couriers to Komerce couriers
+  (jne→JNE, sicepat→SICEPAT, jnt→J&T). Pos Indonesia and TIKI are quoted at
+  checkout but are not Komerce delivery couriers, so they are explicitly
+  unsupported for automatic booking; whether they stay as manual-only
+  checkout couriers is an undecided product question and checkout behaviour
+  is unchanged. Service types are not mapped statically: Komerce codes are
+  route-dependent (for example REG19/REG23) and come from its calculate
+  step, so stage 4b resolves the exact type at booking time.
+- Stores can now save pickup shipper identity (name, phone, full address)
+  in store settings, next to the shipping origin. The phone is normalized
+  to the 0/62 digit format Komerce accepts (+62 is rejected by Komerce);
+  the three fields are all-or-nothing. The merchant dashboard warns while
+  they are incomplete. Stores without them keep full manual fulfillment.

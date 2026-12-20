@@ -86,6 +86,13 @@ class StoreDashboardController extends Controller
             ];
         }
 
+        if (! $store->hasPickupSettings()) {
+            $warnings[] = [
+                'key' => 'shipping_pickup',
+                'message' => 'Courier pickup address is not configured. Add the shipper name, phone, and pickup address in store settings; automatic courier booking needs them, manual shipment recording still works without them.',
+            ];
+        }
+
         if (blank(config('shipping.providers.rajaongkir.api_key'))) {
             $warnings[] = [
                 'key' => 'shipping_api_key',
