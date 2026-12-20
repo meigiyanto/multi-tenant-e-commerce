@@ -89,9 +89,9 @@ with a courier by the system yet. Fulfillment is manual and works like this:
 The manual flow above remains available for every order, and is still the
 only option for couriers Komerce cannot book (Pos Indonesia, TIKI). For
 JNE, SiCepat, and J&T orders the merchant can instead book through the
-Komerce aggregator (stage 4b, below). What is **not** implemented yet:
-webhook/polling status sync (stage 4c), partial shipments, return
-shipping, and COD checkout.
+Komerce aggregator (stage 4b, below), and its status then syncs
+automatically (stage 4c, below). What is **not** implemented yet:
+partial shipments, return shipping, and COD checkout.
 
 ## Courier aggregator fulfillment (stage 4a: contract and schema)
 
@@ -185,8 +185,8 @@ How a booking runs:
    Komerce before shipment (Bank Transfer balance is refunded by Komerce
    automatically), returns the order to processing, and clears the AWB
    mirror. **Refresh tracking** pulls the AWB history into
-   `shipment_events` without duplicates; automatic webhook/polling sync
-   is stage 4c.
+   `shipment_events` without duplicates and applies the latest status
+   through the same path as the automatic sync in stage 4c.
 
 Not yet verified against the real sandbox: the exact calculate request
 parameter names (the official page documents the response, not the
@@ -196,3 +196,63 @@ Komerce key covers the Shipping API, sandbox pickup availability per
 courier (docs note only JNE pickup in sandbox), and label/cancel
 behaviour with a real balance. None of these can book a real shipment
 while the base URL stays on the sandbox.
+
+## Automatic status sync (stage 4c: webhook + polling reconciliation)
+
+Provider shipments no longer depend on the merchant pressing Refresh
+tracking or marking shipped/delivered by hand. Two channels feed the
+same monotonic, idempotent status application
+(`ShipmentStatusSyncService`), so they can never diverge or move an
+order backwards:
+
+1. **Webhook (push).** Set a random `KOMERCE_WEBHOOK_SECRET` in `.env`
+   and register this URL with Komerce as the webhook handler:
+
+   ```
+   https://your-app-domain.com/webhooks/komerce/<KOMERCE_WEBHOOK_SECRET>
+   ```
+
+   Komerce posts a JSON payload of `{order_no, cnote, status}` (the
+   documented statuses are Indonesian: `Diajukan`, `Dijemput`,
+   `Dikirim`, `Dibatalkan`, `Selesai`) and expects a 200 response. The
+   official documentation describes **no signature scheme** ("you may
+   implement signature validation if supported"), so authenticity
+   rests on layered defences: the shared secret in the URL path
+   (compared with `hash_equals`, failing closed when the secret is not
+   configured), the payload having to match one of our own
+   `provider_order_no`/AWB pairs, monotonic idempotent transitions (a
+   replayed or forged payload cannot move an order backwards or notify
+   the customer twice), and the polling reconciliation below
+   re-checking status against the provider API. Unknown orders are
+   acknowledged with 200 and change nothing. Registering the URL with
+   Komerce itself (their `PUT /webhook`) is a one-time account action;
+   the app only receives.
+2. **Polling reconciliation (pull).** `php artisan
+   shipments:reconcile-status` polls the AWB history of every
+   non-terminal provider shipment and applies the latest status. It
+   runs on the scheduler every fifteen minutes without overlapping,
+   mirroring `payments:reconcile-pending`. This is the path for
+   localhost/no-tunnel setups and the safety net when a webhook is
+   lost. Without `KOMERCE_API_KEY` it is a no-op.
+
+Status mapping lives in `KomerceStatusMap`: `Diajukan` → booked,
+`Dijemput` → shipped (the courier has collected the parcel), `Dikirim`
+→ in_transit, `Selesai` → delivered, `Dibatalkan` → cancelled (only
+before shipment; the order returns to processing and the AWB mirror is
+cleared), plus English equivalents for the AWB-history vocabulary.
+An unrecognised provider status is recorded as a `provider_update`
+event with the raw `provider_status` and changes nothing else, until
+the vocabulary is verified against the real sandbox. When the order
+itself moves to shipped/delivered, the existing customer email/WhatsApp
+notifications are queued through the same deduplicated delivery rows
+as the manual flow, so automatic and manual transitions can never
+notify twice. The customer tracking page shows the mirrored AWB,
+timestamps, and the `shipment_events` history.
+
+Not yet verified against the real sandbox (stage 4d): the exact
+webhook payload Komerce sends in practice (extra fields, timestamp
+presence), whether a signature/secret mechanism exists beyond the
+documentation, the full provider status vocabulary, and webhook
+registration behaviour on the account. Until then the secret-path
+defence plus polling reconciliation is the honest security posture,
+and the base URL stays on the sandbox.

@@ -1,0 +1,81 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Shipment;
+use App\Services\Shipping\KomerceFulfillmentProvider;
+use App\Services\Shipping\ShipmentStatusSyncService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+
+/**
+ * Receives Komerce delivery-status webhooks (stage 4c).
+ *
+ * The official documentation describes a JSON payload of
+ * {order_no, cnote, status} with Indonesian statuses (Diajukan,
+ * Dijemput, Dikirim, Dibatalkan, Selesai) and asks for a 200 response,
+ * but it does not document any signature scheme ("you may implement
+ * signature validation if supported"). Until that is verified against
+ * the real sandbox (stage 4d), authenticity rests on layered defences:
+ *
+ *  1. a shared secret in the URL path (same pattern as the Fonnte
+ *     webhook), compared with hash_equals and failing closed when
+ *     KOMERCE_WEBHOOK_SECRET is not configured;
+ *  2. the payload must name a provider_order_no/AWB pair that matches
+ *     one of our own shipments — unknown orders change nothing;
+ *  3. transitions are monotonic and idempotent, so a forged or replayed
+ *     payload cannot move an order backwards or notify twice;
+ *  4. the polling reconciliation command re-checks status against the
+ *     provider API and corrects anything a lost/forged webhook missed.
+ */
+class KomerceWebhookController extends Controller
+{
+    public function __invoke(Request $request, string $secret, ShipmentStatusSyncService $sync): JsonResponse
+    {
+        $configuredSecret = (string) config('shipping.fulfillment.providers.komerce.webhook_secret');
+        abort_if($configuredSecret === '' || ! hash_equals($configuredSecret, $secret), 401);
+
+        $validated = $request->validate([
+            'order_no' => ['nullable', 'string', 'max:100'],
+            'cnote' => ['nullable', 'string', 'max:100'],
+            'status' => ['nullable', 'string', 'max:100'],
+        ]);
+
+        $orderNo = trim((string) ($validated['order_no'] ?? ''));
+        $cnote = trim((string) ($validated['cnote'] ?? ''));
+        $status = trim((string) ($validated['status'] ?? ''));
+
+        $shipment = null;
+        if ($orderNo !== '' || $cnote !== '') {
+            $shipment = Shipment::query()
+                ->where('provider', KomerceFulfillmentProvider::PROVIDER)
+                ->when($orderNo !== '', fn ($query) => $query->where('provider_order_no', $orderNo))
+                ->when($cnote !== '', fn ($query) => $query->where('tracking_number', $cnote))
+                ->latest('id')
+                ->first();
+        }
+
+        if ($shipment === null) {
+            // Acknowledge without leaking whether the order exists;
+            // Komerce retries/deactivates on non-200 responses.
+            Log::info('Komerce webhook for unknown shipment ignored', [
+                'order_no' => $orderNo !== '' ? $orderNo : null,
+                'has_cnote' => $cnote !== '',
+                'status' => $status !== '' ? $status : null,
+            ]);
+
+            return response()->json(['received' => true]);
+        }
+
+        $sync->applyProviderStatus(
+            $shipment,
+            $status !== '' ? $status : null,
+            ['order_no' => $orderNo, 'cnote' => $cnote, 'status' => $status],
+            'webhook',
+            'webhook:'.$shipment->id.':'.hash('sha256', $orderNo.'|'.$cnote.'|'.mb_strtolower($status)),
+        );
+
+        return response()->json(['received' => true]);
+    }
+}

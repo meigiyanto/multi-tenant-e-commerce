@@ -31,6 +31,12 @@ return [
             'komerce' => [
                 'api_key' => env('KOMERCE_API_KEY'),
                 'base_url' => env('KOMERCE_BASE_URL', 'https://api-sandbox.collaborator.komerce.id'),
+                // Shared secret embedded in the webhook URL path
+                // (/webhooks/komerce/{secret}); Komerce documents no
+                // signature scheme, so this is our authenticity layer
+                // alongside monotonic, idempotent transitions and the
+                // polling reconciliation command (stage 4c).
+                'webhook_secret' => env('KOMERCE_WEBHOOK_SECRET'),
             ],
         ],
     ],

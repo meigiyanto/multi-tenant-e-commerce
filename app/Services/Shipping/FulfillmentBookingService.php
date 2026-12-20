@@ -33,6 +33,7 @@ class FulfillmentBookingService
         private readonly FulfillmentProviderManager $providers,
         private readonly KomerceCourierMap $courierMap,
         private readonly CourierTracking $courierTracking,
+        private readonly ShipmentStatusSyncService $statusSync,
     ) {}
 
     /**
@@ -185,8 +186,9 @@ class FulfillmentBookingService
     }
 
     /**
-     * Pull the AWB history into shipment_events (deduplicated). Automatic
-     * webhook/polling sync arrives in stage 4c; this is the manual refresh.
+     * Pull the AWB history into shipment_events (deduplicated) and apply
+     * the latest provider status through the same path the webhook and
+     * polling reconciliation use (stage 4c). This is the manual refresh.
      *
      * @throws FulfillmentUnavailableException
      */
@@ -201,37 +203,8 @@ class FulfillmentBookingService
         }
 
         $events = $this->providers->default()->trackShipment($shipment);
-        $created = 0;
 
-        foreach ($events as $event) {
-            $occurredAt = $event['occurred_at'] ?? now();
-            $exists = $shipment->events()
-                ->where('status', $event['status'])
-                ->where('occurred_at', $occurredAt)
-                ->where('description', $event['description'])
-                ->exists();
-
-            if (! $exists) {
-                $shipment->events()->create([
-                    'store_id' => $shipment->store_id,
-                    'order_id' => $shipment->order_id,
-                    'status' => mb_substr($event['status'], 0, 60),
-                    'description' => $event['description'] !== null
-                        ? mb_substr($event['description'], 0, 500)
-                        : null,
-                    'payload' => $event['raw'],
-                    'occurred_at' => $occurredAt,
-                ]);
-                $created++;
-            }
-        }
-
-        $lastStatus = collect($events)->last()['raw']['last_status'] ?? null;
-        if (filled($lastStatus)) {
-            $shipment->update(['provider_status' => mb_substr((string) $lastStatus, 0, 60)]);
-        }
-
-        return $created;
+        return $this->statusSync->ingestTrackingEvents($shipment, $events);
     }
 
     /**

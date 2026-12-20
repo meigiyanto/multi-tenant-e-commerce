@@ -4,6 +4,7 @@ use App\Enums\StoreDomainStatus;
 use App\Models\StoreDomain;
 use App\Models\TeamInvitation;
 use App\Services\Payments\PaymentService;
+use App\Services\Shipping\ShipmentStatusSyncService;
 use Illuminate\Support\Facades\Schedule;
 
 Schedule::call(function () {
@@ -30,3 +31,9 @@ Schedule::call(fn () => app(PaymentService::class)->reconcilePendingTransactions
     ->name('payments-midtrans-reconciliation')
     ->withoutOverlapping()
     ->description('Reconcile pending Midtrans payments against the status API');
+
+Schedule::call(fn () => app(ShipmentStatusSyncService::class)->reconcileProviderShipments())
+    ->everyFifteenMinutes()
+    ->name('shipments-komerce-reconciliation')
+    ->withoutOverlapping()
+    ->description('Reconcile provider shipment statuses against the courier tracking API');

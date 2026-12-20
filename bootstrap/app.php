@@ -23,6 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'payments/midtrans/notification',
             'webhooks/notification-deliveries/*',
             'webhooks/fonnte/*',
+            'webhooks/komerce/*',
         ]);
 
         $middleware->redirectGuestsTo(function (Request $request): string {

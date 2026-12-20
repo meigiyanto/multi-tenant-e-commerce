@@ -38,9 +38,13 @@ class Shipment extends Model
 
     public const STATUS_SHIPPED = 'shipped';
 
+    public const STATUS_IN_TRANSIT = 'in_transit';
+
     public const STATUS_DELIVERED = 'delivered';
 
     public const STATUS_CANCELLED = 'cancelled';
+
+    public const STATUS_RETURNED = 'returned';
 
     protected function casts(): array
     {
