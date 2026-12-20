@@ -17,8 +17,8 @@ merchant declarations, not courier API events.
 ## Prerequisites
 
 - PHP **8.4.1+** for `composer install` from the committed lockfile
-  (`composer.json` says `^8.3`, but locked packages require ≥ 8.4.1; align
-  these before advertising PHP 8.3 support). Verified with PHP 8.4.8.
+  (`composer.json` requires `^8.4.1`, aligned with the locked packages on
+  2026-12-20). Verified with PHP 8.4.8.
 - MariaDB (verified with 10.11) — the app and its test suite target MariaDB,
   not SQLite.
 - Node.js (verified with v24) and npm.
@@ -238,4 +238,5 @@ were recorded during the run.
   2026-12-20: the full suite passes (331 tests, 1722 assertions) against
   MariaDB with PHP 8.4 whose GD extension has JPEG support (two upload
   tests generate JPEG fixtures). The PHP version mismatch between
-  `composer.json` (`^8.3`) and the lockfile (≥ 8.4.1) remains.
+  `composer.json` and the lockfile was aligned on 2026-12-20
+  (`composer.json` now requires `^8.4.1`).

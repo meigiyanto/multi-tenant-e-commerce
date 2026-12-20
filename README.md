@@ -35,8 +35,8 @@ against a disposable test database.
 
 ## Local install (verified 2026-12-19)
 
-Requires PHP 8.4.1+ (the committed lockfile needs it, even though
-`composer.json` says `^8.3`), MariaDB, and Node.js.
+Requires PHP 8.4.1+ (`composer.json` requires `^8.4.1`, matching the
+committed lockfile), MariaDB, and Node.js.
 
 ```bash
 composer install
