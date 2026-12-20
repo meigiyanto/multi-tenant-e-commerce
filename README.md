@@ -1,39 +1,84 @@
 # Multi-Tenant E-Commerce
 
-This branch is the clean-rebuild track for the application. It is intentionally
-separate from the existing development line.
+A multi-tenant e-commerce platform built with Laravel 13, Inertia, and
+React 19. Teams own stores; each store gets its own storefront on a
+subdomain (or a verified custom domain), its own catalog, customers,
+orders, payment credentials, and shipping setup — all in a single
+database, isolated by `store_id` and composite foreign keys.
 
-## Rebuild status
+> **Status, honestly:** the core order → payment → shipment → delivered
+> flow is verified end to end in sandbox (live RajaOngkir shipping rates,
+> Midtrans Snap sandbox payment, shipment tracking). Courier booking
+> automation (Komerce Delivery API) and per-merchant credentials are
+> implemented and test-verified with HTTP fakes, but have not yet been
+> exercised against a real merchant account. This project is not yet
+> production-ready; the remaining gaps are listed at the bottom.
 
-The branch was created from the existing application as a safe starting point.
-It is **not yet a clean implementation**: legacy routes, models, and migrations
-still exist and must be replaced or reconciled in deliberate stages.
+## Architecture
 
-The rebuild follows the architecture contract in
-[docs/architecture/FOUNDATION.md](docs/architecture/FOUNDATION.md).
+- **Tenancy, hand-rolled (no tenancy package).** Single database; tenant
+  identity is the store, resolved from the storefront subdomain or custom
+  domain by middleware. Business tables carry `store_id`, and composite
+  foreign keys such as `(store_id, order_id)` make cross-store relations
+  impossible at the database level. A Team layer sits above stores: one
+  team can own several stores, with its own membership and permissions.
+- **Two identity worlds.** Platform/merchant users live in `users`;
+  storefront customers live in `customers` behind a separate guard.
+  Customer identity is store-scoped — the same email may exist in
+  multiple stores.
+- **Driver-based integrations.** Payment gateways implement a
+  `PaymentGateway` contract (Midtrans included); shipping rates implement
+  `ShippingProvider` (RajaOngkir/Komerce); courier fulfillment implements
+  a separate `FulfillmentProvider` contract (Komerce Delivery API), so
+  rates and fulfillment can come from different providers.
+- **Per-merchant credentials.** Midtrans, Komerce, and RajaOngkir
+  credentials can be stored per store, encrypted at rest, and are never
+  shown back in the UI. A store that has not configured its own
+  credentials falls back to platform credentials from `.env` — explicitly,
+  with a dashboard warning, never silently.
 
-## Non-negotiable boundaries
+## What works today
 
-- Platform and merchant identities live in `users`.
-- Storefront customers live in `customers` and authenticate through a separate
-  customer guard.
-- A customer is never a platform user or a team member and never receives
-  `current_team_id`.
-- Customer identity is store-scoped: the same email may exist in multiple
-  stores.
-- Orders and carts belong to a store and, for authenticated checkout, to that
-  store's customer.
-- Existing production data must be preserved. Legacy data conversion is an
-  explicit, auditable migration process, never a login-time fallback.
+- Storefront per store: catalog with variants, cart, checkout with live
+  RajaOngkir rates (server-recalculated, volumetric weight with the
+  Indonesian courier divisor of 6000), customer accounts and addresses
+  with provider-verified shipping destinations.
+- Payments via Midtrans Snap with signed notification handling,
+  idempotent processing, inventory reservation/release, and a
+  reconciliation command for pending transactions.
+- Merchant dashboard: products, orders, customers, promotions, returns,
+  store settings, domain management, and credential settings.
+- Fulfillment, two honest paths:
+  - **Manual** — merchant ships outside the system and records the
+    courier tracking number (format-validated per courier); customers
+    see status, tracking number, and a link to the courier's official
+    tracking page.
+  - **Automated (Komerce)** — idempotent courier booking, scheduled
+    pickup that issues the AWB, private label PDF, cancellation, and
+    status sync via webhook plus a polling reconciliation command.
+- Notifications by email and WhatsApp (Fonnte) for order lifecycle
+  events, deduplicated across manual and automated transitions.
+- Store lifecycle guards: a store cannot activate before its shipping
+  origin is set, and the dashboard warns while origin, pickup address,
+  or credentials are incomplete.
 
-## Delivery rule
+## Verified, and how
 
-Each stage must include its schema, implementation, automated tests, and a
-clear migration/rollback story before the next stage begins. No claim of
-runtime verification is made until the application has actually been run
-against a disposable test database.
+- **Test suite:** 376 tests, 2,001 assertions, green against MariaDB
+  (PHP 8.4 with GD JPEG support). Tenant isolation, credential
+  encryption, webhook idempotency, and booking idempotency are covered.
+- **Sandbox end-to-end run (2026-12-20):** seeded demo store, live
+  RajaOngkir rate (JNE REG Rp18.000, Gambir → Bandung), order created,
+  paid through Midtrans Snap sandbox, confirmed via reconciliation,
+  shipped with a manual tracking record, tracked by the customer, and
+  delivered. The full runbook and results are in
+  [docs/demo-sandbox.md](docs/demo-sandbox.md).
+- **Not yet exercised against real accounts:** Komerce courier booking
+  (its Shipping Delivery API requires the Enterprise plan, so the live
+  sandbox demo was deliberately skipped), per-merchant Midtrans/Komerce
+  credentials, and the public-HTTPS webhook paths for both providers.
 
-## Local install (verified 2026-12-19)
+## Local install
 
 Requires PHP 8.4.1+ (`composer.json` requires `^8.4.1`, matching the
 committed lockfile), MariaDB, and Node.js.
@@ -47,17 +92,45 @@ php artisan migrate:fresh --seed
 npm run build
 php artisan serve --host=127.0.0.1 --port=8000
 php artisan queue:work # second terminal
+php artisan schedule:work # third terminal: payment/shipment reconciliation
 ```
 
-Seeded demo storefront: `http://nuvora-1.localhost:8000/`. Without Midtrans
-sandbox credentials and a RajaOngkir API key in `.env`, checkout stops
-honestly at shipping-rate calculation and the merchant dashboard warns that
-setup is incomplete. The full end-to-end sandbox scenario was executed and
-verified on 2026-12-20 (live RajaOngkir rate, Midtrans Snap sandbox
-payment confirmed via reconciliation, manual shipment record, customer
-tracking, delivered); the webhook HTTP path and courier booking/tracking
-APIs remain unproven. Per-merchant encrypted credentials with an
-explicit platform fallback landed in stage 5 (dummy-key/HTTP-fake
-verified only; no real merchant account has been exercised). Details, demo accounts, required configuration, and
-the localhost webhook options are documented in
-[docs/demo-sandbox.md](docs/demo-sandbox.md).
+Seeded demo storefront: `http://nuvora-1.localhost:8000/`
+
+| Role | URL | Email | Password |
+| --- | --- | --- | --- |
+| Merchant (Nuvora admin) | `http://127.0.0.1:8000/login` | `admin@nuvora.test` | `DemoStore2026!` |
+| Customer (Nuvora) | `http://nuvora-1.localhost:8000/account/login` | `andi.pratama.demo@nuvora.test` | `DemoCustomer2026!` |
+
+Without Midtrans sandbox credentials and a RajaOngkir API key in `.env`
+(or per-store credentials in merchant settings), checkout stops honestly
+at shipping-rate calculation and the merchant dashboard warns that setup
+is incomplete — no invented rates or statuses. Required configuration,
+the demo scenario, and localhost webhook options are documented in
+[docs/demo-sandbox.md](docs/demo-sandbox.md) and
+[docs/payments-and-shipping.md](docs/payments-and-shipping.md).
+
+Run the tests with `php vendor/bin/phpunit` against a MariaDB test
+database as configured in `phpunit.xml`.
+
+## Remaining gaps before production
+
+- Live Komerce booking/pickup/label/tracking demo (Enterprise plan) and
+  business verification for production access.
+- Midtrans production approval per merchant; merchants must register
+  their own notification/webhook URLs with each provider.
+- Pos Indonesia and TIKI are quotable at checkout but cannot be booked
+  through Komerce; the product decision (drop them or keep them manual)
+  is still open.
+- No COD checkout, partial shipments, or return-shipping rates yet.
+- Production operations: backups, monitoring, production email/WhatsApp,
+  and a dedicated security review have not been done.
+
+## Development history
+
+Built in audited, user-approved stages: honest manual fulfillment,
+shipping data prerequisites, a verified sandbox demo, test-suite repair,
+Komerce fulfillment (contract/schema → driver → webhook/reconciliation),
+and per-merchant encrypted credentials. Each stage landed with its
+schema, implementation, tests, and documentation; claims in this README
+are limited to what those stages actually verified.
