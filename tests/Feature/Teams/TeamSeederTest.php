@@ -16,8 +16,14 @@ class TeamSeederTest extends TestCase
     {
         $this->seed(TeamSeeder::class);
 
-        $owner = User::query()->where('email', 'test@example.com')->firstOrFail();
-        $team = Team::query()->where('slug', 'demo-commerce-team')->firstOrFail();
+        // The generic demo-commerce-team/test@example.com seeding is
+        // intentionally disabled in TeamSeeder; assert against a real
+        // seeded demo team instead.
+        $this->assertDatabaseMissing('teams', ['slug' => 'demo-commerce-team']);
+        $this->assertDatabaseMissing('users', ['email' => 'test@example.com']);
+
+        $owner = User::query()->where('email', 'owner@belanjaku.test')->firstOrFail();
+        $team = Team::query()->where('slug', 'belanjaku')->firstOrFail();
 
         $this->assertFalse($team->is_personal);
         $this->assertTrue($team->members()->whereKey($owner->id)->exists());
@@ -33,14 +39,14 @@ class TeamSeederTest extends TestCase
         $this->seed(TeamSeeder::class);
         $this->seed(TeamSeeder::class);
 
-        $owner = User::query()->where('email', 'test@example.com')->firstOrFail();
-        $team = Team::query()->where('slug', 'demo-commerce-team')->firstOrFail();
+        $owner = User::query()->where('email', 'owner@belanjaku.test')->firstOrFail();
+        $team = Team::query()->where('slug', 'belanjaku')->firstOrFail();
 
-        $this->assertSame(1, Team::query()->where('slug', 'demo-commerce-team')->count());
+        $this->assertSame(1, Team::query()->where('slug', 'belanjaku')->count());
         $this->assertSame(1, $team->memberships()->where('user_id', $owner->id)->count());
     }
 
-    public function test_it_creates_five_demo_stores_with_fifteen_role_accounts(): void
+    public function test_it_creates_five_demo_stores_with_role_accounts(): void
     {
         $this->seed(TeamSeeder::class);
 
@@ -57,7 +63,8 @@ class TeamSeederTest extends TestCase
             $this->assertDatabaseHas('store_domains', ['store_id' => $team->stores()->firstOrFail()->id, 'status' => 'active']);
         }
 
-        $this->assertSame(15, User::query()->where('email', 'like', '%@%.test')->count());
+        // 17 = 5 stores x 3 roles + Nuvora admin/member (its owner uses a gmail address).
+        $this->assertSame(17, User::query()->where('email', 'like', '%@%.test')->count());
     }
 
     public function test_demo_team_seeder_is_idempotent(): void
@@ -67,7 +74,8 @@ class TeamSeederTest extends TestCase
 
         $this->assertSame(5, Team::query()->whereIn('slug', ['belanjaku', 'velora', 'kataloka', 'ravelle', 'tokoraya'])->count());
         $this->assertSame(5, \App\Models\Store::query()->whereIn('slug', ['belanjaku', 'velora', 'kataloka', 'ravelle', 'tokoraya'])->count());
-        $this->assertSame(15, User::query()->where('email', 'like', '%@%.test')->count());
+        // 17 = 5 stores x 3 roles + Nuvora admin/member (its owner uses a gmail address).
+        $this->assertSame(17, User::query()->where('email', 'like', '%@%.test')->count());
         $this->assertSame(15, \Illuminate\Support\Facades\DB::table('team_members')
             ->whereIn('team_id', Team::query()->whereIn('slug', ['belanjaku', 'velora', 'kataloka', 'ravelle', 'tokoraya'])->select('id'))
             ->count());

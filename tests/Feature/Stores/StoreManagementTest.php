@@ -283,7 +283,12 @@ class StoreManagementTest extends TestCase
         $user = User::factory()->create();
         $team = Team::factory()->create();
         $team->members()->attach($user, ['role' => TeamRole::Owner->value]);
-        $store = $team->stores()->create(['name' => 'Draft Store', 'slug' => 'draft-store']);
+        // Activation requires a shipping origin (shipping data prerequisites).
+        $store = $team->stores()->create([
+            'name' => 'Draft Store',
+            'slug' => 'draft-store',
+            'settings' => ['shipping' => ['origin_destination_id' => 31711, 'origin_destination_name' => 'Gambir, Jakarta Pusat, DKI Jakarta 10110']],
+        ]);
 
         $this->actingAs($user)
             ->patch(route('teams.stores.status', ['team' => $team, 'store' => $store]), [
@@ -314,6 +319,9 @@ class StoreManagementTest extends TestCase
                 ->assertRedirect(route('teams.stores.index', $team));
 
             $store = $team->stores()->where('slug', $slug)->firstOrFail();
+
+            // Activation requires a shipping origin (shipping data prerequisites).
+            $store->update(['settings' => ['shipping' => ['origin_destination_id' => 31711, 'origin_destination_name' => 'Gambir, Jakarta Pusat, DKI Jakarta 10110']]]);
 
             $this->assertDatabaseHas('store_domains', [
                 'store_id' => $store->id,

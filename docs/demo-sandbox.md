@@ -233,8 +233,9 @@ were recorded during the run.
 - Decide the webhook story for any public demo (tunnel vs reconciliation).
 - Replace the demo origin (Gambir 31711) with the merchant's real origin
   before taking real orders.
-- Known unrelated gaps at preparation time: pre-existing test failures in
-  the repo (duplicated test methods in `StorefrontCartTest`, 6 older
-  failures) and the PHP version mismatch between `composer.json` (`^8.3`)
-  and the lockfile (≥ 8.4.1). Neither blocks this demo, but both should be
-  fixed before claiming CI is green.
+- The pre-existing test failures noted at preparation time (duplicated
+  test methods in `StorefrontCartTest` and older failures) were fixed on
+  2026-12-20: the full suite passes (331 tests, 1722 assertions) against
+  MariaDB with PHP 8.4 whose GD extension has JPEG support (two upload
+  tests generate JPEG fixtures). The PHP version mismatch between
+  `composer.json` (`^8.3`) and the lockfile (≥ 8.4.1) remains.
