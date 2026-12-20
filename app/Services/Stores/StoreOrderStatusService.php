@@ -61,7 +61,19 @@ class StoreOrderStatusService
                     ]);
                 }
 
-                if (! $this->courierTracking->isValidTrackingNumber($shipmentCourier, $normalizedTrackingNumber)) {
+                // An AWB issued by the fulfillment provider (stage 4b) is
+                // authoritative even when it does not match the manual
+                // receipt-number pattern for the courier.
+                $providerAwb = Shipment::query()
+                    ->where('store_id', $store->id)
+                    ->where('order_id', $lockedOrder->id)
+                    ->whereNotNull('provider_order_no')
+                    ->whereNull('cancelled_at')
+                    ->latest('id')
+                    ->value('tracking_number');
+
+                if ($providerAwb !== $normalizedTrackingNumber
+                    && ! $this->courierTracking->isValidTrackingNumber($shipmentCourier, $normalizedTrackingNumber)) {
                     throw ValidationException::withMessages([
                         'tracking_number' => sprintf(
                             'This does not look like a %s tracking number (%s). Check the number on the courier receipt and try again.',

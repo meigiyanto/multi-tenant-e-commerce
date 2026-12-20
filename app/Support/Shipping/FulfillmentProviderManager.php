@@ -8,8 +8,7 @@ use Illuminate\Contracts\Container\Container;
 
 /**
  * Resolves the configured fulfillment driver, mirroring
- * PaymentGatewayManager. In stage 4a no driver class is registered yet
- * (the Komerce driver arrives in stage 4b), so resolution fails with a
+ * PaymentGatewayManager. A missing driver class or API key fails with a
  * friendly, merchant-safe message instead of a container error.
  */
 class FulfillmentProviderManager

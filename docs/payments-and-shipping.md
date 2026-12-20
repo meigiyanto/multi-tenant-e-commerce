@@ -86,31 +86,32 @@ with a courier by the system yet. Fulfillment is manual and works like this:
 5. When the parcel arrives, the merchant marks the order `delivered` with a
    confirmation note; the shipment record is updated with `delivered_at`.
 
-What is **not** implemented yet: courier booking/pickup requests, AWB/label
-generation, courier tracking API or webhook status sync, partial shipments,
-and return shipping. Shipment status therefore reflects merchant declarations,
-not live courier events.
+The manual flow above remains available for every order, and is still the
+only option for couriers Komerce cannot book (Pos Indonesia, TIKI). For
+JNE, SiCepat, and J&T orders the merchant can instead book through the
+Komerce aggregator (stage 4b, below). What is **not** implemented yet:
+webhook/polling status sync (stage 4c), partial shipments, return
+shipping, and COD checkout.
 
 ## Courier aggregator fulfillment (stage 4a: contract and schema)
 
 Stage 4 integrates the Komerce Delivery Order API (booking, pickup, label,
-tracking) in sub-stages. Stage 4a landed the foundation only — **automatic
-booking does not run yet** and the manual flow above remains the way parcels
-ship:
+tracking) in sub-stages. Stage 4a landed the foundation:
 
 - `App\Contracts\Shipping\FulfillmentProvider` (`bookShipment`,
   `requestPickup`, `cancelShipment`, `printLabel`, `trackShipment`) is
   separate from the rate contract, so quoting and fulfillment can use
   different providers. Drivers register under `shipping.fulfillment` in
-  `config/shipping.php`, selected by `FULFILLMENT_PROVIDER`; the Komerce
-  driver class arrives in stage 4b, so resolving it currently fails with a
-  friendly `FulfillmentUnavailableException` pointing at the manual flow.
+  `config/shipping.php`, selected by `FULFILLMENT_PROVIDER`; resolving an
+  unconfigured driver fails with a friendly
+  `FulfillmentUnavailableException` pointing at the manual flow.
 - Credentials come from `KOMERCE_API_KEY` / `KOMERCE_BASE_URL`. The base URL
   defaults to the Komerce sandbox
   (`https://api-sandbox.collaborator.komerce.id`); production is
   `https://api.collaborator.komerce.id`. The RajaOngkir rate key is not
   automatically a Shipping API key — verify coverage in the Komerce
-  dashboard before stage 4b.
+  dashboard (collaborator.komerce.id, API key settings) and use a sandbox
+  key with the sandbox base URL.
 - `shipments` gained nullable provider bookkeeping columns (`provider`,
   `provider_order_no` unique per provider, `label_url`, `provider_status`,
   `booked_at`, `pickup_scheduled_at`, `cancelled_at`); manual shipments keep
@@ -130,3 +131,68 @@ ship:
   to the 0/62 digit format Komerce accepts (+62 is rejected by Komerce);
   the three fields are all-or-nothing. The merchant dashboard warns while
   they are incomplete. Stores without them keep full manual fulfillment.
+
+## Courier aggregator fulfillment (stage 4b: Komerce driver)
+
+Stage 4b implements `KomerceFulfillmentProvider` against the Komerce
+Delivery Order API and adds a merchant "Courier booking" panel on the
+order page. It is verified with HTTP-fake tests built from the official
+documentation shapes only — **it has not run against the real Komerce
+sandbox yet** (that is the stage 4d demo, which needs a sandbox
+`KOMERCE_API_KEY` from the platform owner's Komerce dashboard). Configure:
+
+```dotenv
+FULFILLMENT_PROVIDER=komerce
+KOMERCE_API_KEY=<redacted>
+KOMERCE_BASE_URL=https://api-sandbox.collaborator.komerce.id
+```
+
+Keep the sandbox base URL until the sandbox demo passes; production
+(`https://api.collaborator.komerce.id`) books real shipments and deducts
+the real dashboard balance. The balance is held by the platform account,
+like the Midtrans keys; per-merchant credentials are a later stage.
+
+How a booking runs:
+
+1. For a paid, processing order whose courier Komerce supports (JNE,
+   SiCepat, J&T) and whose store pickup settings are complete, the
+   merchant picks a pickup date/time (at least 90 minutes ahead) and
+   vehicle (Motor max 5 kg, Truk required from 10 kg) and clicks
+   **Book courier pickup**. Rules are validated server-side before any
+   provider call.
+2. The driver resolves the exact Komerce service type from its calculate
+   endpoint, matching the courier/service snapshot from checkout (exact
+   code first, then prefix, e.g. REG -> REG23). No match fails friendly
+   and the manual flow stays available.
+3. Store Order is created with `payment_method: BANK TRANSFER` (orders are
+   already paid through Midtrans; COD is out of scope), so the shipping
+   cost is deducted from the platform Komerce balance. Insufficient
+   balance, provider validation errors, and network failures surface as
+   merchant-readable messages and leave no half-booked shipment.
+4. Pickup is requested immediately after booking, because Komerce only
+   issues the AWB in the pickup response. The shipment therefore starts
+   as `booked` with a `provider_order_no` and a null `tracking_number`
+   (the column is nullable since stage 4b; manual shipments still always
+   carry one), then becomes `pickup_scheduled` with the AWB mirrored onto
+   the order for the customer tracking page. The order stays `processing`
+   until the merchant marks it shipped through the existing flow.
+5. Booking is idempotent per order: retries and double clicks never create
+   a second courier order or balance deduction. If pickup scheduling
+   fails after booking, the booking is kept and pickup can be retried.
+6. **Print label** generates the PDF label (thermal page_5) after pickup
+   is scheduled and stores it on the private disk; only the owning
+   store's merchant can download it. **Cancel booking** cancels at
+   Komerce before shipment (Bank Transfer balance is refunded by Komerce
+   automatically), returns the order to processing, and clears the AWB
+   mirror. **Refresh tracking** pulls the AWB history into
+   `shipment_events` without duplicates; automatic webhook/polling sync
+   is stage 4c.
+
+Not yet verified against the real sandbox: the exact calculate request
+parameter names (the official page documents the response, not the
+request fields — the driver sends the Store Order field names for the
+same concepts and parses defensively), whether the platform's existing
+Komerce key covers the Shipping API, sandbox pickup availability per
+courier (docs note only JNE pickup in sandbox), and label/cancel
+behaviour with a real balance. None of these can book a real shipment
+while the base URL stays on the sandbox.

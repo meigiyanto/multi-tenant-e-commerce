@@ -34,13 +34,28 @@ type Props = {
                 courier: string;
                 courier_label: string;
                 service: string | null;
-                tracking_number: string;
+                tracking_number: string | null;
                 tracking_url: string | null;
                 status: string;
+                provider: string | null;
+                provider_order_no: string | null;
+                provider_status: string | null;
+                booked_at: string | null;
+                pickup_scheduled_at: string | null;
+                cancelled_at: string | null;
+                has_label: boolean;
+                events: { status: string; description: string | null; occurred_at: string | null }[];
                 shipped_at: string | null;
                 delivered_at: string | null;
                 notes: string | null;
             } | null;
+        };
+        fulfillment: {
+            supported: boolean;
+            configured: boolean;
+            pickup_complete: boolean;
+            can_book: boolean;
+            reason: string | null;
         };
         couriers: { code: string; label: string }[];
         customer_note: string | null;
@@ -197,6 +212,129 @@ export default function StoreOrderShow({ team, store, order }: Props) {
                     </div>
 
                     <aside className="space-y-4">
+                        <section className="rounded-xl border p-4">
+                            <div className="mb-3 flex items-center gap-2">
+                                <Truck className="h-4 w-4 text-muted-foreground" />
+                                <h2 className="font-semibold">Courier booking</h2>
+                            </div>
+                            {order.shipping.shipment?.provider_order_no && !order.shipping.shipment.cancelled_at ? (
+                                <div className="space-y-3 text-sm">
+                                    <p>
+                                        Booking <span className="font-medium">{order.shipping.shipment.provider_order_no}</span> · {title(order.shipping.shipment.status)}
+                                        {order.shipping.shipment.pickup_scheduled_at ? ' · pickup ' + new Date(order.shipping.shipment.pickup_scheduled_at).toLocaleString('en-US') : ''}
+                                    </p>
+                                    <p className="text-muted-foreground">Airway bill: {order.shipping.shipment.tracking_number ?? 'issued when pickup is scheduled'}</p>
+                                    {!order.shipping.shipment.pickup_scheduled_at ? (
+                                        <Form action={base + '/orders/' + order.id + '/fulfillment/pickup'} method="post" className="space-y-3">
+                                            {({ errors, processing }) => (
+                                                <>
+                                                    <label className="block text-sm font-medium" htmlFor="pickup-at">
+                                                        Pickup date and time (at least 90 minutes from now)
+                                                    </label>
+                                                    <input id="pickup-at" name="pickup_at" type="datetime-local" required className="h-10 w-full rounded-md border bg-background px-3 text-sm" />
+                                                    <InputError message={errors.pickup_at} />
+                                                    <label className="block text-sm font-medium" htmlFor="pickup-vehicle">
+                                                        Vehicle
+                                                    </label>
+                                                    <select id="pickup-vehicle" name="vehicle" required defaultValue="Motor" className="h-10 w-full rounded-md border bg-background px-3 text-sm">
+                                                        <option value="Motor">Motor (max 5 kg)</option>
+                                                        <option value="Mobil">Mobil</option>
+                                                        <option value="Truk">Truk (10 kg and above)</option>
+                                                    </select>
+                                                    <InputError message={errors.vehicle} />
+                                                    <InputError message={errors.fulfillment} />
+                                                    <Button type="submit" className="w-full" disabled={processing}>
+                                                        Schedule pickup
+                                                    </Button>
+                                                </>
+                                            )}
+                                        </Form>
+                                    ) : (
+                                        <>
+                                            {order.shipping.shipment.has_label ? (
+                                                <Button asChild variant="outline" className="w-full">
+                                                    <a href={base + '/orders/' + order.id + '/fulfillment/label/download'}>Download label (PDF)</a>
+                                                </Button>
+                                            ) : (
+                                                <Form action={base + '/orders/' + order.id + '/fulfillment/label'} method="post">
+                                                    {({ errors, processing }) => (
+                                                        <>
+                                                            <InputError message={errors.fulfillment} />
+                                                            <Button type="submit" variant="outline" className="w-full" disabled={processing}>
+                                                                Print label
+                                                            </Button>
+                                                        </>
+                                                    )}
+                                                </Form>
+                                            )}
+                                            {order.shipping.shipment.tracking_number ? (
+                                                <Form action={base + '/orders/' + order.id + '/fulfillment/tracking/sync'} method="post">
+                                                    {({ processing }) => (
+                                                        <Button type="submit" variant="outline" className="w-full" disabled={processing}>
+                                                            <RefreshCw className="mr-2 h-4 w-4" /> Refresh tracking
+                                                        </Button>
+                                                    )}
+                                                </Form>
+                                            ) : null}
+                                        </>
+                                    )}
+                                    {order.status === 'processing' ? (
+                                        <Form action={base + '/orders/' + order.id + '/fulfillment/cancel'} method="post">
+                                            {({ errors, processing }) => (
+                                                <>
+                                                    <InputError message={errors.fulfillment} />
+                                                    <Button type="submit" variant="destructive" className="w-full" disabled={processing}>
+                                                        Cancel booking
+                                                    </Button>
+                                                </>
+                                            )}
+                                        </Form>
+                                    ) : null}
+                                    {order.shipping.shipment.events.length ? (
+                                        <ol className="space-y-2 border-t pt-3">
+                                            {order.shipping.shipment.events.map((event, index) => (
+                                                <li key={index} className="border-l-2 pl-3">
+                                                    <p className="font-medium">{title(event.status)}</p>
+                                                    {event.description ? <p className="text-muted-foreground">{event.description}</p> : null}
+                                                    <p className="text-xs text-muted-foreground">{event.occurred_at ? new Date(event.occurred_at).toLocaleString('en-US') : '—'}</p>
+                                                </li>
+                                            ))}
+                                        </ol>
+                                    ) : null}
+                                </div>
+                            ) : order.fulfillment.can_book ? (
+                                <Form action={base + '/orders/' + order.id + '/fulfillment/pickup'} method="post" className="space-y-3">
+                                    {({ errors, processing }) => (
+                                        <>
+                                            <p className="text-sm text-muted-foreground">
+                                                Book this shipment with the courier and schedule pickup. The airway bill is issued when pickup is scheduled; the shipping cost is deducted from the platform Komerce balance.
+                                            </p>
+                                            <label className="block text-sm font-medium" htmlFor="pickup-at">
+                                                Pickup date and time (at least 90 minutes from now)
+                                            </label>
+                                            <input id="pickup-at" name="pickup_at" type="datetime-local" required className="h-10 w-full rounded-md border bg-background px-3 text-sm" />
+                                            <InputError message={errors.pickup_at} />
+                                            <label className="block text-sm font-medium" htmlFor="pickup-vehicle">
+                                                Vehicle
+                                            </label>
+                                            <select id="pickup-vehicle" name="vehicle" required defaultValue="Motor" className="h-10 w-full rounded-md border bg-background px-3 text-sm">
+                                                <option value="Motor">Motor (max 5 kg)</option>
+                                                <option value="Mobil">Mobil</option>
+                                                <option value="Truk">Truk (10 kg and above)</option>
+                                            </select>
+                                            <InputError message={errors.vehicle} />
+                                            <InputError message={errors.fulfillment} />
+                                            <Button type="submit" className="w-full" disabled={processing}>
+                                                Book courier pickup
+                                            </Button>
+                                        </>
+                                    )}
+                                </Form>
+                            ) : (
+                                <p className="text-sm text-muted-foreground">{order.fulfillment.reason}</p>
+                            )}
+                        </section>
+
                         {order.next_status ? (
                             <section className="rounded-xl border p-4">
                                 <div className="mb-3 flex items-center gap-2">
@@ -305,7 +443,7 @@ export default function StoreOrderShow({ team, store, order }: Props) {
                                     <p className="font-medium">Shipment · {title(order.shipping.shipment.status)}</p>
                                     <p className="text-muted-foreground">{[order.shipping.shipment.courier_label, order.shipping.shipment.service].filter(Boolean).join(' · ')}</p>
                                     <p>
-                                        Tracking number: <span className="font-medium">{order.shipping.shipment.tracking_number}</span>
+                                        Tracking number: <span className="font-medium">{order.shipping.shipment.tracking_number ?? 'Not assigned yet'}</span>
                                     </p>
                                     {order.shipping.shipment.notes ? <p className="text-muted-foreground">Note: {order.shipping.shipment.notes}</p> : null}
                                 </div>

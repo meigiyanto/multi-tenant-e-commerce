@@ -9,12 +9,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
- * A physical shipment for an order. Fulfillment is still manual: the
- * merchant hands the parcel to the courier outside the system and records
- * the courier-issued tracking number here. Stage 4a added the provider
- * bookkeeping columns (provider, provider_order_no, label_url,
- * provider_status, booked_at, pickup_scheduled_at, cancelled_at) that the
- * Komerce booking driver will fill in stage 4b; they stay null for manual
+ * A physical shipment for an order. Manual shipments record the
+ * courier-issued tracking number the merchant typed in. Aggregator
+ * shipments (stage 4b, Komerce) are booked through the provider API: the
+ * row starts as `booked` with a provider_order_no and no tracking number
+ * (the AWB is only issued when pickup is scheduled), moves to
+ * `pickup_scheduled` once the AWB exists, and can be `cancelled` before
+ * the parcel is handed over. Provider columns stay null for manual
  * shipments.
  *
  * @property Carbon|null $shipped_at
@@ -31,9 +32,15 @@ use Illuminate\Support\Carbon;
 ])]
 class Shipment extends Model
 {
+    public const STATUS_BOOKED = 'booked';
+
+    public const STATUS_PICKUP_SCHEDULED = 'pickup_scheduled';
+
     public const STATUS_SHIPPED = 'shipped';
 
     public const STATUS_DELIVERED = 'delivered';
+
+    public const STATUS_CANCELLED = 'cancelled';
 
     protected function casts(): array
     {

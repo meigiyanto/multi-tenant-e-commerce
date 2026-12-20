@@ -12,10 +12,10 @@ use DateTimeInterface;
  * {@see ShippingProvider} so quoting and fulfillment can use different
  * providers.
  *
- * Stage 4a defines this contract, its configuration, and the schema it
- * needs; no driver is implemented yet, so resolving the configured driver
- * fails with {@see FulfillmentUnavailableException} until stage 4b lands
- * the Komerce driver. The manual fulfillment flow stays available.
+ * Stage 4a defined this contract and its schema; stage 4b implements it
+ * with the Komerce driver. Resolving an unconfigured driver fails with
+ * {@see FulfillmentUnavailableException} and the manual fulfillment flow
+ * stays available either way.
  */
 interface FulfillmentProvider
 {
@@ -37,7 +37,7 @@ interface FulfillmentProvider
     /**
      * Schedule courier pickup for a booked shipment.
      *
-     * @return array{pickup_scheduled_at: DateTimeInterface, provider_status: string|null, raw: array<string, mixed>}
+     * @return array{pickup_scheduled_at: DateTimeInterface, tracking_number: string|null, provider_status: string|null, raw: array<string, mixed>}
      *
      * @throws FulfillmentUnavailableException
      */

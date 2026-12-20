@@ -8,6 +8,7 @@ use App\Models\Store;
 use App\Models\Team;
 use App\Services\Notifications\OrderNotificationService;
 use App\Services\Shipping\CourierTracking;
+use App\Services\Shipping\FulfillmentBookingService;
 use App\Services\Stores\StoreOrderStatusService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -69,13 +70,13 @@ class StoreOrderController extends Controller
         ]);
     }
 
-    public function show(Team $team, Store $store, Order $order, CourierTracking $courierTracking): Response
+    public function show(Team $team, Store $store, Order $order, CourierTracking $courierTracking, FulfillmentBookingService $fulfillment): Response
     {
         $this->authorizeOrder($team, $store, $order);
 
         $order->load([
             'items',
-            'latestShipment',
+            'latestShipment.events',
             'statusHistories' => fn ($query) => $query->with('user:id,name')->orderByDesc('created_at')->orderByDesc('id'),
             'notificationDeliveries' => fn ($query) => $query->orderByDesc('created_at')->orderByDesc('id'),
             'paymentTransactions' => fn ($query) => $query->select([
@@ -118,11 +119,24 @@ class StoreOrderController extends Controller
                         'tracking_number' => $order->latestShipment->tracking_number,
                         'tracking_url' => $order->latestShipment->tracking_url,
                         'status' => $order->latestShipment->status,
+                        'provider' => $order->latestShipment->provider,
+                        'provider_order_no' => $order->latestShipment->provider_order_no,
+                        'provider_status' => $order->latestShipment->provider_status,
+                        'booked_at' => $order->latestShipment->booked_at?->toISOString(),
+                        'pickup_scheduled_at' => $order->latestShipment->pickup_scheduled_at?->toISOString(),
+                        'cancelled_at' => $order->latestShipment->cancelled_at?->toISOString(),
+                        'has_label' => filled($order->latestShipment->label_url),
+                        'events' => $order->latestShipment->events->map(fn ($event): array => [
+                            'status' => $event->status,
+                            'description' => $event->description,
+                            'occurred_at' => $event->occurred_at?->toISOString(),
+                        ])->values(),
                         'shipped_at' => $order->latestShipment->shipped_at?->toISOString(),
                         'delivered_at' => $order->latestShipment->delivered_at?->toISOString(),
                         'notes' => $order->latestShipment->notes,
                     ],
                 ],
+                'fulfillment' => $fulfillment->eligibility($store, $order),
                 'couriers' => $courierTracking->couriers(),
                 'customer_note' => $order->customer_note,
                 'currency' => $order->currency,
