@@ -62,6 +62,15 @@ class KomerceFulfillmentProvider implements FulfillmentProvider
     /** @var list<string> */
     public const VEHICLES = ['Motor', 'Mobil', 'Truk'];
 
+    /**
+     * @param  array{api_key?: string|null, base_url?: string|null}  $credentials
+     *                                                                             Per-store credentials resolved by StoreCredentialResolver (stage 5).
+     *                                                                             Empty means the platform-wide config credentials, as before. The
+     *                                                                             base URL stays platform-controlled so a merchant key can never be
+     *                                                                             pointed at production by store settings alone.
+     */
+    public function __construct(private readonly array $credentials = []) {}
+
     public function bookShipment(Shipment $shipment, array $payload): array
     {
         // Idempotent per order: a shipment that already has a provider
@@ -321,15 +330,15 @@ class KomerceFulfillmentProvider implements FulfillmentProvider
 
     private function baseUrl(): string
     {
-        return rtrim((string) config('shipping.fulfillment.providers.komerce.base_url'), '/');
+        return rtrim((string) ($this->credentials['base_url'] ?? config('shipping.fulfillment.providers.komerce.base_url')), '/');
     }
 
     private function client(): PendingRequest
     {
-        $key = (string) config('shipping.fulfillment.providers.komerce.api_key');
+        $key = (string) ($this->credentials['api_key'] ?? config('shipping.fulfillment.providers.komerce.api_key'));
         if ($key === '') {
             throw new FulfillmentUnavailableException(
-                'The komerce fulfillment API key is not configured on the platform. Shipments can still be recorded manually.'
+                'The Komerce fulfillment API key is not configured for this store or the platform. Shipments can still be recorded manually.'
             );
         }
 
@@ -379,7 +388,7 @@ class KomerceFulfillmentProvider implements FulfillmentProvider
     private function friendlyError(int $status, string $providerMessage): string
     {
         if ($status === 401) {
-            return 'Komerce rejected the platform API key. Check the Komerce configuration; shipments can still be recorded manually.';
+            return 'Komerce rejected the API key. Check the Komerce credentials in store settings; shipments can still be recorded manually.';
         }
 
         $lower = strtolower($providerMessage);

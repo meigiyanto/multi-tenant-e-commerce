@@ -7,6 +7,7 @@ use App\Models\Order;
 use App\Models\Shipment;
 use App\Models\Store;
 use App\Models\User;
+use App\Support\Credentials\StoreCredentialResolver;
 use App\Support\IndonesianPhoneNumber;
 use App\Support\Shipping\FulfillmentProviderManager;
 use Illuminate\Support\Carbon;
@@ -34,6 +35,7 @@ class FulfillmentBookingService
         private readonly KomerceCourierMap $courierMap,
         private readonly CourierTracking $courierTracking,
         private readonly ShipmentStatusSyncService $statusSync,
+        private readonly StoreCredentialResolver $credentials,
     ) {}
 
     /**
@@ -46,14 +48,14 @@ class FulfillmentBookingService
     public function eligibility(Store $store, Order $order): array
     {
         $supported = $this->courierMap->supportsFulfillment((string) $order->shipping_courier);
-        $configured = filled(config('shipping.fulfillment.providers.komerce.api_key'));
+        $configured = filled($this->credentials->komerce($store)['api_key']);
         $pickupComplete = $store->hasPickupSettings()
             && (int) data_get($store->settings ?? [], 'shipping.origin_destination_id', 0) > 0;
 
         $reason = match (true) {
             $order->payment_status !== 'paid' || $order->status !== 'processing' => 'Automatic booking is available once the order is paid and processing.',
             ! $supported => 'This courier cannot be booked through Komerce yet. Record the shipment manually instead.',
-            ! $configured => 'Automatic courier booking is not configured on the platform yet. Record the shipment manually instead.',
+            ! $configured => 'Automatic courier booking is not configured for this store or the platform yet. Add Komerce credentials in store settings or record the shipment manually instead.',
             ! $pickupComplete => 'Complete the store pickup address (name, phone, address, and shipping origin) in store settings before booking a pickup.',
             (int) $order->shipping_destination_id < 1 => 'This order has no verified shipping destination, so it cannot be booked automatically. Record the shipment manually instead.',
             IndonesianPhoneNumber::normalize($order->customer_phone) === null => 'The customer phone number is not in a format the courier accepts (starting with 0 or 62). Record the shipment manually instead.',
@@ -92,7 +94,7 @@ class FulfillmentBookingService
                 return $shipment;
             }
 
-            $result = $this->providers->default()->requestPickup($shipment, $pickupAt, $vehicle);
+            $result = $this->providers->default($store)->requestPickup($shipment, $pickupAt, $vehicle);
 
             return DB::transaction(function () use ($order, $shipment, $result): Shipment {
                 $shipment->update([
@@ -137,7 +139,7 @@ class FulfillmentBookingService
             );
         }
 
-        $result = $this->providers->default()->cancelShipment($shipment);
+        $result = $this->providers->default($store)->cancelShipment($shipment);
 
         return DB::transaction(function () use ($order, $shipment, $result): Shipment {
             $shipment->update([
@@ -177,7 +179,7 @@ class FulfillmentBookingService
             );
         }
 
-        $result = $this->providers->default()->printLabel($shipment);
+        $result = $this->providers->default($store)->printLabel($shipment);
 
         $shipment->update(['label_url' => $result['label_url']]);
         $this->recordEvent($shipment, 'label_generated', 'Shipping label generated', $result['raw']);
@@ -202,7 +204,7 @@ class FulfillmentBookingService
             );
         }
 
-        $events = $this->providers->default()->trackShipment($shipment);
+        $events = $this->providers->default($store)->trackShipment($shipment);
 
         return $this->statusSync->ingestTrackingEvents($shipment, $events);
     }
@@ -276,7 +278,7 @@ class FulfillmentBookingService
         $shipment->save();
 
         try {
-            $result = $this->providers->default()->bookShipment(
+            $result = $this->providers->default($store)->bookShipment(
                 $shipment,
                 $this->bookingPayload($store, $order, $actor),
             );

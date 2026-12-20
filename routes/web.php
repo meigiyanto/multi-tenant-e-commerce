@@ -92,6 +92,7 @@ Route::get('/track/{orderNumber}', [OrderTrackingController::class, 'show'])->na
 Route::post('/payments/midtrans/notification', [PaymentController::class, 'notification'])->name('payments.midtrans.notification');
 Route::post('/webhooks/fonnte/{secret}', FonnteDeliveryWebhookController::class)->name('webhooks.fonnte');
 Route::post('/webhooks/komerce/{secret}', KomerceWebhookController::class)->name('webhooks.komerce');
+Route::post('/webhooks/komerce/{storeId}/{secret}', [KomerceWebhookController::class, 'store'])->whereNumber('storeId')->name('webhooks.komerce.store');
 Route::post('/webhooks/notification-deliveries/{uuid}', NotificationDeliveryWebhookController::class)->name('webhooks.notification-deliveries');
 
 Route::get('/invitations/{invitation}', [TeamInvitationController::class, 'show'])->name('invitations.show');

@@ -16,12 +16,12 @@ class ShippingController extends Controller
 {
     public function __construct(private readonly ShippingQuoteService $quotes, private readonly CartSessionService $cartSessions) {}
 
-    public function destinations(Request $request): JsonResponse
+    public function destinations(Request $request, StoreContext $context): JsonResponse
     {
         $validated = $request->validate(['search' => ['required', 'string', 'min:3', 'max:100']]);
 
         try {
-            return response()->json(['data' => $this->quotes->destinations($validated['search'])]);
+            return response()->json(['data' => $this->quotes->destinations($validated['search'], $context->store())]);
         } catch (RuntimeException $exception) {
             return response()->json(['message' => $exception->getMessage()], 422);
         }

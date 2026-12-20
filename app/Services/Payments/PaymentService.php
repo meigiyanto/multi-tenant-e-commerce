@@ -15,6 +15,7 @@ use App\Services\Notifications\OrderNotificationService;
 use App\Services\Notifications\PlatformNotificationService;
 use App\Services\Notifications\StoreNotificationService;
 use App\Support\Payments\PaymentGatewayManager;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -37,7 +38,7 @@ class PaymentService
         }
 
         $gatewayName = (string) config('payments.default');
-        $gateway = $this->gateways->driver($gatewayName);
+        $gateway = $this->gateways->driver($gatewayName, store: $order->store);
         $transaction = DB::transaction(function () use ($order, $gatewayName): PaymentTransaction {
             $lockedOrder = Order::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
 
@@ -171,10 +172,25 @@ class PaymentService
      */
     public function handleNotification(array $payload, string $gatewayName): void
     {
-        $gateway = $this->gateways->driver($gatewayName, false);
+        // Stage 5: the transaction identifies the owning store, and the
+        // signature is verified with that store's own Midtrans secret
+        // (platform fallback only when the merchant has not set one).
+        // An unknown transaction keeps the previous behaviour: verify
+        // against the platform credentials, then report not-found so
+        // Midtrans retries instead of silently dropping the notification.
+        $transaction = PaymentTransaction::query()
+            ->where('gateway', $gatewayName)
+            ->where('gateway_order_id', (string) ($payload['order_id'] ?? ''))
+            ->first();
+
+        $gateway = $this->gateways->driver($gatewayName, false, $transaction?->store);
 
         if ($gateway->verifyNotification($payload) === false) {
             throw new InvalidPaymentNotificationException('The payment notification signature is invalid.');
+        }
+
+        if ($transaction === null) {
+            throw (new ModelNotFoundException)->setModel(PaymentTransaction::class);
         }
 
         if ($gatewayName === 'midtrans' && ($payload['transaction_status'] ?? null) === 'refund') {
@@ -353,17 +369,23 @@ class PaymentService
 
     public function reconcilePendingTransactions(string $gatewayName = 'midtrans'): int
     {
-        $gateway = $this->gateways->driver($gatewayName, false);
         $reconciled = 0;
+        /** @var array<int, PaymentGateway> $gatewaysByStore */
+        $gatewaysByStore = [];
 
         PaymentTransaction::query()
             ->where('gateway', $gatewayName)
             ->where('status', 'pending')
             ->where('updated_at', '<=', now()->subMinutes(5))
             ->orderBy('id')
-            ->chunkById(50, function ($transactions) use ($gateway, $gatewayName, &$reconciled): void {
+            ->chunkById(50, function ($transactions) use ($gatewayName, &$reconciled, &$gatewaysByStore): void {
                 foreach ($transactions as $transaction) {
                     try {
+                        // Stage 5: status is fetched with the owning
+                        // store's credentials (platform fallback only
+                        // when the merchant has not set their own).
+                        $gateway = $gatewaysByStore[$transaction->store_id]
+                            ??= $this->gateways->driver($gatewayName, false, $transaction->store);
                         $payload = $gateway->getStatus($transaction->gateway_order_id);
 
                         if ($payload === null) {

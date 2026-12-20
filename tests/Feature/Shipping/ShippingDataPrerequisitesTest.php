@@ -242,8 +242,15 @@ class ShippingDataPrerequisitesTest extends TestCase
             'shipping.providers.rajaongkir.api_key' => 'configured',
             'payments.gateways.midtrans.server_key' => 'configured',
             'payments.gateways.midtrans.client_key' => 'configured',
+            // Stage 5 resolves Midtrans as one group: the signature
+            // secret must be present too, or notifications cannot verify.
+            'payments.gateways.midtrans.signature_secret_key' => 'configured',
         ]);
 
+        // Stage 5: with the full platform Midtrans group configured the
+        // missing-key warnings clear. (This store is still draft, so the
+        // active-store platform-fallback warning does not apply yet;
+        // that warning is covered by the stage 5 credential tests.)
         $this->actingAs($user)
             ->get(route('teams.stores.dashboard', ['team' => $team, 'store' => $store]))
             ->assertOk()

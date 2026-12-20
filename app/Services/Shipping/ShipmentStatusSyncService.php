@@ -5,6 +5,7 @@ namespace App\Services\Shipping;
 use App\Models\Order;
 use App\Models\Shipment;
 use App\Services\Notifications\OrderNotificationService;
+use App\Support\Credentials\StoreCredentialResolver;
 use App\Support\Shipping\FulfillmentProviderManager;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
@@ -43,6 +44,7 @@ class ShipmentStatusSyncService
         private readonly OrderNotificationService $notifications,
         private readonly FulfillmentProviderManager $providers,
         private readonly CourierTracking $courierTracking,
+        private readonly StoreCredentialResolver $credentials,
     ) {}
 
     /**
@@ -190,10 +192,6 @@ class ShipmentStatusSyncService
      */
     public function reconcileProviderShipments(): int
     {
-        if (blank(config('shipping.fulfillment.providers.komerce.api_key'))) {
-            return 0;
-        }
-
         $advanced = 0;
 
         Shipment::query()
@@ -203,8 +201,17 @@ class ShipmentStatusSyncService
             ->chunkById(50, function ($shipments) use (&$advanced): void {
                 foreach ($shipments as $shipment) {
                     try {
+                        // Stage 5: poll with the owning store's Komerce
+                        // key (platform fallback only when unset). A
+                        // shipment whose store has no usable key is
+                        // skipped quietly, like the old global no-op.
+                        $store = $shipment->store;
+                        if (blank($this->credentials->komerce($store)['api_key'])) {
+                            continue;
+                        }
+
                         $before = $shipment->status;
-                        $events = $this->providers->default()->trackShipment($shipment);
+                        $events = $this->providers->default($store)->trackShipment($shipment);
                         $this->ingestTrackingEvents($shipment, $events);
 
                         if ($shipment->refresh()->status !== $before) {

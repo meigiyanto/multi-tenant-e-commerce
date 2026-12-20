@@ -12,13 +12,15 @@ use App\Models\MerchantApplication;
 use App\Models\Store;
 use App\Models\StoreDomain;
 use App\Models\Team;
+use App\Models\User;
+use App\Services\Shipping\ShippingQuoteService;
 use App\Services\Stores\PlatformStorefrontDomainService;
 use App\Services\Stores\StoreDomainLifecycleService;
 use App\Services\Stores\StoreLifecycleService;
-use App\Services\Shipping\ShippingQuoteService;
+use App\Support\Credentials\StoreCredentialResolver;
 use App\Support\IndonesianPhoneNumber;
-use RuntimeException;
 use Carbon\CarbonInterface;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -28,6 +30,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use RuntimeException;
 
 class StoreController extends Controller
 {
@@ -101,7 +104,7 @@ class StoreController extends Controller
                 && $domain->verified_at !== null,
         );
         $user = $request->user();
-        abort_unless($user instanceof \App\Models\User, 403);
+        abort_unless($user instanceof User, 403);
 
         return Inertia::render('stores/show', [
             'team' => ['id' => $team->id, 'name' => $team->name, 'slug' => $team->slug, 'status' => $team->status],
@@ -131,7 +134,7 @@ class StoreController extends Controller
         ]);
     }
 
-    public function edit(Team $team, Store $store): Response
+    public function edit(Team $team, Store $store, StoreCredentialResolver $credentials): Response
     {
         $this->ensureStoreBelongsToTeam($team, $store);
         Gate::authorize('update', $store);
@@ -163,18 +166,24 @@ class StoreController extends Controller
                     'pickup_phone' => $store->pickupSettings()['phone'],
                     'pickup_address' => $store->pickupSettings()['address'],
                 ],
+                // Stage 5: status only, never a secret value.
+                'credentials' => $credentials->status($store),
+                'credential_urls' => [
+                    'midtrans_notification' => rtrim((string) config('app.url'), '/').'/payments/midtrans/notification',
+                    'komerce_webhook' => rtrim((string) config('app.url'), '/').'/webhooks/komerce/'.$store->id.'/<your-webhook-secret>',
+                ],
             ],
         ]);
     }
 
-    public function searchShippingDestinations(Request $request, Team $team, Store $store, ShippingQuoteService $quotes): \Illuminate\Http\JsonResponse
+    public function searchShippingDestinations(Request $request, Team $team, Store $store, ShippingQuoteService $quotes): JsonResponse
     {
         $this->ensureStoreBelongsToTeam($team, $store);
         Gate::authorize('update', $store);
         $validated = $request->validate(['search' => ['required', 'string', 'min:3', 'max:100']]);
 
         try {
-            return response()->json(['data' => $quotes->destinations($validated['search'])]);
+            return response()->json(['data' => $quotes->destinations($validated['search'], $store)]);
         } catch (RuntimeException $exception) {
             report($exception);
 

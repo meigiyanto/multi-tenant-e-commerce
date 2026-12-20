@@ -5,17 +5,42 @@ namespace App\Services\Shipping;
 use App\Contracts\Shipping\ShippingProvider;
 use App\Models\Cart;
 use App\Models\Store;
+use App\Support\Credentials\StoreCredentialResolver;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\ValidationException;
 
 class ShippingQuoteService
 {
-    public function __construct(private readonly ShippingProvider $provider) {}
+    public function __construct(
+        private readonly ShippingProvider $provider,
+        private readonly StoreCredentialResolver $credentials,
+    ) {}
+
+    /**
+     * The rate provider bound to the store's own RajaOngkir key when the
+     * merchant configured one (stage 5); otherwise the injected provider
+     * with platform credentials, exactly as before. A non-RajaOngkir
+     * provider (including test doubles) is always used as injected.
+     */
+    private function providerFor(?Store $store): ShippingProvider
+    {
+        if ($store !== null && $this->provider instanceof RajaOngkirShippingProvider) {
+            $resolved = $this->credentials->rajaOngkir($store);
+            if ($resolved['source'] === StoreCredentialResolver::SOURCE_STORE) {
+                return new RajaOngkirShippingProvider([
+                    'api_key' => $resolved['api_key'],
+                    'base_url' => $resolved['base_url'],
+                ]);
+            }
+        }
+
+        return $this->provider;
+    }
 
     /** @return list<array<string, mixed>> */
-    public function destinations(string $query): array
+    public function destinations(string $query, ?Store $store = null): array
     {
-        return $this->provider->searchDestinations($query);
+        return $this->providerFor($store)->searchDestinations($query);
     }
 
     public function weight(Cart $cart): int
@@ -36,7 +61,7 @@ class ShippingQuoteService
      *
      * @return array{id: int, label: string, city_name: string, province_name: string, zip_code: string}
      */
-    public function verifiedDestination(int $destinationId, ?string $labelHint): array
+    public function verifiedDestination(int $destinationId, ?string $labelHint, ?Store $store = null): array
     {
         $query = trim((string) $labelHint);
         if (mb_strlen($query) < 3) {
@@ -44,7 +69,7 @@ class ShippingQuoteService
         }
 
         try {
-            $results = $this->provider->searchDestinations($query);
+            $results = $this->providerFor($store)->searchDestinations($query);
         } catch (\RuntimeException $exception) {
             throw ValidationException::withMessages(['shipping_destination_id' => $exception->getMessage()]);
         }
@@ -77,10 +102,11 @@ class ShippingQuoteService
         $weight = $this->weight($cart);
         $couriers = array_values(array_filter((array) config('shipping.providers.rajaongkir.couriers', []), 'is_string'));
         /** @var list<string> $couriers */
-        $cacheKey = 'shipping-rates:'.hash('sha256', implode('|', [$store->id, $originId, $destinationId, $weight, implode(',', $couriers)]));
+        $credentialSource = $this->credentials->rajaOngkir($store)['source'];
+        $cacheKey = 'shipping-rates:'.hash('sha256', implode('|', [$store->id, $credentialSource, $originId, $destinationId, $weight, implode(',', $couriers)]));
 
         /** @var list<array{courier: string, courier_name: string, service: string, description: string, amount: int, etd: string}> $rates */
-        $rates = Cache::remember($cacheKey, now()->addSeconds(90), fn (): array => $this->provider->calculate($originId, $destinationId, $weight, $couriers));
+        $rates = Cache::remember($cacheKey, now()->addSeconds(90), fn (): array => $this->providerFor($store)->calculate($originId, $destinationId, $weight, $couriers));
 
         usort($rates, static function (array $first, array $second): int {
             $providerOrder = strcasecmp($first['courier_name'], $second['courier_name']);

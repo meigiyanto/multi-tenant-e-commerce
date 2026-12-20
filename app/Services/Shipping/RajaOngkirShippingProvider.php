@@ -14,14 +14,21 @@ use RuntimeException;
  */
 class RajaOngkirShippingProvider implements ShippingProvider
 {
+    /**
+     * @param  array{api_key?: string|null, base_url?: string|null}  $credentials
+     *                                                                             Per-store credentials resolved by StoreCredentialResolver (stage 5).
+     *                                                                             Empty means the platform-wide config credentials, as before.
+     */
+    public function __construct(private readonly array $credentials = []) {}
+
     private function client(): PendingRequest
     {
-        $key = (string) config('shipping.providers.rajaongkir.api_key');
+        $key = (string) ($this->credentials['api_key'] ?? config('shipping.providers.rajaongkir.api_key'));
         if ($key === '') {
             throw new RuntimeException('The RajaOngkir API key is not configured.');
         }
 
-        return Http::baseUrl(rtrim((string) config('shipping.providers.rajaongkir.base_url'), '/').'/')
+        return Http::baseUrl(rtrim((string) ($this->credentials['base_url'] ?? config('shipping.providers.rajaongkir.base_url')), '/').'/')
             ->withHeaders(['key' => $key, 'Accept' => 'application/json'])
             ->timeout(20);
     }

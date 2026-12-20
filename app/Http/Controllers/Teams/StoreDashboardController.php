@@ -7,6 +7,7 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Models\Store;
 use App\Models\Team;
+use App\Support\Credentials\StoreCredentialResolver;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
@@ -14,7 +15,7 @@ use Inertia\Response;
 
 class StoreDashboardController extends Controller
 {
-    public function __invoke(Request $request, Team $team, Store $store): Response
+    public function __invoke(Request $request, Team $team, Store $store, StoreCredentialResolver $credentials): Response
     {
         abort_unless((int) $store->team_id === (int) $team->id, 404);
         Gate::authorize('update', $store);
@@ -63,7 +64,7 @@ class StoreDashboardController extends Controller
             ],
             'stats' => $stats,
             'recentOrders' => $recentOrders,
-            'setupWarnings' => $this->setupWarnings($store),
+            'setupWarnings' => $this->setupWarnings($store, $credentials),
             'unreadNotifications' => $request->user()->unreadNotifications()->where('data->store_id', $store->id)->count(),
         ]);
     }
@@ -75,7 +76,7 @@ class StoreDashboardController extends Controller
      *
      * @return list<array{key: string, message: string}>
      */
-    private function setupWarnings(Store $store): array
+    private function setupWarnings(Store $store, StoreCredentialResolver $credentials): array
     {
         $warnings = [];
 
@@ -93,18 +94,43 @@ class StoreDashboardController extends Controller
             ];
         }
 
-        if (blank(config('shipping.providers.rajaongkir.api_key'))) {
+        $status = $credentials->status($store);
+
+        if (! $status['rajaongkir']['configured']) {
             $warnings[] = [
                 'key' => 'shipping_api_key',
-                'message' => 'The RajaOngkir API key is not configured on the platform, so shipping rates cannot be calculated at checkout.',
+                'message' => 'No RajaOngkir API key is configured for this store or the platform, so shipping rates cannot be calculated at checkout. Add your own key in store settings.',
             ];
         }
 
-        if (blank(config('payments.gateways.midtrans.server_key')) || blank(config('payments.gateways.midtrans.client_key'))) {
+        if (! $status['midtrans']['configured']) {
             $warnings[] = [
                 'key' => 'payment_keys',
-                'message' => 'Midtrans payment keys are not configured on the platform, so customers cannot complete payment.',
+                'message' => 'No Midtrans keys are configured for this store or the platform, so customers cannot complete payment. Add your own keys in store settings.',
             ];
+        }
+
+        // Stage 5 fallback must never be silent on a live store: while a
+        // group still resolves to the platform, settlement/balance belong
+        // to the platform account, not this merchant.
+        if ($store->status === 'active') {
+            $platformGroups = [];
+            if ($status['midtrans']['source'] === StoreCredentialResolver::SOURCE_PLATFORM) {
+                $platformGroups[] = 'Midtrans payments settle to the platform account';
+            }
+            if ($status['rajaongkir']['source'] === StoreCredentialResolver::SOURCE_PLATFORM) {
+                $platformGroups[] = 'RajaOngkir rates use the platform API quota';
+            }
+            if ($status['komerce']['source'] === StoreCredentialResolver::SOURCE_PLATFORM) {
+                $platformGroups[] = 'courier bookings deduct the platform Komerce balance';
+            }
+
+            if ($platformGroups !== []) {
+                $warnings[] = [
+                    'key' => 'platform_credentials',
+                    'message' => 'This active store still uses platform credentials: '.implode('; ', $platformGroups).'. Add your own credentials in store settings so money and balances are yours.',
+                ];
+            }
         }
 
         return $warnings;

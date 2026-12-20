@@ -19,7 +19,7 @@ MIDTRANS_SIGNATURE_SECRET_KEY=your-signature-secret-key
 MIDTRANS_IS_PRODUCTION=false
 ```
 
-Use Sandbox credentials while developing. Set `MIDTRANS_IS_PRODUCTION=true` only after the merchant account is approved for production. Never expose Server Key or Signature Secret Key to frontend code. In this first implementation, environment credentials are platform-wide and shared by all Stores. If each merchant must settle payments into their own Midtrans account, add encrypted per-Store credentials and a Store payment-settings UI in a later iteration; the gateway contract and registry are already separated from checkout.
+Use Sandbox credentials while developing. Set `MIDTRANS_IS_PRODUCTION=true` only after the merchant account is approved for production. Never expose Server Key or Signature Secret Key to frontend code. These environment credentials are the **platform fallback**; since stage 5 each Store can save its own encrypted credentials in store settings (see the stage 5 section below), and only Stores that have not done so settle through the platform account.
 
 Configure the Midtrans Payment Notification URL to:
 
@@ -56,7 +56,7 @@ Product weight is stored in grams in `products.weight_grams` and defaults to 100
 ## Shipping data prerequisites
 
 - **Customer addresses carry a verified courier destination.** When a customer saves an address and selects a destination from the RajaOngkir search, the server verifies the destination ID against the provider and stores the provider's canonical label (`customer_addresses.shipping_destination_id` / `shipping_destination_label`); client-sent labels are never trusted. Checkout prefills that destination, and if the customer picks a different one for an order it is verified the same way and stored back on the saved address. Addresses created before this existed keep working: checkout asks for a destination once and saves it back.
-- **Store shipping origin is required before activation.** A store cannot transition to `active` until `shipping.origin_destination_id` is set in store settings (searchable destination picker). Draft stores keep full dashboard access so the merchant can complete setup. The store dashboard warns while the origin, the platform RajaOngkir API key, or the platform Midtrans keys are missing; only the presence of configuration is reported, never credential values.
+- **Store shipping origin is required before activation.** A store cannot transition to `active` until `shipping.origin_destination_id` is set in store settings (searchable destination picker). Draft stores keep full dashboard access so the merchant can complete setup. The store dashboard warns while the origin is missing or no RajaOngkir/Midtrans credentials resolve for the store, and an active store still on platform fallback credentials gets an explicit warning; only the presence of configuration is reported, never credential values.
 - **Demo seed data** sets a demo origin (Gambir, Jakarta Pusat) on seeded stores so a fresh install can activate a store and quote rates once a real `RAJAONGKIR_API_KEY` is configured. Change the origin in store settings to the merchant's real location before taking real orders; without a real API key, destination search and rate calculation still fail honestly instead of inventing rates.
 
 RajaOngkir Shipping Cost API uses live rates; its dashboard Sandbox/Live switch does not make shipping-cost requests sandboxed. The adapter requests each configured courier separately and caches matching quotes for 90 seconds, so choose the courier list with the account's API quota in mind. Confirm API quota and pricing with the RajaOngkir account before enabling it for a high-traffic Store.
@@ -149,8 +149,9 @@ KOMERCE_BASE_URL=https://api-sandbox.collaborator.komerce.id
 
 Keep the sandbox base URL until the sandbox demo passes; production
 (`https://api.collaborator.komerce.id`) books real shipments and deducts
-the real dashboard balance. The balance is held by the platform account,
-like the Midtrans keys; per-merchant credentials are a later stage.
+the real dashboard balance. Since stage 5 the deducted balance is the
+store's own when the merchant saved their Komerce key, and the platform
+account's while the store is on the platform fallback.
 
 How a booking runs:
 
@@ -166,7 +167,7 @@ How a booking runs:
    and the manual flow stays available.
 3. Store Order is created with `payment_method: BANK TRANSFER` (orders are
    already paid through Midtrans; COD is out of scope), so the shipping
-   cost is deducted from the platform Komerce balance. Insufficient
+   cost is deducted from the Komerce balance of the account whose key booked it (the store's own since stage 5, otherwise the platform's). Insufficient
    balance, provider validation errors, and network failures surface as
    merchant-readable messages and leave no half-booked shipment.
 4. Pickup is requested immediately after booking, because Komerce only
@@ -233,7 +234,7 @@ order backwards:
    runs on the scheduler every fifteen minutes without overlapping,
    mirroring `payments:reconcile-pending`. This is the path for
    localhost/no-tunnel setups and the safety net when a webhook is
-   lost. Without `KOMERCE_API_KEY` it is a no-op.
+   lost. Shipments whose store resolves no Komerce key (neither its own nor the platform fallback) are skipped.
 
 Status mapping lives in `KomerceStatusMap`: `Diajukan` → booked,
 `Dijemput` → shipped (the courier has collected the parcel), `Dikirim`
@@ -256,3 +257,59 @@ documentation, the full provider status vocabulary, and webhook
 registration behaviour on the account. Until then the secret-path
 defence plus polling reconciliation is the honest security posture,
 and the base URL stays on the sandbox.
+
+## Per-merchant credentials (stage 5)
+
+Each Store can hold its own provider credentials, entered by the store
+owner/admin in **Store settings → Payment credentials / Shipping
+credentials** and stored encrypted at rest in `store_credentials`
+(Laravel `encrypted` casts; the raw database values are ciphertext).
+Covered groups:
+
+- **Midtrans**: Server Key, Client Key, Signature Secret Key, and the
+  sandbox/production mode. The group only counts as the store's own when
+  all four are set, so a half-filled group can never mix merchant and
+  platform keys. Checkout Snap, the payment-notification signature
+  check, and payment reconciliation all resolve the credentials of the
+  store that owns the order/transaction. The merchant must set the
+  Payment Notification URL shown in settings
+  (`/payments/midtrans/notification`) in their own Midtrans dashboard;
+  the handler picks the right secret from the transaction's store.
+- **RajaOngkir**: the Shipping Cost API key. Destination search,
+  destination verification, and rate calculation for that store's
+  checkout/addresses use the merchant's quota.
+- **Komerce**: the Shipping Delivery API key (booking, pickup, label,
+  cancel, tracking sync, and polling reconciliation deduct/check the
+  merchant's balance) plus a merchant-chosen webhook secret. The
+  merchant registers the per-store webhook URL shown in settings,
+  `/webhooks/komerce/{storeId}/<their-secret>`, with Komerce. Once a
+  store has its own webhook secret, the platform webhook URL can no
+  longer move that store's shipments.
+
+Secrets are write-only in the UI: settings and Inertia responses carry
+only configured/source status, never a value or masked fragment. Blank
+fields keep the saved value, typing a new key rotates it, and removing
+a group is an explicit action that returns the store to the platform
+fallback with a warning.
+
+**Platform fallback and its risk.** While a store has not saved its own
+group, resolution falls back to the platform `.env` credentials for
+that group. That means Midtrans payments settle to the **platform**
+account, RajaOngkir calls spend platform quota, and Komerce bookings
+deduct the platform balance. The settings page states this per group,
+and the dashboard of an active store on fallback shows a
+`platform_credentials` warning until the merchant saves their own
+keys. The Komerce base URL stays platform-controlled (sandbox by
+default), so saving a merchant key cannot by itself point bookings at
+production.
+
+**Honest limits.** Stage 5 is verified with dummy keys and HTTP-fake
+tests (encryption at rest, tenant isolation, Snap/notification/
+reconciliation/booking/webhook credential selection, fallback, and
+removal). It has **not** run against a real merchant Midtrans or
+Komerce account: the stage 4d Komerce sandbox demo was skipped by the
+owner's decision on 2026-12-20 because the Shipping Delivery API
+requires Komerce's Enterprise package, so real-account behaviour
+(key formats beyond basic validation, webhook registration, balance
+deduction, settlement) remains unproven. This stage does not make the
+project production-ready.

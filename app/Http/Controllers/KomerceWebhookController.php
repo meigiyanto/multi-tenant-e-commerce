@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\Shipment;
+use App\Models\Store;
 use App\Services\Shipping\KomerceFulfillmentProvider;
 use App\Services\Shipping\ShipmentStatusSyncService;
+use App\Support\Credentials\StoreCredentialResolver;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -20,8 +22,12 @@ use Illuminate\Support\Facades\Log;
  * the real sandbox (stage 4d), authenticity rests on layered defences:
  *
  *  1. a shared secret in the URL path (same pattern as the Fonnte
- *     webhook), compared with hash_equals and failing closed when
- *     KOMERCE_WEBHOOK_SECRET is not configured;
+ *     webhook), compared with hash_equals and failing closed when no
+ *     secret is configured. Stage 5 adds a per-store URL
+ *     (/webhooks/komerce/{store}/{secret}) validated against that
+ *     store's own secret; the platform URL only serves stores that have
+ *     not set their own, so a platform secret can never move a
+ *     merchant-credentialed store's shipments;
  *  2. the payload must name a provider_order_no/AWB pair that matches
  *     one of our own shipments — unknown orders change nothing;
  *  3. transitions are monotonic and idempotent, so a forged or replayed
@@ -31,9 +37,30 @@ use Illuminate\Support\Facades\Log;
  */
 class KomerceWebhookController extends Controller
 {
-    public function __invoke(Request $request, string $secret, ShipmentStatusSyncService $sync): JsonResponse
+    public function __invoke(Request $request, string $secret, ShipmentStatusSyncService $sync, StoreCredentialResolver $credentials): JsonResponse
     {
-        $configuredSecret = (string) config('shipping.fulfillment.providers.komerce.webhook_secret');
+        return $this->handle($request, $secret, null, $sync, $credentials);
+    }
+
+    /** Per-store webhook URL (stage 5): /webhooks/komerce/{storeId}/{secret}. */
+    public function store(Request $request, string $storeId, string $secret, ShipmentStatusSyncService $sync, StoreCredentialResolver $credentials): JsonResponse
+    {
+        $store = Store::query()->find((int) $storeId);
+        abort_if($store === null, 401);
+
+        return $this->handle($request, $secret, $store, $sync, $credentials);
+    }
+
+    private function handle(Request $request, string $secret, ?Store $store, ShipmentStatusSyncService $sync, StoreCredentialResolver $credentials): JsonResponse
+    {
+
+        // Per-store URL: validate against that store's secret (platform
+        // fallback only while the merchant has not set their own).
+        // Platform URL: validate against the platform secret, and below
+        // refuse shipments whose store has its own secret.
+        $configuredSecret = $store !== null
+            ? (string) $credentials->komerce($store)['webhook_secret']
+            : (string) config('shipping.fulfillment.providers.komerce.webhook_secret');
         abort_if($configuredSecret === '' || ! hash_equals($configuredSecret, $secret), 401);
 
         $validated = $request->validate([
@@ -50,10 +77,18 @@ class KomerceWebhookController extends Controller
         if ($orderNo !== '' || $cnote !== '') {
             $shipment = Shipment::query()
                 ->where('provider', KomerceFulfillmentProvider::PROVIDER)
+                ->when($store !== null, fn ($query) => $query->where('store_id', $store->id))
                 ->when($orderNo !== '', fn ($query) => $query->where('provider_order_no', $orderNo))
                 ->when($cnote !== '', fn ($query) => $query->where('tracking_number', $cnote))
                 ->latest('id')
                 ->first();
+        }
+
+        if ($store === null && $shipment !== null
+            && $credentials->komerce($shipment->store)['webhook_secret_source'] === StoreCredentialResolver::SOURCE_STORE) {
+            // This store registered its own webhook secret; the platform
+            // URL must not be able to move its shipments.
+            abort(401);
         }
 
         if ($shipment === null) {

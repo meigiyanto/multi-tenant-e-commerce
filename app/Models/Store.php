@@ -51,6 +51,12 @@ class Store extends Model
         return $this->hasOne(StoreDomain::class)->where('is_primary', true);
     }
 
+    /** @return HasOne<StoreCredential, $this> */
+    public function credentials(): HasOne
+    {
+        return $this->hasOne(StoreCredential::class);
+    }
+
     /** @return HasMany<Customer, $this> */
     public function customers(): HasMany
     {

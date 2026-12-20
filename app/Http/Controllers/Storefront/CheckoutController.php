@@ -130,7 +130,7 @@ class CheckoutController extends Controller
             $data['shipping_city'] = $defaultAddress->city;
             $data['shipping_province'] = $defaultAddress->province;
         } else {
-            $destination = $this->shipping->verifiedDestination($destinationId, $data['shipping_destination_label'] ?? null);
+            $destination = $this->shipping->verifiedDestination($destinationId, $data['shipping_destination_label'] ?? null, $store);
             $destinationLabel = $destination['label'];
             if ($destination['city_name'] !== '') {
                 $data['shipping_city'] = $destination['city_name'];

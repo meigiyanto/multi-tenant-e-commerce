@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Storefront\CustomerProfileUpdateRequest;
 use App\Models\Customer;
 use App\Models\CustomerAddress;
+use App\Models\Store;
 use App\Services\Shipping\ShippingQuoteService;
 use App\Support\Stores\StoreContext;
 use Illuminate\Http\RedirectResponse;
@@ -103,7 +104,7 @@ class CustomerProfileController extends Controller
             'shipping_destination_label' => ['nullable', 'string', 'max:180', 'required_with:shipping_destination_id'],
             'is_default' => ['sometimes', 'boolean'],
         ]);
-        $data = $this->withVerifiedDestination($data);
+        $data = $this->withVerifiedDestination($data, $store);
         DB::transaction(function () use ($customer, $store, $data): void {
             $makeDefault = (bool) ($data['is_default'] ?? false) || ! $customer->addresses()->exists();
             if ($makeDefault) {
@@ -139,7 +140,7 @@ class CustomerProfileController extends Controller
             'shipping_destination_label' => ['nullable', 'string', 'max:180', 'required_with:shipping_destination_id'],
             'is_default' => ['sometimes', 'boolean'],
         ]);
-        $data = $this->withVerifiedDestination($data);
+        $data = $this->withVerifiedDestination($data, $store);
         DB::transaction(function () use ($customer, $record, $data): void {
             $makeDefault = (bool) ($data['is_default'] ?? false) || $record->is_default;
             if ($makeDefault) {
@@ -182,7 +183,7 @@ class CustomerProfileController extends Controller
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
-    private function withVerifiedDestination(array $data): array
+    private function withVerifiedDestination(array $data, Store $store): array
     {
         if (empty($data['shipping_destination_id'])) {
             $data['shipping_destination_id'] = null;
@@ -194,6 +195,7 @@ class CustomerProfileController extends Controller
         $destination = app(ShippingQuoteService::class)->verifiedDestination(
             (int) $data['shipping_destination_id'],
             $data['shipping_destination_label'] ?? null,
+            $store,
         );
         $data['shipping_destination_label'] = $destination['label'];
         if ($destination['city_name'] !== '') {

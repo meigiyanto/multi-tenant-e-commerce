@@ -28,6 +28,12 @@ type Props = {
         currency: string;
         storefront: StorefrontSettings;
         shipping: { origin_destination_id: number; origin_destination_name: string; pickup_name: string; pickup_phone: string; pickup_address: string };
+        credentials: {
+            midtrans: { configured: boolean; source: string; production: boolean };
+            rajaongkir: { configured: boolean; source: string };
+            komerce: { configured: boolean; source: string; webhook_secret_configured: boolean; webhook_secret_source: string };
+        };
+        credential_urls: { midtrans_notification: string; komerce_webhook: string };
     };
 };
 
@@ -40,6 +46,8 @@ function destinationLabel(destination: ShippingDestination): string {
 export default function StoreSettings({ team, store }: Props) {
     const baseUrl = `/settings/teams/${team.slug}/stores/${store.id}/settings`;
     const updateUrl = `/settings/teams/${team.slug}/stores/${store.id}`;
+    const credentialsUrl = baseUrl + '/credentials';
+    const sourceLabel = (source: string) => (source === 'store' ? 'Your store credentials' : source === 'platform' ? 'Platform fallback' : 'Not configured');
     const [destinationQuery, setDestinationQuery] = useState(store.shipping.origin_destination_name);
     const [destinations, setDestinations] = useState<ShippingDestination[]>([]);
     const [selectedDestination, setSelectedDestination] = useState({ id: store.shipping.origin_destination_id, name: store.shipping.origin_destination_name });
@@ -55,7 +63,11 @@ export default function StoreSettings({ team, store }: Props) {
             setDestinationLoading(true);
             setDestinationError('');
             try {
-                const response = await fetch(baseUrl + '/shipping-destinations?search=' + encodeURIComponent(destinationQuery.trim()), { headers: { Accept: 'application/json' }, credentials: 'same-origin', signal: controller.signal });
+                const response = await fetch(baseUrl + '/shipping-destinations?search=' + encodeURIComponent(destinationQuery.trim()), {
+                    headers: { Accept: 'application/json' },
+                    credentials: 'same-origin',
+                    signal: controller.signal,
+                });
                 const payload = await response.json();
                 if (!response.ok) throw new Error(payload.message || 'Unable to search destinations.');
                 setDestinations(Array.isArray(payload.data) ? payload.data : []);
@@ -65,7 +77,10 @@ export default function StoreSettings({ team, store }: Props) {
                 if (!controller.signal.aborted) setDestinationLoading(false);
             }
         }, 350);
-        return () => { window.clearTimeout(timer); controller.abort(); };
+        return () => {
+            window.clearTimeout(timer);
+            controller.abort();
+        };
     }, [destinationQuery, selectedDestination.name, baseUrl]);
     const navigation = Array.from({ length: 5 }, (_, index) => store.storefront.navigation[index] ?? { label: '', url: '' });
 
@@ -205,13 +220,31 @@ export default function StoreSettings({ team, store }: Props) {
                                 </div>
                                 <div className="grid gap-2">
                                     <Label htmlFor="shipping-origin-search">Search city, district, or postal code</Label>
-                                    <Input id="shipping-origin-search" value={destinationQuery} onChange={(event) => { setDestinationQuery(event.target.value); setSelectedDestination({ id: 0, name: '' }); }} placeholder="Type at least 3 characters, e.g. Bandung" autoComplete="off" />
+                                    <Input
+                                        id="shipping-origin-search"
+                                        value={destinationQuery}
+                                        onChange={(event) => {
+                                            setDestinationQuery(event.target.value);
+                                            setSelectedDestination({ id: 0, name: '' });
+                                        }}
+                                        placeholder="Type at least 3 characters, e.g. Bandung"
+                                        autoComplete="off"
+                                    />
                                     {destinationLoading ? <p className="text-xs text-muted-foreground">Searching destinations…</p> : null}
                                     {destinationError ? <p className="text-sm text-destructive">{destinationError}</p> : null}
                                     {destinations.length > 0 ? (
                                         <div className="max-h-60 overflow-y-auto rounded-md border">
                                             {destinations.map((destination) => (
-                                                <button key={destination.id} type="button" className="block w-full border-b px-3 py-2 text-left text-sm last:border-b-0 hover:bg-muted" onClick={() => { const name = destinationLabel(destination); setSelectedDestination({ id: Number(destination.id), name }); setDestinationQuery(name); setDestinations([]); }}>
+                                                <button
+                                                    key={destination.id}
+                                                    type="button"
+                                                    className="block w-full border-b px-3 py-2 text-left text-sm last:border-b-0 hover:bg-muted"
+                                                    onClick={() => {
+                                                        const name = destinationLabel(destination);
+                                                        setSelectedDestination({ id: Number(destination.id), name });
+                                                        setDestinationQuery(name);
+                                                        setDestinations([]);
+                                                    }}>
                                                     {destinationLabel(destination)}
                                                 </button>
                                             ))}
@@ -219,7 +252,13 @@ export default function StoreSettings({ team, store }: Props) {
                                     ) : null}
                                     <input type="hidden" name="shipping[origin_destination_id]" value={selectedDestination.id || ''} />
                                     <input type="hidden" name="shipping[origin_destination_name]" value={selectedDestination.name} />
-                                    {selectedDestination.id > 0 ? <p className="text-sm text-emerald-600">Selected shipping origin: {selectedDestination.name} (ID: {selectedDestination.id})</p> : <p className="text-xs text-muted-foreground">No shipping origin selected. Shipping quotes will remain unavailable until you select a destination.</p>}
+                                    {selectedDestination.id > 0 ? (
+                                        <p className="text-sm text-emerald-600">
+                                            Selected shipping origin: {selectedDestination.name} (ID: {selectedDestination.id})
+                                        </p>
+                                    ) : (
+                                        <p className="text-xs text-muted-foreground">No shipping origin selected. Shipping quotes will remain unavailable until you select a destination.</p>
+                                    )}
                                     <InputError message={(errors as Record<string, string>)['shipping.origin_destination_id']} />
                                 </div>
                                 <div className="grid gap-2">
@@ -307,6 +346,173 @@ export default function StoreSettings({ team, store }: Props) {
                         </>
                     )}
                 </Form>
+
+                <section className="max-w-4xl space-y-5 rounded-xl border p-5">
+                    <div>
+                        <h2 className="font-semibold">Payment credentials (Midtrans)</h2>
+                        <p className="text-sm text-muted-foreground">
+                            Status: <span className="font-medium text-foreground">{sourceLabel(store.credentials.midtrans.source)}</span>
+                            {store.credentials.midtrans.configured ? (store.credentials.midtrans.production ? ' · production keys' : ' · sandbox keys') : ''}
+                        </p>
+                        {store.credentials.midtrans.source === 'platform' ? (
+                            <p className="mt-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">
+                                This store has no Midtrans keys of its own, so payments settle to the <strong>platform</strong> Midtrans account, not to you. Save your own keys below to settle to your account.
+                            </p>
+                        ) : null}
+                        <p className="mt-2 text-xs text-muted-foreground">
+                            Keys are stored encrypted and are never shown again. Leave a field blank to keep the saved value; type a new key to rotate it. Set this Payment Notification URL in your Midtrans dashboard:{' '}
+                            <span className="font-mono">{store.credential_urls.midtrans_notification}</span>
+                        </p>
+                    </div>
+                    <Form action={credentialsUrl + '/midtrans'} method="patch" className="space-y-5">
+                        {({ errors, processing }) => (
+                            <>
+                                <div className="grid gap-2">
+                                    <Label htmlFor="midtrans-server-key">Server Key</Label>
+                                    <Input
+                                        id="midtrans-server-key"
+                                        name="midtrans_server_key"
+                                        type="password"
+                                        autoComplete="new-password"
+                                        placeholder={store.credentials.midtrans.source === 'store' ? 'Saved — leave blank to keep' : 'SB-Mid-server-… or Mid-server-…'}
+                                    />
+                                    <InputError message={errors.midtrans_server_key} />
+                                </div>
+                                <div className="grid gap-2">
+                                    <Label htmlFor="midtrans-client-key">Client Key</Label>
+                                    <Input
+                                        id="midtrans-client-key"
+                                        name="midtrans_client_key"
+                                        type="password"
+                                        autoComplete="new-password"
+                                        placeholder={store.credentials.midtrans.source === 'store' ? 'Saved — leave blank to keep' : 'SB-Mid-client-… or Mid-client-…'}
+                                    />
+                                    <InputError message={errors.midtrans_client_key} />
+                                </div>
+                                <div className="grid gap-2">
+                                    <Label htmlFor="midtrans-signature-secret">Signature Secret Key</Label>
+                                    <Input
+                                        id="midtrans-signature-secret"
+                                        name="midtrans_signature_secret_key"
+                                        type="password"
+                                        autoComplete="new-password"
+                                        placeholder={store.credentials.midtrans.source === 'store' ? 'Saved — leave blank to keep' : 'Signature secret from Midtrans Access Keys'}
+                                    />
+                                    <InputError message={errors.midtrans_signature_secret_key} />
+                                </div>
+                                <div className="grid gap-2">
+                                    <Label htmlFor="midtrans-production">Key environment</Label>
+                                    <select
+                                        id="midtrans-production"
+                                        name="midtrans_production"
+                                        defaultValue={store.credentials.midtrans.source === 'store' ? (store.credentials.midtrans.production ? '1' : '0') : ''}
+                                        required
+                                        className="h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                                        <option value="" disabled>
+                                            Choose sandbox or production
+                                        </option>
+                                        <option value="0">Sandbox keys</option>
+                                        <option value="1">Production keys</option>
+                                    </select>
+                                    <InputError message={errors.midtrans_production} />
+                                </div>
+                                <Button type="submit" disabled={processing}>
+                                    <Save /> {processing ? 'Saving…' : 'Save Midtrans credentials'}
+                                </Button>
+                            </>
+                        )}
+                    </Form>
+                    {store.credentials.midtrans.source === 'store' ? (
+                        <Form
+                            action={credentialsUrl + '/midtrans'}
+                            method="delete"
+                            onSubmit={(event) => {
+                                if (!window.confirm('Remove your Midtrans keys? This store will fall back to the platform Midtrans account and payments will settle to the platform.')) event.preventDefault();
+                            }}>
+                            {({ processing }) => (
+                                <Button type="submit" variant="destructive" disabled={processing}>
+                                    Remove my Midtrans keys (use platform fallback)
+                                </Button>
+                            )}
+                        </Form>
+                    ) : null}
+                </section>
+                <section className="max-w-4xl space-y-5 rounded-xl border p-5">
+                    <div>
+                        <h2 className="font-semibold">Shipping credentials (RajaOngkir &amp; Komerce)</h2>
+                        <p className="text-sm text-muted-foreground">
+                            RajaOngkir rates: <span className="font-medium text-foreground">{sourceLabel(store.credentials.rajaongkir.source)}</span>
+                            {' · '}Komerce booking: <span className="font-medium text-foreground">{sourceLabel(store.credentials.komerce.source)}</span>
+                            {' · '}Webhook secret: <span className="font-medium text-foreground">{sourceLabel(store.credentials.komerce.webhook_secret_source)}</span>
+                        </p>
+                        {store.credentials.rajaongkir.source === 'platform' || store.credentials.komerce.source === 'platform' ? (
+                            <p className="mt-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">
+                                Groups still on the platform fallback use the <strong>platform</strong> API quota and Komerce balance. Save your own keys below so usage and courier charges are yours.
+                            </p>
+                        ) : null}
+                        <p className="mt-2 text-xs text-muted-foreground">
+                            Keys are stored encrypted and are never shown again. Leave a field blank to keep the saved value. Register this webhook URL with Komerce, replacing the placeholder with the secret you save
+                            below: <span className="font-mono">{store.credential_urls.komerce_webhook}</span>
+                        </p>
+                    </div>
+                    <Form action={credentialsUrl + '/shipping'} method="patch" className="space-y-5">
+                        {({ errors, processing }) => (
+                            <>
+                                <div className="grid gap-2">
+                                    <Label htmlFor="rajaongkir-api-key">RajaOngkir Shipping Cost API key</Label>
+                                    <Input
+                                        id="rajaongkir-api-key"
+                                        name="rajaongkir_api_key"
+                                        type="password"
+                                        autoComplete="new-password"
+                                        placeholder={store.credentials.rajaongkir.source === 'store' ? 'Saved — leave blank to keep' : 'Shipping Cost key from the Komerce dashboard'}
+                                    />
+                                    <InputError message={errors.rajaongkir_api_key} />
+                                </div>
+                                <div className="grid gap-2">
+                                    <Label htmlFor="komerce-api-key">Komerce Shipping Delivery API key</Label>
+                                    <Input
+                                        id="komerce-api-key"
+                                        name="komerce_api_key"
+                                        type="password"
+                                        autoComplete="new-password"
+                                        placeholder={store.credentials.komerce.source === 'store' ? 'Saved — leave blank to keep' : 'Shipping Delivery key (Enterprise) from the Komerce dashboard'}
+                                    />
+                                    <InputError message={errors.komerce_api_key} />
+                                </div>
+                                <div className="grid gap-2">
+                                    <Label htmlFor="komerce-webhook-secret">Komerce webhook secret (you choose it)</Label>
+                                    <Input
+                                        id="komerce-webhook-secret"
+                                        name="komerce_webhook_secret"
+                                        type="password"
+                                        autoComplete="new-password"
+                                        placeholder={store.credentials.komerce.webhook_secret_source === 'store' ? 'Saved — leave blank to keep' : 'At least 16 URL-safe characters'}
+                                    />
+                                    <p className="text-xs text-muted-foreground">This secret goes in the webhook URL path above. Keep a copy; it cannot be shown again here.</p>
+                                    <InputError message={errors.komerce_webhook_secret} />
+                                </div>
+                                <Button type="submit" disabled={processing}>
+                                    <Save /> {processing ? 'Saving…' : 'Save shipping credentials'}
+                                </Button>
+                            </>
+                        )}
+                    </Form>
+                    {store.credentials.rajaongkir.source === 'store' || store.credentials.komerce.source === 'store' || store.credentials.komerce.webhook_secret_source === 'store' ? (
+                        <Form
+                            action={credentialsUrl + '/shipping'}
+                            method="delete"
+                            onSubmit={(event) => {
+                                if (!window.confirm('Remove your shipping keys? This store will fall back to the platform shipping keys and Komerce balance.')) event.preventDefault();
+                            }}>
+                            {({ processing }) => (
+                                <Button type="submit" variant="destructive" disabled={processing}>
+                                    Remove my shipping keys (use platform fallback)
+                                </Button>
+                            )}
+                        </Form>
+                    ) : null}
+                </section>
                 <section className="max-w-4xl rounded-xl border p-5">
                     <h2 className="font-semibold">Store status</h2>
                     <p className="mt-1 text-sm text-muted-foreground">

@@ -11,10 +11,22 @@ use RuntimeException;
 
 class MidtransGateway implements PaymentGateway
 {
+    /**
+     * @param  array{server_key?: string|null, client_key?: string|null, signature_secret_key?: string|null, production?: bool}  $credentials
+     *                                                                                                                                         Per-store credentials resolved by StoreCredentialResolver (stage 5).
+     *                                                                                                                                         Empty means the platform-wide config credentials, as before.
+     */
+    public function __construct(private readonly array $credentials = []) {}
+
+    private function credential(string $key): mixed
+    {
+        return $this->credentials[$key] ?? config('payments.gateways.midtrans.'.$key);
+    }
+
     /** @return array{token: string, redirect_url: string, response: array<string, mixed>} */
     public function createPayment(Order $order, PaymentTransaction $transaction): array
     {
-        $serverKey = (string) config('payments.gateways.midtrans.server_key');
+        $serverKey = (string) $this->credential('server_key');
 
         if ($serverKey === '') {
             throw new RuntimeException('The Midtrans Server Key is not configured.');
@@ -24,7 +36,7 @@ class MidtransGateway implements PaymentGateway
             throw new RuntimeException('Midtrans is currently enabled only for orders denominated in IDR.');
         }
 
-        $baseUrl = config('payments.gateways.midtrans.production')
+        $baseUrl = $this->credential('production')
             ? 'https://app.midtrans.com'
             : 'https://app.sandbox.midtrans.com';
 
@@ -94,7 +106,7 @@ class MidtransGateway implements PaymentGateway
     /** @param array<string, mixed> $payload */
     public function verifyNotification(array $payload): bool
     {
-        $secret = (string) config('payments.gateways.midtrans.signature_secret_key');
+        $secret = (string) $this->credential('signature_secret_key');
         $orderId = $payload['order_id'] ?? null;
         $statusCode = $payload['status_code'] ?? null;
         $grossAmount = $payload['gross_amount'] ?? null;
@@ -146,13 +158,13 @@ class MidtransGateway implements PaymentGateway
     /** @return array<string, mixed>|null */
     public function getStatus(string $gatewayOrderId): ?array
     {
-        $serverKey = (string) config('payments.gateways.midtrans.server_key');
+        $serverKey = (string) $this->credential('server_key');
 
         if ($serverKey === '') {
             throw new RuntimeException('The Midtrans Server Key is not configured.');
         }
 
-        $baseUrl = config('payments.gateways.midtrans.production')
+        $baseUrl = $this->credential('production')
             ? 'https://api.midtrans.com'
             : 'https://api.sandbox.midtrans.com';
 

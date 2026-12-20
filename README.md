@@ -56,6 +56,8 @@ setup is incomplete. The full end-to-end sandbox scenario was executed and
 verified on 2026-12-20 (live RajaOngkir rate, Midtrans Snap sandbox
 payment confirmed via reconciliation, manual shipment record, customer
 tracking, delivered); the webhook HTTP path and courier booking/tracking
-APIs remain unproven. Details, demo accounts, required configuration, and
+APIs remain unproven. Per-merchant encrypted credentials with an
+explicit platform fallback landed in stage 5 (dummy-key/HTTP-fake
+verified only; no real merchant account has been exercised). Details, demo accounts, required configuration, and
 the localhost webhook options are documented in
 [docs/demo-sandbox.md](docs/demo-sandbox.md).
