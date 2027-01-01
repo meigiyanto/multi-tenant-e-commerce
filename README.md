@@ -104,11 +104,20 @@ npm install
 cp .env.example .env   # set DB_* to a MariaDB database you created
 php artisan key:generate
 php artisan migrate:fresh --seed
-npm run build
+php artisan storage:link   # serves uploaded product images from /storage
+npm run build              # without this the pages render unstyled
 php artisan serve --host=127.0.0.1 --port=8000
 php artisan queue:work # second terminal
 php artisan schedule:work # third terminal: payment/shipment reconciliation
 ```
+
+Asset and product-image URLs are host-agnostic (relative `/storage/...`
+plus trusted loopback/private proxies), so the app also renders styled
+with working images behind a Cloudflare Tunnel without changing
+`APP_URL` on every tunnel restart. The public storefront itself is
+subdomain-based (`{store}.{root_domain}`), so it still needs wildcard
+DNS or local host mapping; a single-host tunnel only reaches the
+platform/merchant area.
 
 Seeded demo storefront: `http://nuvora-1.localhost:8000/`
 
