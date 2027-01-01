@@ -30,7 +30,12 @@ class CartService
         );
     }
 
-    /** @template T of mixed @param Closure(): T $callback @return T */
+    /**
+     * @template T
+     *
+     * @param  Closure(): T  $callback
+     * @return T
+     */
     private function withCartCreationLock(Store $store, string $sessionId, Closure $callback): mixed
     {
         if (! in_array(DB::connection()->getDriverName(), ['mysql', 'mariadb'], true)) {

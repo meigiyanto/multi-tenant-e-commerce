@@ -71,7 +71,7 @@ class SimulateDelivery extends Command
 
         $this->line('Timeline peristiwa:');
         $shipment = $simulation->simulationShipment($order->refresh());
-        foreach ($shipment?->events ?? [] as $event) {
+        foreach ($shipment->events ?? [] as $event) {
             $this->line('  '.$event->occurred_at.'  '.$event->status.'  '.$event->description);
         }
 

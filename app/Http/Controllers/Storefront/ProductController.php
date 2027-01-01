@@ -3,15 +3,14 @@
 namespace App\Http\Controllers\Storefront;
 
 use App\Http\Controllers\Controller;
-use App\Models\Product;
-use App\Models\ProductVariant;
 use App\Models\CustomerWishlist;
+use App\Models\Product;
 use App\Models\ProductReview;
+use App\Models\ProductVariant;
 use App\Services\Storefront\CartService;
 use App\Services\Storefront\CartSessionService;
 use App\Support\Stores\StoreContext;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
@@ -70,7 +69,7 @@ class ProductController extends Controller
                 'rating' => round((float) $reviews->avg('rating'), 1),
                 'reviews_count' => $reviews->count(),
                 'is_wishlisted' => $isWishlisted,
-                'reviews' => $reviews->map(fn ($review) => ['id' => $review->id, 'customer_name' => $review->customer?->name ?? 'Customer', 'rating' => $review->rating, 'title' => $review->title, 'body' => $review->body, 'created_at' => $review->created_at?->toDateString()])->values(),
+                'reviews' => $reviews->map(fn (ProductReview $review): array => ['id' => $review->id, 'customer_name' => $review->customer->name ?? 'Customer', 'rating' => $review->rating, 'title' => $review->title, 'body' => $review->body, 'created_at' => $review->created_at?->toDateString()])->values(),
                 'images' => $product->images->map(fn ($image): array => [
                     'url' => $image->url(),
                     'alt_text' => $image->alt_text ?: $product->name,

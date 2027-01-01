@@ -27,7 +27,7 @@ trait SeedsDemoProductImage
 
         $disk = Storage::disk('public');
         $download = filter_var(
-            env('SEED_DOWNLOAD_IMAGES', false),
+            config('seeders.download_images', false),
             FILTER_VALIDATE_BOOLEAN,
         );
 

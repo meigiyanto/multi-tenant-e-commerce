@@ -249,9 +249,13 @@ class KomerceFulfillmentProvider implements FulfillmentProvider
 
         $history = (array) data_get($response, 'data.history', []);
 
-        return collect($history)
-            ->filter(fn ($entry): bool => is_array($entry))
-            ->map(fn (array $entry): array => [
+        $events = [];
+        foreach ($history as $entry) {
+            if (! is_array($entry)) {
+                continue;
+            }
+
+            $events[] = [
                 'status' => (string) ($entry['status'] ?? $entry['code'] ?? 'update'),
                 'description' => isset($entry['desc']) ? (string) $entry['desc'] : null,
                 'occurred_at' => isset($entry['date'])
@@ -264,9 +268,10 @@ class KomerceFulfillmentProvider implements FulfillmentProvider
                     'date' => $entry['date'] ?? null,
                     'last_status' => data_get($response, 'data.last_status'),
                 ],
-            ])
-            ->values()
-            ->all();
+            ];
+        }
+
+        return $events;
     }
 
     /**

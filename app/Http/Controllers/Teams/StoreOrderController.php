@@ -129,7 +129,7 @@ class StoreOrderController extends Controller
                         'events' => $order->latestShipment->events->map(fn ($event): array => [
                             'status' => $event->status,
                             'description' => $event->description,
-                            'occurred_at' => $event->occurred_at?->toISOString(),
+                            'occurred_at' => $event->occurred_at->toISOString(),
                         ])->values(),
                         'shipped_at' => $order->latestShipment->shipped_at?->toISOString(),
                         'delivered_at' => $order->latestShipment->delivered_at?->toISOString(),

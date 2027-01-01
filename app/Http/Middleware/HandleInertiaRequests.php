@@ -2,10 +2,10 @@
 
 namespace App\Http\Middleware;
 
-use App\Models\Store;
-use App\Models\StoreDomain;
 use App\Models\Category;
 use App\Models\CustomerWishlist;
+use App\Models\Store;
+use App\Models\StoreDomain;
 use App\Services\Storefront\CartService;
 use App\Services\Storefront\CartSessionService;
 use Illuminate\Http\Request;
@@ -48,7 +48,7 @@ class HandleInertiaRequests extends Middleware
         $customer = null;
         if ($isStorefront) {
             $store = $request->attributes->get('store');
-            $storeId = $store?->id ?? StoreDomain::query()
+            $storeId = $store->id ?? StoreDomain::query()
                 ->where('domain', Str::lower($request->getHost()))
                 ->value('store_id');
             $authenticatedCustomer = $request->user('customer');

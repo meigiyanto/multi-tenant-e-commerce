@@ -8,6 +8,7 @@ use App\Services\Notifications\OrderNotificationService;
 use App\Support\Credentials\StoreCredentialResolver;
 use App\Support\Shipping\FulfillmentProviderManager;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -284,7 +285,7 @@ class ShipmentStatusSyncService
             }
 
             $shipment->status = Shipment::STATUS_CANCELLED;
-            $shipment->cancelled_at ??= $occurredAt;
+            $shipment->cancelled_at ??= Carbon::instance($occurredAt);
             $order->update([
                 'status' => 'processing',
                 'shipping_tracking_number' => null,
@@ -317,12 +318,12 @@ class ShipmentStatusSyncService
 
         if (self::RANK[$mapped] >= self::RANK[Shipment::STATUS_SHIPPED]
             && filled($shipment->tracking_number)) {
-            $shipment->shipped_at ??= $occurredAt;
+            $shipment->shipped_at ??= Carbon::instance($occurredAt);
             $shipment->tracking_url ??= $this->courierTracking->trackingUrl($shipment->courier);
         }
 
         if ($mapped === Shipment::STATUS_DELIVERED) {
-            $shipment->delivered_at ??= $occurredAt;
+            $shipment->delivered_at ??= Carbon::instance($occurredAt);
         }
 
         $orderTransition = null;
