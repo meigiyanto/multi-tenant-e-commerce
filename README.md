@@ -119,6 +119,21 @@ subdomain-based (`{store}.{root_domain}`), so it still needs wildcard
 DNS or local host mapping; a single-host tunnel only reaches the
 platform/merchant area.
 
+For local development, `npm run dev:all` runs Laravel and the Vite dev
+server together. Do not share that mode through a tunnel: Vite dev
+writes `public/hot` pointing at `http://127.0.0.1:5173`, so visitors'
+browsers try to load JS/CSS from their own machine and the pages render
+unstyled with no JavaScript behaviour. To share the app through a
+Cloudflare Tunnel, use the production build instead:
+
+```bash
+npm run demo:tunnel   # removes public/hot, builds assets, serves Laravel
+cloudflared tunnel --url http://127.0.0.1:8000   # second terminal
+```
+
+`demo:tunnel` deliberately runs no Vite dev server, so Laravel serves
+the built `/build/assets/...` files from the tunnel host itself.
+
 Seeded demo storefront: `http://nuvora-1.localhost:8000/`
 
 | Role | URL | Email | Password |
