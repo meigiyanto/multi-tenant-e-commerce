@@ -14,6 +14,7 @@ class TeamInvitation extends Notification implements ShouldQueue
 
     public function __construct(public TeamInvitationModel $invitation) {}
 
+    /** @return list<string> */
     public function via(object $notifiable): array
     {
         return ['mail'];
@@ -36,6 +37,7 @@ class TeamInvitation extends Notification implements ShouldQueue
             ->action(__('View invitation'), route('invitations.show', $this->invitation));
     }
 
+    /** @return array<string, mixed> */
     public function toArray(object $notifiable): array
     {
         return [

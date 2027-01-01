@@ -22,6 +22,7 @@ class CustomerEngagementController extends Controller
             ->where('customer_id', $request->user('customer')->id)
             ->with(['product.images', 'product.category'])
             ->latest()->get()->map(fn (CustomerWishlist $item) => $this->card($item->product));
+
         return Inertia::render('storefront/wishlist', ['store' => ['name' => $store->name, 'currency' => $store->currency], 'products' => $items]);
     }
 
@@ -31,6 +32,7 @@ class CustomerEngagementController extends Controller
         abort_if($store === null, 404);
         $product = $store->products()->where('status', 'active')->where('slug', $slug)->firstOrFail();
         CustomerWishlist::query()->firstOrCreate(['store_id' => $store->id, 'customer_id' => $request->user('customer')->id, 'product_id' => $product->id]);
+
         return back()->with('success', 'Product added to your wishlist.');
     }
 
@@ -39,6 +41,7 @@ class CustomerEngagementController extends Controller
         $store = $context->store();
         abort_if($store === null, 404);
         CustomerWishlist::query()->where('store_id', $store->id)->where('customer_id', $request->user('customer')->id)->where('product_id', $product)->delete();
+
         return back()->with('success', 'Product removed from your wishlist.');
     }
 
@@ -46,9 +49,12 @@ class CustomerEngagementController extends Controller
     {
         $store = $context->store();
         abort_if($store === null, 404);
-        $ids = collect($request->session()->get('storefront_compare', []))->map(fn ($id) => (int) $id)->unique()->take(4);
+        /** @var array<int, mixed> $compareIds */
+        $compareIds = $request->session()->get('storefront_compare', []);
+        $ids = collect($compareIds)->map(fn ($id) => (int) $id)->unique()->take(4);
         $products = $store->products()->where('status', 'active')->whereIn('id', $ids)->with(['category', 'images'])->get()
             ->map(fn (Product $product) => $this->card($product));
+
         return Inertia::render('storefront/compare', ['store' => ['name' => $store->name, 'currency' => $store->currency], 'products' => $products]);
     }
 
@@ -57,17 +63,23 @@ class CustomerEngagementController extends Controller
         $store = $context->store();
         abort_if($store === null, 404);
         $product = $store->products()->where('status', 'active')->where('slug', $slug)->firstOrFail();
-        $ids = collect($request->session()->get('storefront_compare', []))->map(fn ($id) => (int) $id)->filter(fn ($id) => $store->products()->whereKey($id)->where('status', 'active')->exists())->unique();
+        /** @var array<int, mixed> $compareIds */
+        $compareIds = $request->session()->get('storefront_compare', []);
+        $ids = collect($compareIds)->map(fn ($id) => (int) $id)->filter(fn ($id) => $store->products()->whereKey($id)->where('status', 'active')->exists())->unique();
         if (! $ids->contains($product->id) && $ids->count() >= 4) {
             return back()->withErrors(['compare' => 'You can compare up to 4 products at a time.']);
         }
         $request->session()->put('storefront_compare', $ids->push($product->id)->unique()->values()->all());
+
         return back()->with('success', 'Product added to comparison.');
     }
 
     public function removeCompare(string $storeSubdomain, Request $request, int $product): RedirectResponse
     {
-        $request->session()->put('storefront_compare', collect($request->session()->get('storefront_compare', []))->reject(fn ($id) => (int) $id === $product)->values()->all());
+        /** @var array<int, mixed> $compareIds */
+        $compareIds = $request->session()->get('storefront_compare', []);
+        $request->session()->put('storefront_compare', collect($compareIds)->reject(fn ($id) => (int) $id === $product)->values()->all());
+
         return back();
     }
 
@@ -88,6 +100,7 @@ class CustomerEngagementController extends Controller
             ['store_id' => $store->id, 'customer_id' => $customer->id, 'product_id' => $product->id],
             ['order_id' => $order->id, 'rating' => $data['rating'], 'title' => $data['title'] ?? null, 'body' => $data['body']],
         );
+
         return back()->with('success', 'Thank you. Your review has been submitted.');
     }
 
@@ -95,6 +108,7 @@ class CustomerEngagementController extends Controller
     private function card(Product $product): array
     {
         $image = $product->images->firstWhere('is_primary', true) ?? $product->images->first();
+
         return ['id' => $product->id, 'name' => $product->name, 'slug' => $product->slug, 'price' => $product->price,
             'description' => $product->description, 'category' => $product->category?->name,
             'image_url' => $image ? $image->url() : null];

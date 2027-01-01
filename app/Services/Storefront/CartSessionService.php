@@ -27,6 +27,12 @@ class CartSessionService
         return $id;
     }
 
+    /**
+     * @template T of Response
+     *
+     * @param  T  $response
+     * @return T
+     */
     public function rotateAndAttach(Response $response, Request $request): Response
     {
         $request->attributes->set(self::ATTRIBUTE_NAME, Str::random(48));
@@ -34,6 +40,12 @@ class CartSessionService
         return $this->attach($response, $request);
     }
 
+    /**
+     * @template T of Response
+     *
+     * @param  T  $response
+     * @return T
+     */
     public function attach(Response $response, Request $request): Response
     {
         $response->headers->setCookie(cookie(

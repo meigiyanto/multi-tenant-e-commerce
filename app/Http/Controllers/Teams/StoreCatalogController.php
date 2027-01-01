@@ -312,7 +312,7 @@ class StoreCatalogController extends Controller
             'price' => $data['price'],
             'compare_at_price' => $data['compare_at_price'] ?? null,
             'track_inventory' => (bool) $data['track_inventory'],
-            'weight_grams' => $data['weight_grams'] ?? $product?->weight_grams ?? 1000,
+            'weight_grams' => $data['weight_grams'] ?? $product->weight_grams ?? 1000,
             'length_cm' => $data['length_cm'] ?? null,
             'width_cm' => $data['width_cm'] ?? null,
             'height_cm' => $data['height_cm'] ?? null,

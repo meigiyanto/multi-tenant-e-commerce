@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Platform;
 
 use App\Http\Controllers\Controller;
+use App\Models\Inventory;
 use App\Models\RefundRequest;
 use App\Notifications\Storefront\RefundRequestResult;
 use App\Services\Notifications\PlatformNotificationService;
@@ -147,11 +148,11 @@ class RefundRequestController extends Controller
             if ($validated['result'] === 'accepted') {
                 $order = $refund->order()->lockForUpdate()->firstOrFail();
                 foreach ($order->items()->orderBy('id')->get() as $item) {
-                    if (! $item->track_inventory || $item->product_variant_id === null) {
+                    if (! $item->track_inventory) {
                         continue;
                     }
 
-                    $inventory = \App\Models\Inventory::query()
+                    $inventory = Inventory::query()
                         ->where('store_id', $order->store_id)
                         ->where('product_variant_id', $item->product_variant_id)
                         ->lockForUpdate()
@@ -180,5 +181,4 @@ class RefundRequestController extends Controller
 
         return to_route('platform.admin.refunds.index')->with('success', 'Return inspection recorded.');
     }
-
 }

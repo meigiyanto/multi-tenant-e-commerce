@@ -107,6 +107,7 @@ class NuvoraCatalogSeeder extends Seeder
         }
     }
 
+    /** @param array{productSlug: string, ...} $data */
     private function seedProductImage(Store $store, Product $product, array $data): void
     {
         $this->seedDemoProductImage(
