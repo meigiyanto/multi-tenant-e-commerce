@@ -30,7 +30,8 @@ class ShipmentStatusSyncService
         Shipment::STATUS_PICKUP_SCHEDULED => 2,
         Shipment::STATUS_SHIPPED => 3,
         Shipment::STATUS_IN_TRANSIT => 4,
-        Shipment::STATUS_DELIVERED => 5,
+        Shipment::STATUS_OUT_FOR_DELIVERY => 5,
+        Shipment::STATUS_DELIVERED => 6,
     ];
 
     public const TERMINAL = [
@@ -52,7 +53,7 @@ class ShipmentStatusSyncService
      *
      * @param  array<string, mixed>  $payload  Raw provider payload, stored on the event.
      * @param  string  $dedupeKey  Stable key for this exact notification; repeats are ignored.
-     * @return array{event_created: bool, order_transition: string|null}
+     * @return array{event_created: bool, order_transition: string|null, rejected: string|null}
      */
     public function applyProviderStatus(
         Shipment $shipment,
@@ -74,6 +75,28 @@ class ShipmentStatusSyncService
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            // Proof of delivery: a simulated delivery is only accepted
+            // with POD (receiver name), because the whole point of the
+            // simulation is showing that `delivered` comes from the
+            // courier's handover evidence, not a status flip. A second,
+            // different POD never overwrites the first one.
+            $podReceiver = trim((string) ($payload['pod_receiver_name'] ?? ''));
+            $isSimulation = ! empty($payload['simulation'])
+                || str_starts_with((string) $lockedShipment->provider_order_no, 'SIM-');
+            $rejected = null;
+
+            if ($mapped === Shipment::STATUS_DELIVERED) {
+                if ($lockedShipment->status === Shipment::STATUS_DELIVERED
+                    && filled($lockedShipment->pod_receiver_name)
+                    && $podReceiver !== ''
+                    && $podReceiver !== $lockedShipment->pod_receiver_name) {
+                    $rejected = 'duplicate_pod';
+                } elseif ($isSimulation && $podReceiver === ''
+                    && blank($lockedShipment->pod_receiver_name)) {
+                    $rejected = 'delivered_without_pod';
+                }
+            }
+
             $eventCreated = false;
             $alreadyRecorded = ! $recordEvent || $lockedShipment->events()
                 ->where('payload->dedupe_key', $dedupeKey)
@@ -83,10 +106,12 @@ class ShipmentStatusSyncService
                 $lockedShipment->events()->create([
                     'store_id' => $lockedShipment->store_id,
                     'order_id' => $lockedShipment->order_id,
-                    'status' => $mapped ?? 'provider_update',
-                    'description' => $mapped !== null
-                        ? 'Provider status: '.($providerStatus ?? $mapped)
-                        : 'Unrecognised provider status recorded without changing the order: '.($providerStatus ?? '(empty)'),
+                    'status' => $rejected === null ? ($mapped ?? 'provider_update') : 'provider_update',
+                    'description' => $rejected !== null
+                        ? 'Provider status rejected ('.$rejected.'): '.($providerStatus ?? $mapped)
+                        : ($mapped !== null
+                            ? 'Provider status: '.($providerStatus ?? $mapped)
+                            : 'Unrecognised provider status recorded without changing the order: '.($providerStatus ?? '(empty)')),
                     'payload' => array_merge($payload, [
                         'source' => $source,
                         'dedupe_key' => $dedupeKey,
@@ -100,13 +125,27 @@ class ShipmentStatusSyncService
                 $lockedShipment->provider_status = mb_substr(trim((string) $providerStatus), 0, 60);
             }
 
-            $orderTransition = $mapped !== null
+            if ($rejected === null && $mapped === Shipment::STATUS_DELIVERED
+                && $podReceiver !== '' && blank($lockedShipment->pod_receiver_name)) {
+                $lockedShipment->pod_receiver_name = mb_substr($podReceiver, 0, 150);
+                $lockedShipment->pod_received_at = filled($payload['pod_received_at'] ?? null)
+                    ? $payload['pod_received_at']
+                    : $occurredAt;
+                $lockedShipment->pod_note = filled($payload['pod_note'] ?? null)
+                    ? mb_substr((string) $payload['pod_note'], 0, 500)
+                    : null;
+                $lockedShipment->pod_photo_url = filled($payload['pod_photo_url'] ?? null)
+                    ? mb_substr((string) $payload['pod_photo_url'], 0, 255)
+                    : null;
+            }
+
+            $orderTransition = $mapped !== null && $rejected === null
                 ? $this->transition($lockedShipment, $order, $mapped, $occurredAt)
                 : null;
 
             $lockedShipment->save();
 
-            return ['event_created' => $eventCreated, 'order_transition' => $orderTransition, 'order_id' => $order->id];
+            return ['event_created' => $eventCreated, 'order_transition' => $orderTransition, 'order_id' => $order->id, 'rejected' => $rejected];
         });
 
         // Customer notifications share the manual flow's dedup (one
@@ -119,6 +158,7 @@ class ShipmentStatusSyncService
         return [
             'event_created' => $result['event_created'],
             'order_transition' => $result['order_transition'],
+            'rejected' => $result['rejected'],
         ];
     }
 
@@ -314,6 +354,10 @@ class ShipmentStatusSyncService
                 'status' => 'delivered',
                 'shipped_at' => $order->shipped_at ?? $occurredAt,
                 'delivered_at' => $order->delivered_at ?? $occurredAt,
+                // Simple complaint window: 3 days from delivery, unless
+                // the customer confirms receipt first.
+                'complaint_until' => $order->complaint_until
+                    ?? $occurredAt->copy()->addDays(3),
                 'shipping_tracking_number' => $shipment->tracking_number ?? $order->shipping_tracking_number,
                 'shipping_tracking_url' => $shipment->tracking_url ?? $order->shipping_tracking_url,
             ]);
