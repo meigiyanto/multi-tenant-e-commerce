@@ -20,6 +20,9 @@ type Order = {
     currency: string;
     placed_at: string | null;
     tracking_url: string;
+    can_confirm_receipt: boolean;
+    customer_confirmed_at: string | null;
+    complaint_until: string | null;
     can_request_refund: boolean;
     refund_request: RefundRequest;
     items: OrderItem[];
@@ -111,6 +114,22 @@ export default function CustomerOrders({ store, orders }: Props) {
                                     Track order
                                 </a>
                             </div>
+                            {order.can_confirm_receipt ? (
+                                <div className="mt-4 rounded-md bg-emerald-50 p-3 text-sm">
+                                    <p className="font-semibold">Paket sudah diterima kurir (POD tercatat).</p>
+                                    {order.complaint_until ? (
+                                        <p className="mt-1 text-slate-600">Masa komplain sampai {new Date(order.complaint_until).toLocaleString('id-ID')}.</p>
+                                    ) : null}
+                                    <Form action={`/account/orders/${order.order_number}/confirm-receipt`} method="post" className="mt-3">
+                                        <button type="submit" className="rounded-md bg-emerald-700 px-4 py-2 text-sm font-semibold text-white">
+                                            Pesanan diterima
+                                        </button>
+                                    </Form>
+                                </div>
+                            ) : null}
+                            {order.customer_confirmed_at ? (
+                                <p className="mt-4 text-sm text-emerald-700">Penerimaan terkonfirmasi pada {new Date(order.customer_confirmed_at).toLocaleString('id-ID')}.</p>
+                            ) : null}
                             {order.refund_request ? (
                                 <div className="mt-4 rounded-md bg-slate-50 p-3 text-sm">
                                     <p className="font-semibold">

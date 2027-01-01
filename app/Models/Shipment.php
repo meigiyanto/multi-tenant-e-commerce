@@ -23,12 +23,14 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $booked_at
  * @property Carbon|null $pickup_scheduled_at
  * @property Carbon|null $cancelled_at
+ * @property Carbon|null $pod_received_at
  */
 #[Fillable([
     'store_id', 'order_id', 'provider', 'provider_order_no', 'courier',
     'service', 'tracking_number', 'tracking_url', 'label_url', 'status',
     'provider_status', 'booked_at', 'pickup_scheduled_at', 'shipped_at',
-    'delivered_at', 'cancelled_at', 'notes',
+    'delivered_at', 'pod_receiver_name', 'pod_received_at', 'pod_note',
+    'pod_photo_url', 'cancelled_at', 'notes',
 ])]
 class Shipment extends Model
 {
@@ -39,6 +41,8 @@ class Shipment extends Model
     public const STATUS_SHIPPED = 'shipped';
 
     public const STATUS_IN_TRANSIT = 'in_transit';
+
+    public const STATUS_OUT_FOR_DELIVERY = 'out_for_delivery';
 
     public const STATUS_DELIVERED = 'delivered';
 
@@ -53,6 +57,7 @@ class Shipment extends Model
             'pickup_scheduled_at' => 'datetime',
             'shipped_at' => 'datetime',
             'delivered_at' => 'datetime',
+            'pod_received_at' => 'datetime',
             'cancelled_at' => 'datetime',
         ];
     }

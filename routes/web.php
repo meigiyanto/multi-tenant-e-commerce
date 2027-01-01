@@ -70,6 +70,7 @@ if ($storefrontRootDomain !== '') {
                 Route::delete('/account/wishlist/{product}', [CustomerEngagementController::class, 'removeWishlist'])->whereNumber('product')->name('storefront.account.wishlist.remove');
                 Route::post('/products/{slug}/reviews', [CustomerEngagementController::class, 'review'])->middleware('throttle:5,1')->name('storefront.products.reviews.store');
                 Route::get('/account/orders', [CustomerOrderController::class, 'index'])->name('storefront.account.orders.index');
+                Route::post('/account/orders/{orderNumber}/confirm-receipt', [CustomerOrderController::class, 'confirmReceipt'])->middleware('throttle:5,1')->name('storefront.account.orders.confirm-receipt');
                 Route::post('/account/orders/{orderNumber}/refund-requests', [CustomerRefundRequestController::class, 'store'])->middleware('throttle:5,1')->name('storefront.account.orders.refund-requests.store');
                 Route::get('/account/profile', [CustomerProfileController::class, 'edit'])->name('storefront.account.profile');
                 Route::patch('/account/profile', [CustomerProfileController::class, 'update'])->name('storefront.account.profile.update');

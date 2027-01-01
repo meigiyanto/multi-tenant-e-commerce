@@ -13,6 +13,8 @@ use Illuminate\Support\Carbon;
  * @property Carbon $placed_at
  * @property Carbon|null $shipped_at
  * @property Carbon|null $delivered_at
+ * @property Carbon|null $customer_confirmed_at
+ * @property Carbon|null $complaint_until
  */
 #[Fillable([
     'store_id', 'user_id', 'customer_id', 'order_number', 'status', 'payment_status', 'customer_name',
@@ -20,7 +22,8 @@ use Illuminate\Support\Carbon;
     'shipping_province', 'shipping_postal_code', 'shipping_destination_id',
     'shipping_destination_label', 'shipping_provider', 'shipping_courier',
     'shipping_service', 'shipping_weight_grams', 'shipping_tracking_number',
-    'shipping_tracking_url', 'shipped_at', 'delivered_at', 'customer_note', 'currency',
+    'shipping_tracking_url', 'shipped_at', 'delivered_at',
+    'customer_confirmed_at', 'complaint_until', 'customer_note', 'currency',
     'subtotal', 'shipping_amount', 'discount_amount', 'total', 'placed_at',
 ])]
 class Order extends Model
@@ -37,6 +40,8 @@ class Order extends Model
             'placed_at' => 'datetime',
             'shipped_at' => 'datetime',
             'delivered_at' => 'datetime',
+            'customer_confirmed_at' => 'datetime',
+            'complaint_until' => 'datetime',
         ];
     }
 

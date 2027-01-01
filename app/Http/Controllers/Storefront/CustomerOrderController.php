@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Storefront;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Support\Stores\StoreContext;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -56,6 +58,10 @@ class CustomerOrderController extends Controller
                 'orderNumber' => $order->order_number,
                 'token' => hash_hmac('sha256', 'order-tracking|'.$order->order_number, (string) config('app.key')),
             ]),
+            'can_confirm_receipt' => $order->status === 'delivered'
+                && $order->customer_confirmed_at === null,
+            'customer_confirmed_at' => $order->customer_confirmed_at?->toISOString(),
+            'complaint_until' => $order->complaint_until?->toISOString(),
             'can_request_refund' => $order->payment_status === 'paid'
                 && $order->paymentTransactions()->where('status', 'paid')->whereNotNull('paid_at')->exists()
                 && $order->refundRequests->whereIn('status', ['requested', 'under_review', 'processing', 'refunded'])->isEmpty(),
@@ -68,5 +74,42 @@ class CustomerOrderController extends Controller
             'store' => ['name' => $store->name, 'currency' => $store->currency],
             'orders' => $orders,
         ]);
+    }
+
+    /**
+     * "Pesanan diterima": the customer's own receipt confirmation,
+     * separate from the courier POD that moved the order to delivered.
+     * Confirming closes the complaint window early; it never moves a
+     * non-delivered order.
+     */
+    public function confirmReceipt(Request $request, string $storeSubdomain, string $orderNumber, StoreContext $context): RedirectResponse
+    {
+        $store = $context->store();
+        abort_if($store === null, 404);
+
+        $order = Order::query()
+            ->where('store_id', $store->id)
+            ->where('customer_id', $request->user('customer')->id)
+            ->where('order_number', $orderNumber)
+            ->firstOrFail();
+
+        if ($order->status !== 'delivered') {
+            throw ValidationException::withMessages([
+                'order' => 'Pesanan belum berstatus delivered, jadi belum bisa dikonfirmasi diterima.',
+            ]);
+        }
+
+        if ($order->customer_confirmed_at === null) {
+            $order->update(['customer_confirmed_at' => now()]);
+            $order->statusHistories()->create([
+                'store_id' => $order->store_id,
+                'user_id' => null,
+                'from_status' => 'delivered',
+                'to_status' => 'delivered',
+                'note' => 'Customer confirmed receipt (Pesanan diterima).',
+            ]);
+        }
+
+        return back()->with('success', 'Terima kasih, penerimaan pesanan terkonfirmasi.');
     }
 }

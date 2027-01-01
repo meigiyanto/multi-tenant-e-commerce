@@ -67,6 +67,13 @@ class KomerceWebhookController extends Controller
             'order_no' => ['nullable', 'string', 'max:100'],
             'cnote' => ['nullable', 'string', 'max:100'],
             'status' => ['nullable', 'string', 'max:100'],
+            // Proof-of-delivery fields, when the provider (or the local
+            // delivery simulation) sends them with a delivered status.
+            'pod_receiver_name' => ['nullable', 'string', 'max:150'],
+            'pod_received_at' => ['nullable', 'date'],
+            'pod_note' => ['nullable', 'string', 'max:500'],
+            'pod_photo_url' => ['nullable', 'string', 'max:255'],
+            'simulation' => ['nullable', 'boolean'],
         ]);
 
         $orderNo = trim((string) ($validated['order_no'] ?? ''));
@@ -106,9 +113,18 @@ class KomerceWebhookController extends Controller
         $sync->applyProviderStatus(
             $shipment,
             $status !== '' ? $status : null,
-            ['order_no' => $orderNo, 'cnote' => $cnote, 'status' => $status],
+            array_merge(
+                ['order_no' => $orderNo, 'cnote' => $cnote, 'status' => $status],
+                array_filter([
+                    'pod_receiver_name' => $validated['pod_receiver_name'] ?? null,
+                    'pod_received_at' => $validated['pod_received_at'] ?? null,
+                    'pod_note' => $validated['pod_note'] ?? null,
+                    'pod_photo_url' => $validated['pod_photo_url'] ?? null,
+                    'simulation' => $validated['simulation'] ?? null,
+                ], fn ($value) => $value !== null),
+            ),
             'webhook',
-            'webhook:'.$shipment->id.':'.hash('sha256', $orderNo.'|'.$cnote.'|'.mb_strtolower($status)),
+            'webhook:'.$shipment->id.':'.hash('sha256', $orderNo.'|'.$cnote.'|'.mb_strtolower($status).'|'.($validated['pod_receiver_name'] ?? '')),
         );
 
         return response()->json(['received' => true]);
