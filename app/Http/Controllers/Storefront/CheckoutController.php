@@ -70,7 +70,7 @@ class CheckoutController extends Controller
                 'quantity' => $item->quantity,
                 'unit_price' => $unitPrice,
                 'line_total' => number_format((float) $unitPrice * $item->quantity, 2, '.', ''),
-                'image_url' => $image ? Storage::disk('public')->url($image->path) : null,
+                'image_url' => $image ? $image->url() : null,
             ];
         });
         $subtotal = number_format((float) $items->sum(fn (array $item): float => (float) $item['line_total']), 2, '.', '');

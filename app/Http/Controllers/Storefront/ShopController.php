@@ -91,7 +91,7 @@ class ShopController extends Controller
                 'reviews_count' => (int) ($product->reviews_count ?? 0),
                 'is_wishlisted' => in_array($product->id, $wishlistedProductIds, true),
                 'image_url' => ($image = $product->images->firstWhere('is_primary', true) ?? $product->images->first())
-                    ? Storage::disk('public')->url($image->path) : null,
+                    ? $image->url() : null,
                 'in_stock' => ! $product->track_inventory || $product->variants->contains(
                     fn (ProductVariant $variant): bool => (($variant->inventory->quantity ?? 0) - ($variant->inventory->reserved_quantity ?? 0)) > 0,
                 ),

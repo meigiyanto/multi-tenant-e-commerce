@@ -6,17 +6,16 @@ use App\Models\Category;
 use App\Models\Inventory;
 use App\Models\InventoryMovement;
 use App\Models\Product;
-use App\Models\ProductImage;
 use App\Models\ProductVariant;
 use App\Models\Store;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class FashionProductSeeder extends Seeder
 {
+    use Concerns\SeedsDemoProductImage;
+
     /**
      * Create a repeatable fashion catalog for every existing Store.
      */
@@ -129,56 +128,10 @@ class FashionProductSeeder extends Seeder
         }
     }
 
-    /**
-     * Download a product-specific demo image into the public disk.
-     * Existing images are preserved so rerunning the seeder never replaces
-     * photos uploaded by a store owner.
-     */
     /** @param array<string, mixed> $data */
     private function seedProductImage(Store $store, Product $product, array $data): void
     {
-        if ($product->images()->exists()) {
-            return;
-        }
-
-        $imageId = $data['image'] ?? null;
-
-        if (empty($imageId)) {
-            return;
-        }
-
-        $path = "products/{$store->id}/{$product->slug}.jpg";
-
-        if (Storage::disk('public')->exists($path) === false) {
-            $url = "https://images.unsplash.com/{$imageId}?auto=format&fit=crop&w=1200&q=85";
-
-            try {
-                $response = Http::timeout(20)->retry(2, 500)->get($url);
-            } catch (\Throwable $exception) {
-                $this->command?->warn("Image download failed for {$product->name}: {$exception->getMessage()}");
-
-                return;
-            }
-
-            $contentType = strtolower((string) $response->header('Content-Type'));
-
-            if ($response->successful() === false || str_starts_with($contentType, 'image/') === false) {
-                $this->command?->warn("Image download skipped for {$product->name}: invalid image response.");
-
-                return;
-            }
-
-            Storage::disk('public')->put($path, $response->body());
-        }
-
-        ProductImage::query()->create([
-            'store_id' => $store->id,
-            'product_id' => $product->id,
-            'path' => $path,
-            'alt_text' => $data['name'],
-            'sort_order' => 0,
-            'is_primary' => true,
-        ]);
+        $this->seedDemoProductImage($store, $product, $data['image'] ?? null);
     }
 
     /**
