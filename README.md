@@ -14,6 +14,45 @@ database, isolated by `store_id` and composite foreign keys.
 > exercised against a real merchant account. This project is not yet
 > production-ready; the remaining gaps are listed at the bottom.
 
+| Area | State |
+| --- | --- |
+| Catalog, cart, checkout, merchant dashboard | Working, test-covered |
+| Shipping rates (RajaOngkir) | Live rates verified in sandbox demo |
+| Payment (Midtrans Snap) | Sandbox only; no production keys, public webhook never received a real delivery |
+| Courier booking/tracking (Komerce) | Implemented, HTTP-fake tested only; no real courier account exercised |
+| Delivery to customer | Manual tracking record, or dummy simulation with POD — no real courier proof of delivery yet |
+| Pos Indonesia / TIKI | Quotable at checkout, not bookable via Komerce; product decision open |
+| COD, partial shipments, return-shipping rates | Not implemented |
+| Production operations (server/domain/SSL, backups, monitoring, prod email/WhatsApp) | Not done |
+
+## Screenshots
+
+Taken from the running app with freshly seeded demo data
+(`migrate:fresh --seed`, offline generated product images), not
+mockups. Product pictures are generated demo SVGs, and the merchant
+dashboard honestly shows its setup warnings because no API keys are
+configured in the demo.
+
+![Platform landing page](docs/screenshots/landing.svg)
+
+Storefront catalog via the single-host path demo
+(`/toko/belanjaku/shop`); path mode is catalog browsing only, buying
+stays on the store subdomain.
+
+![Storefront shop, path demo](docs/screenshots/storefront-shop.svg)
+
+![Product detail with variants](docs/screenshots/product-detail.svg)
+
+![Merchant dashboard with setup warnings](docs/screenshots/merchant-dashboard.svg)
+
+![Merchant product catalog](docs/screenshots/merchant-catalog.svg)
+
+Dummy delivery simulation order, delivered with proof of delivery
+through the real webhook handler. Labelled SIMULASI everywhere; it
+proves the mechanism, not that a real parcel arrived.
+
+![Simulation order delivered with POD timeline](docs/screenshots/simulation-order.svg)
+
 ## Architecture
 
 - **Tenancy, hand-rolled (no tenancy package).** Single database; tenant
@@ -74,8 +113,9 @@ database, isolated by `store_id` and composite foreign keys.
 
 ## Verified, and how
 
-- **Test suite:** 381 tests, 2,042 assertions, green against MariaDB
-  (PHP 8.4 with GD JPEG support). Tenant isolation, credential
+- **Test suite:** 390 tests, green in CI (GitHub Actions: tests,
+  frontend build, GitGuardian) against MariaDB, including PHPStan
+  level 7 with zero errors. Tenant isolation, credential
   encryption, webhook idempotency, and booking idempotency are covered.
 - **Sandbox end-to-end run (2026-12-20):** seeded demo store, live
   RajaOngkir rate (JNE REG Rp18.000, Gambir → Bandung), order created,
