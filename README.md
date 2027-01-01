@@ -116,8 +116,14 @@ plus trusted loopback/private proxies), so the app also renders styled
 with working images behind a Cloudflare Tunnel without changing
 `APP_URL` on every tunnel restart. The public storefront itself is
 subdomain-based (`{store}.{root_domain}`), so it still needs wildcard
-DNS or local host mapping; a single-host tunnel only reaches the
-platform/merchant area.
+DNS or local host mapping. For a single-host tunnel demo, a
+path-based fallback serves the catalog at `/toko/{slug}`,
+`/toko/{slug}/shop`, and `/toko/{slug}/products/{product-slug}` on
+the tunnel host itself, e.g.
+`https://<tunnel-host>/toko/belanjaku/shop`. Path mode is catalog
+browsing only: cart, checkout, and customer account stay on the
+subdomain storefront so per-store customer sessions are never mixed
+on a shared host.
 
 For local development, `npm run dev:all` runs Laravel and the Vite dev
 server together. Do not share that mode through a tunnel: Vite dev

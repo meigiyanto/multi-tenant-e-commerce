@@ -2,6 +2,7 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useMemo, useState } from 'react';
 import StorefrontHeader from '@/components/storefront/storefront-header';
 import StorefrontFooter from '@/components/storefront/storefront-footer';
+import { useStorefrontPath } from '@/lib/storefront-path';
 import { CreditCard, Headset, Heart, Package, Undo2, Search, Truck, X, LoaderCircle, LogOut, Menu, Grid2X2 } from 'lucide-react';
 
 type Variant = {
@@ -48,6 +49,7 @@ type Props = {
 };
 
 export default function StorefrontIndex({ store, products, categories: storeCategories, domain, cart_count }: Props) {
+    const { path, isPathDemo } = useStorefrontPath();
     const { auth } = usePage<Props>().props;
     const [active, setActive] = useState<Product | null>(null);
     const [variantId, setVariantId] = useState<number | null>(null);
@@ -102,7 +104,7 @@ export default function StorefrontIndex({ store, products, categories: storeCate
                                     <p className="inline-flex bg-[#fcb800] px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#222]">Welcome to {store.name}</p>
                                     <h1 className="mt-5 text-3xl font-extrabold leading-[1.08] tracking-tight sm:text-5xl">{store.name}</h1>
                                     <p className="mt-4 max-w-lg text-sm leading-6 text-white/90">{store.description || 'Discover products selected for your everyday needs.'}</p>
-                                    <a href="/shop" className="mt-7 inline-flex items-center bg-[#fcb800] px-6 py-3.5 text-xs font-extrabold uppercase tracking-wide text-[#222] transition hover:bg-[#edaa00]">
+                                    <a href={path('/shop')} className="mt-7 inline-flex items-center bg-[#fcb800] px-6 py-3.5 text-xs font-extrabold uppercase tracking-wide text-[#222] transition hover:bg-[#edaa00]">
                                         Shop now <span className="ml-4 text-base">›</span>
                                     </a>
                                 </div>
@@ -190,7 +192,7 @@ export default function StorefrontIndex({ store, products, categories: storeCate
                                         onClick={(event) => {
                                             if (categories.findIndex(([name]) => name === categoryName) < 0) {
                                                 event.preventDefault();
-                                                router.get('/shop', {
+                                                router.get(path('/shop'), {
                                                     category: categoryName,
                                                 });
                                             }
@@ -222,7 +224,7 @@ export default function StorefrontIndex({ store, products, categories: storeCate
                                             <h2 className="text-base font-extrabold uppercase tracking-wide text-[#333] sm:text-lg">{categoryName}</h2>
                                             <p className="mt-1 text-[11px] text-[#888]">{categoryProducts.length} products</p>
                                         </div>
-                                        <a href={`/shop?category=${encodeURIComponent(categoryName)}`} className="text-[11px] font-bold uppercase tracking-wide text-[#777] transition hover:text-[#222]">
+                                        <a href={path(`/shop?category=${encodeURIComponent(categoryName)}`)} className="text-[11px] font-bold uppercase tracking-wide text-[#777] transition hover:text-[#222]">
                                             View category <span aria-hidden="true">›</span>
                                         </a>
                                     </div>
@@ -280,7 +282,7 @@ export default function StorefrontIndex({ store, products, categories: storeCate
                 {mobileMenuOpen ? (
                     <div className="absolute bottom-full left-0 right-0 max-h-[60vh] overflow-y-auto border-t border-[#e5e5e5] bg-white p-3 shadow-lg">
                         <div className="grid gap-1">
-                            <a href="/" onClick={() => setMobileMenuOpen(false)} className="px-3 py-3 text-sm font-semibold text-[#333] hover:bg-[#f7f7f7]">
+                            <a href={path('/')} onClick={() => setMobileMenuOpen(false)} className="px-3 py-3 text-sm font-semibold text-[#333] hover:bg-[#f7f7f7]">
                                 Home
                             </a>
                             <a href="#collection" onClick={() => setMobileMenuOpen(false)} className="px-3 py-3 text-sm font-semibold text-[#333] hover:bg-[#f7f7f7]">
@@ -390,7 +392,7 @@ export default function StorefrontIndex({ store, products, categories: storeCate
                                     {money(selected?.price ?? active.price)}
                                 </p>
                                 <p className="mt-5 whitespace-pre-line text-sm leading-6 text-slate-600">{active.description || 'A considered piece for your everyday wardrobe.'}</p>
-                                <a href={'/products/' + active.slug} className="mt-3 inline-flex text-sm font-semibold underline underline-offset-4">
+                                <a href={path('/products/' + active.slug)} className="mt-3 inline-flex text-sm font-semibold underline underline-offset-4">
                                     View full product details
                                 </a>
                                 {active.variants.length ? (
@@ -427,7 +429,7 @@ export default function StorefrontIndex({ store, products, categories: storeCate
                                 <div className="mt-8 border-t border-black/10 pt-5">
                                     <button
                                         type="button"
-                                        disabled={!selected || adding || (selected.stock !== null && selected.stock < 1)}
+                                        disabled={isPathDemo || !selected || adding || (selected.stock !== null && selected.stock < 1)}
                                         onClick={() => {
                                             if (!selected || adding) return;
                                             setAdding(true);
@@ -453,7 +455,7 @@ export default function StorefrontIndex({ store, products, categories: storeCate
                                                 <LoaderCircle className="h-4 w-4 animate-spin" /> Processing...
                                             </>
                                         ) : (
-                                            'Add to cart'
+                                            isPathDemo ? 'Demo katalog — belanja di subdomain toko' : 'Add to cart'
                                         )}
                                     </button>
                                     {!active.variants.length ? <p className="mt-3 text-xs text-rose-600">This product has no active purchase variant yet.</p> : null}

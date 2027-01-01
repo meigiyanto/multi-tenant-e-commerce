@@ -97,6 +97,6 @@ class CustomerEngagementController extends Controller
         $image = $product->images->firstWhere('is_primary', true) ?? $product->images->first();
         return ['id' => $product->id, 'name' => $product->name, 'slug' => $product->slug, 'price' => $product->price,
             'description' => $product->description, 'category' => $product->category?->name,
-            'image_url' => $image ? \Illuminate\Support\Facades\$image->url() : null];
+            'image_url' => $image ? $image->url() : null];
     }
 }

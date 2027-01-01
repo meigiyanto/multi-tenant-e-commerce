@@ -1,6 +1,8 @@
 import { Link } from '@inertiajs/react';
+import { useStorefrontPath } from '@/lib/storefront-path';
 type Props = { storeName: string };
 export default function StorefrontFooter({ storeName }: Props) {
+    const { path, isPathDemo } = useStorefrontPath();
     return (
         <footer className="mt-12 bg-[#222] text-white">
             <div className="mx-auto grid max-w-[1280px] gap-8 px-4 py-12 sm:grid-cols-2 lg:grid-cols-4">
@@ -11,17 +13,23 @@ export default function StorefrontFooter({ storeName }: Props) {
                 <div>
                     <h3 className="text-sm font-bold uppercase tracking-wide">Customer service</h3>
                     <div className="mt-4 grid gap-2 text-sm text-white/65">
-                        <Link href="/account/orders">Order tracking</Link>
-                        <Link href="/account">My account</Link>
-                        <Link href="/cart">Shopping cart</Link>
+                        {isPathDemo ? (
+                            <span>Demo katalog — belanja di subdomain toko</span>
+                        ) : (
+                            <>
+                                <Link href="/account/orders">Order tracking</Link>
+                                <Link href="/account">My account</Link>
+                                <Link href="/cart">Shopping cart</Link>
+                            </>
+                        )}
                     </div>
                 </div>
                 <div>
                     <h3 className="text-sm font-bold uppercase tracking-wide">Information</h3>
                     <div className="mt-4 grid gap-2 text-sm text-white/65">
-                        <Link href="/">About {storeName}</Link>
-                        <Link href="/">Privacy policy</Link>
-                        <Link href="/">Terms & conditions</Link>
+                        <Link href={path('/')}>About {storeName}</Link>
+                        <Link href={path('/')}>Privacy policy</Link>
+                        <Link href={path('/')}>Terms & conditions</Link>
                     </div>
                 </div>
                 <div>

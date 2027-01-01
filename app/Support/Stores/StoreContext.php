@@ -18,6 +18,15 @@ class StoreContext
         $this->domain = $domain;
     }
 
+    /**
+     * Path-based demo storefront (/toko/{slug}): a store without a domain.
+     */
+    public function setPathStore(Store $store): void
+    {
+        $this->store = $store;
+        $this->domain = null;
+    }
+
     public function store(): ?Store
     {
         return $this->store;

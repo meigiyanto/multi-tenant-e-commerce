@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Filter, LayoutGrid, List, Package, Search, SlidersHorizontal, Heart, GitCompare } from 'lucide-react';
 import StorefrontShell from '@/layouts/storefront/storefront-shell';
+import { useStorefrontPath } from '@/lib/storefront-path';
 
 type Category = {
     id: number;
@@ -57,6 +58,7 @@ type Props = {
 };
 
 export default function Shop({ store, categories, products, filters, cart_count }: Props) {
+    const { path, isPathDemo } = useStorefrontPath();
     const { auth } = usePage<{ auth?: { user?: { id: number } | null } }>().props;
     const [values, setValues] = useState(filters);
     const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
@@ -69,13 +71,13 @@ export default function Shop({ store, categories, products, filters, cart_count 
         }).format(Number(value));
     const submit = (event: FormEvent) => {
         event.preventDefault();
-        router.get('/shop', values, {
+        router.get(path('/shop'), values, {
             preserveState: true,
             preserveScroll: true,
             replace: true,
         });
     };
-    const clear = () => router.get('/shop', {}, { preserveState: true, preserveScroll: true });
+    const clear = () => router.get(path('/shop'), {}, { preserveState: true, preserveScroll: true });
     const update = (key: keyof Filters, value: string) => setValues((current) => ({ ...current, [key]: value }));
 
     return (
@@ -185,7 +187,7 @@ export default function Shop({ store, categories, products, filters, cart_count 
                                         value={values.sort}
                                         onChange={(e) =>
                                             router.get(
-                                                '/shop',
+                                                path('/shop'),
                                                 {
                                                     ...values,
                                                     sort: e.target.value,
@@ -211,7 +213,7 @@ export default function Shop({ store, categories, products, filters, cart_count 
                                         value={values.per_page}
                                         onChange={(e) =>
                                             router.get(
-                                                '/shop',
+                                                path('/shop'),
                                                 {
                                                     ...values,
                                                     per_page: e.target.value,
@@ -239,7 +241,7 @@ export default function Shop({ store, categories, products, filters, cart_count 
                                                     ? 'group border border-[#e8e8e8] bg-white p-2 transition hover:shadow-md'
                                                     : 'group flex gap-3 border border-[#e8e8e8] bg-white p-3 transition hover:shadow-md sm:gap-5'
                                             }>
-                                            <Link href={'/products/' + product.slug} className={viewMode === 'grid' ? 'block' : 'flex min-w-0 flex-1 gap-3 sm:gap-5'}>
+                                            <Link href={path('/products/' + product.slug)} className={viewMode === 'grid' ? 'block' : 'flex min-w-0 flex-1 gap-3 sm:gap-5'}>
                                                 <div className={viewMode === 'grid' ? 'relative aspect-[4/5] overflow-hidden bg-[#f3f3f3]' : 'relative aspect-square w-28 shrink-0 overflow-hidden bg-[#f3f3f3] sm:w-40'}>
                                                     {product.image_url ? (
                                                         <img src={product.image_url} alt={product.name} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" />
@@ -275,7 +277,8 @@ export default function Shop({ store, categories, products, filters, cart_count 
                                                 <div className="flex gap-1">
                                                     <button
                                                         type="button"
-                                                        title={product.is_wishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
+                                                        disabled={isPathDemo}
+                                                        title={isPathDemo ? 'Demo katalog' : product.is_wishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
                                                         aria-label={product.is_wishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
                                                         aria-pressed={product.is_wishlisted}
                                                         onClick={() =>
@@ -298,7 +301,8 @@ export default function Shop({ store, categories, products, filters, cart_count 
                                                     </button>
                                                     <button
                                                         type="button"
-                                                        title="Compare product"
+                                                        disabled={isPathDemo}
+                                                        title={isPathDemo ? 'Demo katalog' : 'Compare product'}
                                                         onClick={() =>
                                                             router.post(
                                                                 '/compare/' + product.slug,

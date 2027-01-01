@@ -1,5 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import { ChevronRight, Home } from 'lucide-react';
+import { useStorefrontPath } from '@/lib/storefront-path';
 const labels: Record<string, string> = {
     shop: 'Shop',
     cart: 'Shopping cart',
@@ -13,7 +14,10 @@ const labels: Record<string, string> = {
 };
 export default function StorefrontBreadcrumb() {
     const { url } = usePage();
-    const segments = url.split('?')[0].split('/').filter(Boolean);
+    const { path, basePath } = useStorefrontPath();
+    const allSegments = url.split('?')[0].split('/').filter(Boolean);
+    // Path demo: drop the leading toko/{slug} segments.
+    const segments = basePath ? allSegments.slice(2) : allSegments;
     if (!segments.length) return null;
     const crumbs = segments.map((segment, index) => ({
         label:
@@ -21,13 +25,13 @@ export default function StorefrontBreadcrumb() {
             decodeURIComponent(segment)
                 .replace(/[-_]/g, ' ')
                 .replace(/\b\w/g, (letter) => letter.toUpperCase()),
-        href: '/' + segments.slice(0, index + 1).join('/'),
+        href: path('/' + segments.slice(0, index + 1).join('/')),
     }));
     return (
         <nav aria-label="Breadcrumb" className="mx-auto max-w-[1320px] px-4 pt-5 sm:px-6">
             <ol className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
                 <li>
-                    <Link href="/" className="inline-flex items-center gap-1 transition hover:text-[#222]">
+                    <Link href={path('/')} className="inline-flex items-center gap-1 transition hover:text-[#222]">
                         <Home className="h-3.5 w-3.5" />
                         Home
                     </Link>
