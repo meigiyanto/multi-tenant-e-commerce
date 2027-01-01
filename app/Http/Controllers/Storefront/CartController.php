@@ -35,7 +35,7 @@ class CartController extends Controller
             'name' => $item->product->name,
             'slug' => $item->product->slug,
             'image_url' => ($image = $item->product->images->firstWhere('is_primary', true) ?? $item->product->images->first())
-                ? Storage::disk('public')->url($image->path)
+                ? $image->url()
                 : null,
             'variant_name' => $item->variant->name,
             'options' => $item->variant->options ?? [],

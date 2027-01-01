@@ -134,6 +134,14 @@ cloudflared tunnel --url http://127.0.0.1:8000   # second terminal
 `demo:tunnel` deliberately runs no Vite dev server, so Laravel serves
 the built `/build/assets/...` files from the tunnel host itself.
 
+Demo seeding is offline by default: product images are generated
+local SVGs, no network download. Set `SEED_DOWNLOAD_IMAGES=true`
+before seeding to download the curated Unsplash photos instead.
+If a product image file is missing from storage (for example the
+local project was deleted and re-cloned while the database survived),
+the app shows a local placeholder instead of a broken image; the
+database record is left untouched.
+
 Seeded demo storefront: `http://nuvora-1.localhost:8000/`
 
 | Role | URL | Email | Password |

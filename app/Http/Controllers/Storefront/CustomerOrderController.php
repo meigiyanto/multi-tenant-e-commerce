@@ -41,7 +41,7 @@ class CustomerOrderController extends Controller
                 return [
                     'product_id' => $item->product_id,
                     'name' => $item->product_name,
-                    'image_url' => $image ? Storage::disk('public')->url($image->path) : null,
+                    'image_url' => $image ? $image->url() : null,
                     'product_url' => $product && $product->status === 'active' ? '/products/'.$product->slug : null,
                     'variant_name' => $item->variant_name,
                     'sku' => $item->sku,

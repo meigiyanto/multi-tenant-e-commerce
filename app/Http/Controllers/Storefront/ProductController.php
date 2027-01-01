@@ -72,7 +72,7 @@ class ProductController extends Controller
                 'is_wishlisted' => $isWishlisted,
                 'reviews' => $reviews->map(fn ($review) => ['id' => $review->id, 'customer_name' => $review->customer?->name ?? 'Customer', 'rating' => $review->rating, 'title' => $review->title, 'body' => $review->body, 'created_at' => $review->created_at?->toDateString()])->values(),
                 'images' => $product->images->map(fn ($image): array => [
-                    'url' => Storage::disk('public')->url($image->path),
+                    'url' => $image->url(),
                     'alt_text' => $image->alt_text ?: $product->name,
                     'is_primary' => $image->is_primary,
                 ])->values(),
@@ -104,7 +104,7 @@ class ProductController extends Controller
             'name' => $product->name,
             'slug' => $product->slug,
             'price' => $product->price,
-            'image_url' => $image ? Storage::disk('public')->url($image->path) : null,
+            'image_url' => $image ? $image->url() : null,
             'in_stock' => ! $product->track_inventory || $product->variants->contains(
                 fn (ProductVariant $variant): bool => (($variant->inventory->quantity ?? 0) - ($variant->inventory->reserved_quantity ?? 0)) > 0,
             ),

@@ -64,7 +64,7 @@ class StorefrontController extends Controller
                 'price' => $product->price,
                 'compare_at_price' => $product->compare_at_price,
                 'image_url' => ($image = $product->images->firstWhere('is_primary', true) ?? $product->images->first())
-                    ? Storage::disk('public')->url($image->path)
+                    ? $image->url()
                     : null,
                 'variants' => $product->variants->map(fn (ProductVariant $variant) => [
                     'id' => $variant->id,

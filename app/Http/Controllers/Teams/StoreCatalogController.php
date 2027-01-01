@@ -40,7 +40,7 @@ class StoreCatalogController extends Controller
                     'status' => $product->status,
                     'price' => $product->price,
                     'category' => $product->category?->name,
-                    'image_url' => ($image = $product->images->firstWhere('is_primary', true) ?? $product->images->first()) ? Storage::disk('public')->url($image->path) : null,
+                    'image_url' => ($image = $product->images->firstWhere('is_primary', true) ?? $product->images->first()) ? $image->url() : null,
                     'variants_count' => $product->variants->count(),
                     'stock' => $product->variants->sum(fn (ProductVariant $variant) => max(0, ($variant->inventory->quantity ?? 0) - ($variant->inventory->reserved_quantity ?? 0))),
                 ]),
@@ -128,7 +128,7 @@ class StoreCatalogController extends Controller
                     'low_stock_threshold' => $variant->inventory->low_stock_threshold ?? 0,
                 ]),
                 'images' => $product->images->map(fn (ProductImage $image) => [
-                    'id' => $image->id, 'url' => Storage::disk('public')->url($image->path),
+                    'id' => $image->id, 'url' => $image->url(),
                     'alt_text' => $image->alt_text, 'is_primary' => $image->is_primary,
                 ]),
             ],
