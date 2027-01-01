@@ -7,6 +7,7 @@
         "build:ssr": "vite build && vite build --ssr",
         "dev": "vite",
         "dev:all": "concurrently -k -n Laravel,Vite -c blue,green \"php artisan serve --host=127.0.0.1\" \"npm run dev -- --host 127.0.0.1\"",
+        "demo:tunnel": "node -e \"require('node:fs').rmSync('public/hot', { force: true })\" && npm run build && php artisan serve --host=127.0.0.1",
         "check": "php artisan wayfinder:generate --with-form && tsc --noEmit",
         "types:check": "tsc --noEmit",
         "format": "npx prettier --write '**/*.{ts,tsx,js,jsx}'",
