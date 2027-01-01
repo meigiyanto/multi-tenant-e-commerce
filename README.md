@@ -33,25 +33,25 @@ mockups. Product pictures are generated demo SVGs, and the merchant
 dashboard honestly shows its setup warnings because no API keys are
 configured in the demo.
 
-![Platform landing page](docs/screenshots/landing.png)
+![Platform landing page](docs/screenshots/landing.svg)
 
 Storefront catalog via the single-host path demo
 (`/toko/belanjaku/shop`); path mode is catalog browsing only, buying
 stays on the store subdomain.
 
-![Storefront shop, path demo](docs/screenshots/storefront-shop.png)
+![Storefront shop, path demo](docs/screenshots/storefront-shop.svg)
 
-![Product detail with variants](docs/screenshots/product-detail.png)
+![Product detail with variants](docs/screenshots/product-detail.svg)
 
-![Merchant dashboard with setup warnings](docs/screenshots/merchant-dashboard.png)
+![Merchant dashboard with setup warnings](docs/screenshots/merchant-dashboard.svg)
 
-![Merchant product catalog](docs/screenshots/merchant-catalog.png)
+![Merchant product catalog](docs/screenshots/merchant-catalog.svg)
 
 Dummy delivery simulation order, delivered with proof of delivery
 through the real webhook handler. Labelled SIMULASI everywhere; it
 proves the mechanism, not that a real parcel arrived.
 
-![Simulation order delivered with POD timeline](docs/screenshots/simulation-order.png)
+![Simulation order delivered with POD timeline](docs/screenshots/simulation-order.svg)
 
 ## Architecture
 
