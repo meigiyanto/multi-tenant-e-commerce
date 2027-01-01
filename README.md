@@ -58,13 +58,23 @@ database, isolated by `store_id` and composite foreign keys.
     status sync via webhook plus a polling reconciliation command.
 - Notifications by email and WhatsApp (Fonnte) for order lifecycle
   events, deduplicated across manual and automated transitions.
+- **Delivery simulation (dummy, clearly labelled SIMULASI)** — a local
+  command walks a demo order through booking → pickup → in transit →
+  out for delivery → delivered with proof of delivery (POD), sending
+  sample payloads through the real Komerce webhook handler, plus a
+  customer "order received" confirmation and a 3-day complaint window.
+  It proves the mechanism, not that a real parcel arrived; see
+  [docs/delivery-simulation.md](docs/delivery-simulation.md). Run it
+  with `php artisan shipping:simulate-delivery --fresh --all` (or
+  without `--all` to advance one step at a time). It refuses to run in
+  production and needs no courier or payment keys.
 - Store lifecycle guards: a store cannot activate before its shipping
   origin is set, and the dashboard warns while origin, pickup address,
   or credentials are incomplete.
 
 ## Verified, and how
 
-- **Test suite:** 376 tests, 2,001 assertions, green against MariaDB
+- **Test suite:** 381 tests, 2,042 assertions, green against MariaDB
   (PHP 8.4 with GD JPEG support). Tenant isolation, credential
   encryption, webhook idempotency, and booking idempotency are covered.
 - **Sandbox end-to-end run (2026-12-20):** seeded demo store, live
@@ -73,6 +83,11 @@ database, isolated by `store_id` and composite foreign keys.
   shipped with a manual tracking record, tracked by the customer, and
   delivered. The full runbook and results are in
   [docs/demo-sandbox.md](docs/demo-sandbox.md).
+- **Delivery simulation run:** the dummy chain above reaches
+  `delivered` only via a POD event through the webhook handler;
+  delivered without POD is rejected and a second POD never overwrites
+  the first. This is mechanism proof with sample data, not courier
+  proof.
 - **Not yet exercised against real accounts:** Komerce courier booking
   (its Shipping Delivery API requires the Enterprise plan, so the live
   sandbox demo was deliberately skipped), per-merchant Midtrans/Komerce

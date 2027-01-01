@@ -62,8 +62,8 @@ class StoreCredentialsStage5Test extends TestCase
 
         $this->actingAs($user)
             ->patch($this->credentialsUrl($team, $store, 'midtrans'), [
-                'midtrans_server_key' => 'SB-Mid-server-store-secret-1',
-                'midtrans_client_key' => 'SB-Mid-client-store-secret-1',
+                'midtrans_server_key' => 'test-midtrans-server-store-secret-1',
+                'midtrans_client_key' => 'test-midtrans-client-store-secret-1',
                 'midtrans_signature_secret_key' => 'store-signature-secret-1',
                 'midtrans_production' => '0',
             ])
@@ -76,7 +76,7 @@ class StoreCredentialsStage5Test extends TestCase
             $this->assertStringNotContainsString('store-secret-1', $raw->{$column});
             $this->assertStringNotContainsString('store-signature-secret-1', $raw->{$column});
         }
-        $this->assertSame('SB-Mid-server-store-secret-1', $store->credentials()->first()->midtrans_server_key);
+        $this->assertSame('test-midtrans-server-store-secret-1', $store->credentials()->first()->midtrans_server_key);
 
         $this->actingAs($user)
             ->get(route('teams.stores.edit', ['team' => $team, 'store' => $store]))
@@ -87,8 +87,8 @@ class StoreCredentialsStage5Test extends TestCase
                 ->where('store.credentials.midtrans.configured', true)
                 ->where('store.credentials.midtrans.production', false)
                 ->where('store.credentials.rajaongkir.source', 'platform'))
-            ->assertDontSee('SB-Mid-server-store-secret-1')
-            ->assertDontSee('SB-Mid-client-store-secret-1')
+            ->assertDontSee('test-midtrans-server-store-secret-1')
+            ->assertDontSee('test-midtrans-client-store-secret-1')
             ->assertDontSee('store-signature-secret-1');
     }
 
@@ -103,8 +103,8 @@ class StoreCredentialsStage5Test extends TestCase
             ->assertForbidden();
         $this->actingAs($otherUser)
             ->patch($this->credentialsUrl($team, $store, 'midtrans'), [
-                'midtrans_server_key' => 'SB-Mid-server-attacker-key',
-                'midtrans_client_key' => 'SB-Mid-client-attacker-key',
+                'midtrans_server_key' => 'test-midtrans-server-attacker-key',
+                'midtrans_client_key' => 'test-midtrans-client-attacker-key',
                 'midtrans_signature_secret_key' => 'attacker-signature-secret',
                 'midtrans_production' => '0',
             ])
@@ -113,7 +113,7 @@ class StoreCredentialsStage5Test extends TestCase
             ->delete($this->credentialsUrl($team, $store, 'midtrans'))
             ->assertForbidden();
 
-        $this->assertSame('SB-Mid-server-store-key', $store->credentials()->first()->midtrans_server_key);
+        $this->assertSame('test-midtrans-server-store-key', $store->credentials()->first()->midtrans_server_key);
     }
 
     public function test_a_team_member_without_update_permission_cannot_change_credentials(): void
@@ -137,7 +137,7 @@ class StoreCredentialsStage5Test extends TestCase
 
         $this->actingAs($user)
             ->patch($this->credentialsUrl($team, $store, 'midtrans'), [
-                'midtrans_server_key' => 'SB-Mid-server-only-this-one',
+                'midtrans_server_key' => 'test-midtrans-server-only-this-one',
                 'midtrans_production' => '0',
             ])
             ->assertSessionHasErrors(['midtrans_client_key']);
@@ -146,14 +146,14 @@ class StoreCredentialsStage5Test extends TestCase
         $this->storeMidtrans($store);
         $this->actingAs($user)
             ->patch($this->credentialsUrl($team, $store, 'midtrans'), [
-                'midtrans_server_key' => 'SB-Mid-server-rotated-key',
+                'midtrans_server_key' => 'test-midtrans-server-rotated-key',
                 'midtrans_production' => '0',
             ])
             ->assertSessionHasNoErrors();
 
         $credentials = $store->credentials()->first();
-        $this->assertSame('SB-Mid-server-rotated-key', $credentials->midtrans_server_key);
-        $this->assertSame('SB-Mid-client-store-key', $credentials->midtrans_client_key);
+        $this->assertSame('test-midtrans-server-rotated-key', $credentials->midtrans_server_key);
+        $this->assertSame('test-midtrans-client-store-key', $credentials->midtrans_client_key);
         $this->assertSame('store-signature-secret', $credentials->midtrans_signature_secret_key);
     }
 
@@ -188,12 +188,12 @@ class StoreCredentialsStage5Test extends TestCase
 
         $this->assertNotNull($transaction->redirect_url);
         Http::assertSent(fn (Request $request): bool => $request->url() === 'https://app.midtrans.com/snap/v1/transactions'
-            && $request->hasHeader('Authorization', 'Basic '.base64_encode('SB-Mid-server-store-key:')));
+            && $request->hasHeader('Authorization', 'Basic '.base64_encode('test-midtrans-server-store-key:')));
 
         // The redirect flow never sends the client key anywhere, but the
         // resolver must select the store's pair as one group.
         $resolved = app(StoreCredentialResolver::class)->midtrans($store);
-        $this->assertSame('SB-Mid-client-store-key', $resolved['client_key']);
+        $this->assertSame('test-midtrans-client-store-key', $resolved['client_key']);
         $this->assertSame(StoreCredentialResolver::SOURCE_STORE, $resolved['source']);
         $this->assertTrue($resolved['production']);
     }
@@ -278,7 +278,7 @@ class StoreCredentialsStage5Test extends TestCase
         $this->assertSame(1, app(PaymentService::class)->reconcilePendingTransactions());
         Http::assertSent(fn (Request $request): bool => $request->hasHeader(
             'Authorization',
-            'Basic '.base64_encode('SB-Mid-server-store-key:'),
+            'Basic '.base64_encode('test-midtrans-server-store-key:'),
         ));
         $this->assertSame('paid', $transaction->fresh()->status);
     }
@@ -410,8 +410,8 @@ class StoreCredentialsStage5Test extends TestCase
     private function storeMidtrans(Store $store, bool $production = false): StoreCredential
     {
         return $store->credentials()->create([
-            'midtrans_server_key' => 'SB-Mid-server-store-key',
-            'midtrans_client_key' => 'SB-Mid-client-store-key',
+            'midtrans_server_key' => 'test-midtrans-server-store-key',
+            'midtrans_client_key' => 'test-midtrans-client-store-key',
             'midtrans_signature_secret_key' => 'store-signature-secret',
             'midtrans_production' => $production,
         ]);
