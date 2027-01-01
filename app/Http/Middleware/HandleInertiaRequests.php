@@ -92,6 +92,12 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'name' => config('app.name'),
+            // '' on the subdomain storefront, '/toko/{slug}' on the
+            // path-based demo storefront. Frontend links prefix with it
+            // so path mode never jumps to a localhost subdomain.
+            'storefrontBasePath' => $request->routeIs('storefront.path.*')
+                ? '/toko/'.$request->route('storeSlug')
+                : '',
             'storefrontHeader' => $storefrontHeader,
             'storefrontCategories' => $storefrontCategories,
             'auth' => [

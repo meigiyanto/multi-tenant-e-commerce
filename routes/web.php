@@ -27,6 +27,7 @@ use App\Http\Middleware\EnsureCustomerStoreContext;
 use App\Http\Middleware\EnsureMerchantTeamContext;
 use App\Http\Middleware\EnsureTeamMembership;
 use App\Http\Middleware\ResolveStoreFromDomain;
+use App\Http\Middleware\ResolveStoreFromPath;
 use App\Http\Middleware\ResolveStoreFromOrderNumber;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -87,6 +88,19 @@ if ($storefrontRootDomain !== '') {
             Route::post('/orders/{orderNumber}/payment', [PaymentController::class, 'start'])->middleware(['auth:customer', EnsureCustomerAccount::class])->name('storefront.orders.payment');
         });
 }
+
+// Path-based demo storefront for single-host tunnels, where store
+// subdomains do not resolve. Catalog browsing only: cart, checkout and
+// customer account stay on the subdomain storefront so per-store
+// customer sessions are never mixed on a shared host.
+Route::prefix('toko/{storeSlug}')
+    ->middleware([ResolveStoreFromPath::class, EnsureCustomerStoreContext::class])
+    ->name('storefront.path.')
+    ->group(function (): void {
+        Route::get('/', StorefrontController::class)->name('home');
+        Route::get('/shop', ShopController::class)->name('shop');
+        Route::get('/products/{slug}', [ProductController::class, 'show'])->name('products.show');
+    });
 
 Route::get('/orders/{orderNumber}', [CheckoutController::class, 'finish'])->middleware(ResolveStoreFromOrderNumber::class)->name('storefront.orders.finish');
 Route::get('/track/{orderNumber}', [OrderTrackingController::class, 'show'])->name('storefront.orders.track');

@@ -1,5 +1,6 @@
 import { router, usePage, Link } from '@inertiajs/react';
 import StorefrontShell from '@/layouts/storefront/storefront-shell';
+import { useStorefrontPath } from '@/lib/storefront-path';
 import { useEffect, useState } from 'react';
 import { ArrowLeft, Check, Minus, Plus, ShoppingBag, LoaderCircle, Heart, GitCompare, Star, Share2 } from 'lucide-react';
 
@@ -55,6 +56,7 @@ type Props = {
 };
 
 export default function StorefrontProduct({ store, product, related_products, cart_count }: Props) {
+    const { path, isPathDemo } = useStorefrontPath();
     const { auth, errors } = usePage<{
         auth?: { user?: { id: number } | null };
         errors?: Record<string, string>;
@@ -128,7 +130,7 @@ export default function StorefrontProduct({ store, product, related_products, ca
         <StorefrontShell storeName={store.name} currency={store.currency} cartCount={cart_count} title={product.name}>
             <div className="min-h-screen bg-[#f3f4f5] text-slate-900">
                 <main className="mx-auto max-w-7xl px-4 py-8 sm:px-8 sm:py-12">
-                    <a href="/" className="border bg-white p-3 inline-flex items-center gap-2 text-sm text-slate-500 hover:text-slate-900">
+                    <a href={path('/')} className="border bg-white p-3 inline-flex items-center gap-2 text-sm text-slate-500 hover:text-slate-900">
                         <ArrowLeft className="h-4 w-4" /> Back to collection
                     </a>
 
@@ -247,7 +249,7 @@ export default function StorefrontProduct({ store, product, related_products, ca
                                 </div>
                                 <button
                                     type="button"
-                                    disabled={!canAdd || adding}
+                                    disabled={isPathDemo || !canAdd || adding}
                                     onClick={addToCart}
                                     className="flex min-w-0 flex-1 items-center justify-center gap-2 rounded-sm px-5 py-3 text-sm font-bold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
                                     style={{
@@ -258,7 +260,7 @@ export default function StorefrontProduct({ store, product, related_products, ca
                                             <LoaderCircle className="h-4 w-4 animate-spin" /> Processing...
                                         </>
                                     ) : (
-                                        'Add to cart'
+                                        isPathDemo ? 'Demo katalog — belanja di subdomain toko' : 'Add to cart'
                                     )}
                                 </button>
                             </div>
@@ -266,6 +268,7 @@ export default function StorefrontProduct({ store, product, related_products, ca
                             <div className="mt-4 flex flex-wrap gap-2">
                                 <button
                                     type="button"
+                                    disabled={isPathDemo}
                                     onClick={() =>
                                         auth?.user
                                             ? product.is_wishlisted
@@ -281,14 +284,15 @@ export default function StorefrontProduct({ store, product, related_products, ca
                                 </button>
                                 <button
                                     type="button"
+                                    disabled={isPathDemo}
                                     onClick={() => router.post('/compare/' + product.slug, {}, { preserveScroll: true })}
                                     className="inline-flex items-center gap-2 border border-black/15 bg-white px-4 py-2.5 text-xs font-semibold">
                                     <GitCompare className="h-4 w-4" />
                                     Compare
                                 </button>
-                                <Link href="/compare" className="self-center text-xs underline">
+                                {!isPathDemo && <Link href="/compare" className="self-center text-xs underline">
                                     View comparison
-                                </Link>
+                                </Link>}
                                 <button type="button" onClick={shareProduct} className="inline-flex items-center gap-2 border border-black/15 bg-white px-4 py-2.5 text-xs font-semibold">
                                     <Share2 className="h-4 w-4" />
                                     Share
@@ -502,7 +506,7 @@ export default function StorefrontProduct({ store, product, related_products, ca
                             <div className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-6">
                                 {related_products.map((item) => (
                                     <div className="bg-white p-4 m-2">
-                                        <a key={item.id} href={'/products/' + item.slug} className="group min-w-0">
+                                        <a key={item.id} href={path('/products/' + item.slug)} className="group min-w-0">
                                             <div className="aspect-[4/5] overflow-hidden rounded-md bg-[#eeece7]">
                                                 {item.image_url ? <img src={item.image_url} alt={item.name} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" /> : null}
                                             </div>
