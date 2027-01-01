@@ -87,7 +87,10 @@ trait SeedsDemoProductImage
     private function demoImageSvg(string $name): string
     {
         $colors = ['#0f766e', '#1d4ed8', '#b45309', '#be185d', '#6d28d9'];
-        $color = $colors[crc32($name) % count($colors)];
+        $color = $colors[$this->demoImageColorIndex(
+            crc32($name),
+            count($colors),
+        )];
         $label = htmlspecialchars($name, ENT_XML1, 'UTF-8');
         $initial = htmlspecialchars(
             mb_strtoupper(mb_substr($name, 0, 1)),
@@ -104,5 +107,16 @@ trait SeedsDemoProductImage
           <text x="400" y="655" text-anchor="middle" font-family="sans-serif" font-size="26" fill="#ffffff" opacity="0.8">Demo</text>
         </svg>
         SVG;
+    }
+
+    /**
+     * crc32() returns a signed int, so on 32-bit PHP (e.g. Termux
+     * ARM) it is often negative and a plain % yields a negative
+     * array index. Normalize into 0..$count-1; unlike abs(), this
+     * is also safe for PHP_INT_MIN.
+     */
+    private function demoImageColorIndex(int $hash, int $count): int
+    {
+        return (($hash % $count) + $count) % $count;
     }
 }
